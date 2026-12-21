@@ -100,7 +100,7 @@
     const err = nameError(n); if (err) { toast(err); return false; }
     S.name = n;
     /* every game profile on this address follows the new name (js/skins.js) */
-    try { await FSkins.ready; await FSkins.syncNames(); const rec = FSkins.saved(); if (rec) await FSkins.syncAll(rec); } catch (e) { console.warn(e); }
+    try { await FSkins.ready; await FSkins.syncNames(true); const rec = FSkins.saved(); if (rec) await FSkins.syncAll(rec); } catch (e) { console.warn(e); }
     paintMe(); window.dispatchEvent(new Event("nexus:profile"));
     return true;
   }
@@ -209,10 +209,12 @@
   /* latest profiles: the versions played last, two at a time */
   let profPage = 0;
   function paintProfiles() {
-    const rec = load("nexus.recent", []).filter(r => findVersion(r.id));
+    let rec = load("nexus.recent", []).filter(r => findVersion(r.id));
+    const fresh = !rec.length; /* nothing played yet: suggest the two most played versions */
+    if (fresh) rec = [{id: "1.8.8", build: "WASM"}, {id: "26.4"}].filter(r => findVersion(r.id));
     const pages = Math.max(1, Math.ceil(rec.length / 2)); profPage = Math.min(profPage, pages - 1);
     const items = rec.slice(profPage * 2, profPage * 2 + 2);
-    $("#profiles").innerHTML = items.length ? items.map(r => { const v = findVersion(r.id); return `<button class="prof" data-id="${esc(r.id)}" data-b="${esc(r.build)}" title="Launch ${esc(v.name)}"><img src="${esc(v.img)}" alt=""><span><b>${esc(v.name.replace(/^Eaglercraft[X]? /, "Eaglercraft "))}</b><small>${esc(verLabel(v, buildOf(v, r.build)))} · ${esc(ago(r.at))}</small></span></button>`; }).join("")
+    $("#profiles").innerHTML = items.length ? items.map(r => { const v = findVersion(r.id); return `<button class="prof" data-id="${esc(r.id)}" data-b="${esc(r.build)}" title="Launch ${esc(v.name)}"><img src="${esc(v.img)}" alt=""><span><b>${esc(v.name.replace(/^Eaglercraft[X]? /, "Eaglercraft "))}</b><small>${esc(verLabel(v, buildOf(v, r.build)))}${r.at ? " · " + esc(ago(r.at)) : ""}</small></span></button>`; }).join("")
       : `<div class="prof empty">Versions you play show up here</div><div class="prof empty" style="opacity:.5">&nbsp;</div>`;
     $("#profDots").innerHTML = pages > 1 ? Array.from({length: pages}, (_, i) => `<button class="${i === profPage ? "on" : ""}" data-i="${i}" aria-label="Page ${i + 1}"></button>`).join("") : "";
   }
@@ -661,6 +663,14 @@
 
   /* ---------- shared ---------- */
   window.N = {$, $$, esc, load, save, mb, ago, ICON, S, toast, notify, openModal, closeModal, paintMe, paintLaunch, paintHome, route, drawHead, mySkin, setName, nameError, buildOf, verLabel, paintBell, closePops};
+
+  /* scale the whole launcher like a fixed-size desktop window (designed at 2000x1133) */
+  function fit() {
+    const w = innerWidth, h = innerHeight;
+    const z = w > 980 ? Math.min(w / 2000, h / 1133) : 1;
+    document.documentElement.style.zoom = z === 1 ? "" : String(Math.max(z, .5));
+  }
+  addEventListener("resize", fit); fit();
 
   /* boot */
   document.addEventListener("DOMContentLoaded", () => {

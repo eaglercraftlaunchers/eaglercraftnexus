@@ -173,7 +173,7 @@
     if (!only) localStorage.setItem(APPLIED, String(rec.at));
   }
   /* clients that play as "<ns>.username" (26.4), or that take the launcher's name (1.21.11), follow it whenever it changes */
-  async function syncNames() {
+  async function syncNames(force) { /* force: the player just renamed in the launcher, so every profile takes it */
     const user = launcherName();
     if (!user) return;
     const b64 = toB64(new TextEncoder().encode(user));
@@ -183,12 +183,16 @@
         localStorage.setItem(t.ns + ".username", b64);
       } else {
         /* only when the launcher's name changes, so a name typed in the game stays until then */
-        if (!t.name || localStorage.getItem("featherapp.name" + t.ns) === user) continue;
+        /* a client with no profile yet starts with the launcher's name even before a skin is picked */
+        const fresh = localStorage.getItem(t.ns + ".p") === null;
+        if (!force && !t.name && !fresh) continue;
+        if (!force && t.name && !fresh && localStorage.getItem("featherapp.name" + t.ns) === user) continue;
         localStorage.setItem("featherapp.name" + t.ns, user);
       }
+      const fresh = localStorage.getItem(t.ns + ".p") === null;
       let prof = null; try { prof = await readProfile(t.ns); } catch (e) {}
       /* 1.21.11 without a profile yet: start one, or it picks a random name */
-      if (!prof && t.name && localStorage.getItem(t.ns + ".p") === null) prof = {root: newRoot(user), gz: t.gz};
+      if (!prof && fresh) prof = {root: newRoot(user), gz: t.gz};
       if (!prof) continue;
       prof.root.v.set("username", {t: 8, v: user});
       let bytes = writeNBT(prof.root);
