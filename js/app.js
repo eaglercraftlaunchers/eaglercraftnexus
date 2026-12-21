@@ -255,13 +255,11 @@
   /* news feed: original Nexus artwork, drawn with CSS/SVG */
   function paintNews() {
     if ($("#news").childElementCount) return;
-    const logo = '<img src="images/logo.svg" alt="" style="width:26px;height:26px">';
+    const logo = '<img src="images/logo.png" alt="" style="width:26px;height:26px">';
     $("#news").innerHTML = `
       <a class="card" href="#" data-news="changelog">
         <div class="card-art" style="background:linear-gradient(105deg,#1a1620 0 46%,#111014 46%)">
-          <svg viewBox="0 0 300 236" preserveAspectRatio="xMinYMid slice" style="position:absolute;left:0;top:0;height:100%;width:auto"><defs><linearGradient id="nx1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#6d6873"/></linearGradient></defs>
-            <g fill="url(#nx1)" opacity=".92"><rect x="20" y="10" width="54" height="54" rx="4"/><rect x="190" y="10" width="54" height="54" rx="4"/><rect x="105" y="92" width="54" height="54" rx="4"/><rect x="20" y="172" width="54" height="54" rx="4"/><rect x="190" y="172" width="54" height="54" rx="4"/></g>
-            <g stroke="url(#nx1)" stroke-width="22" opacity=".75"><path d="M60 50l60 60M204 50l-60 60M60 186l60-60M204 186l-60-60"/></g></svg>
+          <img src="images/logo.png" alt="" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);height:90%">
           <div style="position:absolute;left:52%;top:50%;transform:translateY(-50%)">
             <div style="display:flex;align-items:center;gap:10px">${logo}<b style="font-size:26px;letter-spacing:.04em">CHANGELOG</b></div>
             <div style="font-size:10px;color:#8a8491;margin:2px 0 10px 36px">&gt; build 1.0.0</div>
