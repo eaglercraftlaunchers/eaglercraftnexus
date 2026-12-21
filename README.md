@@ -43,6 +43,14 @@ The "not yet" builds are community ports that keep the profile in their own in-b
 
 **So Nexus has to be opened from eaglercraftlaunchers.github.io.** On another address (a custom domain, Vercel, Cloudflare) the games still run, but they won't see the Locker name and skin.
 
+## Accounts
+
+Accounts are optional. On first visit everyone picks a username, then can **Create account**, **Sign in**, or **Skip**. Settings → Account has Sign up, Sign in and Sign out.
+
+Nexus uses Feather Launcher's Firebase project (`featherlauncher-30f99`, see `js/account.js`), so a Feather account works in Nexus and the other way round. Signed in, the username and Locker skin (`eag.name`, `eag.skin`) are saved to the account's `users/<uid>` document and come back on any device.
+
+Email sign-up needs **Email/Password** turned on in the Firebase console (Authentication → Sign-in method). Google sign-in works as it does in Feather.
+
 ## Hosting
 
 GitHub Pages: Settings → Pages → Deploy from a branch → `main`, `/ (root)`. No build step.
