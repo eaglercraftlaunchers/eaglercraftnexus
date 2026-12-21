@@ -533,3 +533,9 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .btn-acc:hover{filter:brightness(1.08);background:linear-gradient(180deg,#8f45dc,#7232bf)}
 .mrow .t small b{display:inline;font-size:inherit;font-weight:700}
 .login-err.info{color:#cfc4ea}
+
+/* Friends and Relay when signed out */
+.fr-find[hidden]{display:none}
+.lock-note{margin-top:60px}
+.lock-btns{display:flex;gap:10px;justify-content:center;margin-top:18px}
+.rl-chat .lock-note{margin:auto}
