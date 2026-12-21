@@ -57,9 +57,9 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .view-pad{padding:56px 72px 60px}
 
 /* ---------- right column ---------- */
-.side{width:475px;flex:none;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--win);position:relative}
+.side{width:475px;flex:none;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--win);position:relative;overflow:hidden;transition:width .32s cubic-bezier(.2,.75,.25,1),border-color .32s}
 .side.hide-pane .side-pane{display:none}
-.win.no-side .side{display:none}
+.win.no-side .side{width:0;border-left-color:transparent}
 .win.no-side .side .side-pane{display:none}
 .winctl{height:64px;flex:none;display:flex;justify-content:flex-end;align-items:center;gap:20px;padding:0 30px;border-bottom:1px solid var(--line)}
 .win.no-side .winctl{border-bottom:0}
@@ -494,3 +494,12 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .login{inset:0;border-radius:0} .login-l{width:100%} .login-r{display:none}
   .notif{left:10px;right:10px;width:auto;top:auto;bottom:80px}
 }
+
+/* page transitions: each page fades and slides in when you switch to it */
+.view.on{animation:viewIn .34s cubic-bezier(.2,.75,.25,1)}
+.view-play.on{animation:fadeIn .3s ease}
+.side-pane.on{animation:fadeIn .3s ease}
+.home-bg{animation:fadeIn .6s ease}
+@keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.view.on,.side-pane.on,.home-bg{animation:none}}
