@@ -151,7 +151,7 @@
     $$(".view").forEach(s => s.classList.toggle("on", s.dataset.view === v));
     $$(".rail-nav [data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === v));
     const pane = SIDE[v];
-    $("#win").classList.toggle("no-side", !pane || load("nexus.sideHidden", false));
+    $("#win").classList.toggle("no-side", !pane);
     $$(".side-pane").forEach(p => p.classList.toggle("on", p.dataset.side === pane));
     $("#topGame").hidden = !(window.NGame && NGame.running()) || v === "play";
     if (v === "versions") paintVersions();
@@ -164,9 +164,6 @@
   addEventListener("hashchange", route);
 
   /* ---------- window controls ---------- */
-  $("#wcMin").onclick = () => { const h = !load("nexus.sideHidden", false); save("nexus.sideHidden", h); route(); };
-  $("#wcMax").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
-  $("#wcClose").onclick = () => { if (window.NGame && NGame.running()) NGame.quit(); else location.hash = "#home"; };
 
   /* ---------- online / offline ---------- */
   function paintNet() {
