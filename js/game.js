@@ -1,0 +1,204 @@
+/* ============================================================
+   EAGLERCRAFT NEXUS: launching and running a game.
+   NGame.launch(id, build, {join}) writes the Locker profile into the game's storage, downloads the game page with
+   the green DOWNLOADING bar on Home, then runs it in the Play view (or a new tab, if that's switched on).
+   While a game runs, its console is watched (it's on the same address as Nexus) so a crash opens the crash dialog,
+   and screenshots it saves (F2) are copied into the Gallery.
+   ============================================================ */
+(function () {
+  const {$, esc, load, save, mb, toast, notify, openModal, closeModal, S, buildOf, ICON} = window.N;
+  let dl = null;          /* {ctl, v, b} while downloading */
+  let cur = null;         /* {v, b, url, frame, started, log: []} while playing */
+
+  const CRASH = /eag26 fatal|main thread has exited|Game Crashed|---- Minecraft Crash Report|ReportedException|out of memory|RuntimeError: unreachable|CompileError|LinkError/i;
+  const ERR = /\[(?:ERROR|FATAL)\]|\/ERROR\]|\/FATAL\]|Exception|Error:/;
+  const NOT_ERR = /^\[(?:MC-INIT|MC-CLINIT-\d+|MAIN)\]|Failed to load resource|GL Driver Message|support: (?:true|false)$/i;
+
+  function chime() {
+    if (!S.settings.sound) return;
+    try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination);
+      g.gain.setValueAtTime(.06, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + .35); o.start(); o.stop(a.currentTime + .36); } catch (e) {}
+  }
+
+  /* the Locker name and skin go into every game profile before a game starts (js/skins.js) */
+  async function syncProfile() {
+    if (!window.FSkins) return;
+    try { await FSkins.ready; const rec = FSkins.saved(); if (rec) await FSkins.syncAll(rec); await FSkins.syncNames(); } catch (e) { console.warn("[nexus] profile sync", e); }
+  }
+
+  function remember(v, b) {
+    const rec = load("nexus.recent", []).filter(r => r.id !== v.id);
+    rec.unshift({id: v.id, build: b.label, at: Date.now()});
+    save("nexus.recent", rec.slice(0, 8));
+    const st = load("nexus.stats", {total: 0, last: null}); st.last = {id: v.id, at: Date.now()}; save("nexus.stats", st);
+  }
+  function addPlaytime() {
+    if (!cur || !cur.started) return;
+    const st = load("nexus.stats", {total: 0, last: null}); st.total += Date.now() - cur.started; cur.started = Date.now(); save("nexus.stats", st);
+  }
+  addEventListener("pagehide", addPlaytime);
+  setInterval(addPlaytime, 60000);
+
+  /* ---------- download bar ---------- */
+  function showDl(on, v) {
+    const box = $("#launchBox");
+    box.classList.toggle("dl", on); $("#launchCtl").hidden = !on; $("#dl").hidden = !on;
+    $("#launchT").textContent = on ? "DOWNLOADING" : "LAUNCH";
+    if (!on) { N.paintLaunch(); return; }
+    $("#dlBar").style.width = "0%"; $("#dlFile").textContent = `Fetching ${v.id} game files…`; $("#dlAmt").textContent = "";
+  }
+  async function download(b, v) {
+    const ctl = new AbortController(); dl = {ctl, v, b};
+    showDl(true, v);
+    try {
+      const r = await fetch(b.url, {signal: ctl.signal});
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const total = b.size || +r.headers.get("content-length") || 0;
+      const name = b.url.split("/").slice(-2).join("/");
+      $("#dlFile").textContent = "Fetching " + name;
+      if (r.body && r.body.getReader) {
+        const rd = r.body.getReader(); let got = 0, last = 0;
+        for (;;) {
+          const {done, value} = await rd.read(); if (done) break;
+          got += value.length;
+          if (Date.now() - last > 120) { last = Date.now(); $("#dlBar").style.width = (total ? Math.min(99, got / total * 100) : 50) + "%"; $("#dlAmt").textContent = mb(got) + (total ? " / " + mb(Math.max(total, got)) : ""); }
+        }
+      } else await r.arrayBuffer();
+      $("#dlBar").style.width = "100%";
+      chime();
+      return true;
+    } catch (e) {
+      if (e.name === "AbortError") return false;
+      /* offline or blocked: the browser may still have the game cached, so try to start it anyway */
+      console.warn("[nexus] download", e);
+      return true;
+    } finally { dl = null; showDl(false); }
+  }
+
+  /* ---------- launch ---------- */
+  async function launch(id, build, opt) {
+    opt = opt || {};
+    if (dl) { toast("A version is already downloading"); return; }
+    const v = findVersion(id); if (!v) return;
+    const b = buildOf(v, build || S.vset(id).build || S.sel.build);
+    S.sel = {id: v.id, build: b.label};
+    if (cur) quit(true);
+    const vs = S.vset(v.id), join = opt.join || vs.join || "";
+    const url = b.url + (join ? "?joinServer=" + encodeURIComponent(join) : "");
+    const newTab = vs.newTab == null ? S.settings.newTab : vs.newTab;
+    if (newTab) {
+      const w = window.open("about:blank", "_blank");
+      await syncProfile();
+      remember(v, b);
+      if (w) w.location.href = url; else location.href = url;
+      return;
+    }
+    if (location.hash !== "#home") location.hash = "#home";
+    const [ok] = await Promise.all([download(b, v), syncProfile()]);
+    if (!ok) { toast("Download cancelled"); return; }
+    mount(v, b, url);
+  }
+
+  function mount(v, b, url) {
+    const box = $("#playBox");
+    box.innerHTML = `<div class="play-load" id="playLoad"><img src="images/logo.svg" alt=""><b>STARTING ${esc(v.id)}</b><small>Click the game once it appears to give it your keyboard.</small></div>`;
+    const f = document.createElement("iframe");
+    f.allow = "fullscreen; autoplay; gamepad; clipboard-read; clipboard-write; pointer-lock";
+    f.setAttribute("allowfullscreen", "");
+    f.src = url;
+    box.appendChild(f);
+    cur = {v, b, url, frame: f, started: Date.now(), log: [], crashed: false};
+    remember(v, b);
+    $("#pbImg").src = v.img; $("#pbName").textContent = v.name; $("#pbSub").textContent = [b.label, "Runs in Nexus"].filter(Boolean).join(" · ");
+    $("#topGame").textContent = "Playing " + v.name;
+    N.paintMe();
+    f.addEventListener("load", () => {
+      setTimeout(() => $("#playLoad")?.classList.add("gone"), 400);
+      watch(f);
+      try { f.contentWindow.focus(); } catch (e) { f.focus(); }
+    });
+    location.hash = "#play";
+  }
+
+  /* ---------- watching the game (same address only) ---------- */
+  function watch(f) {
+    let w; try { w = f.contentWindow; void w.document; } catch (e) { return; }  /* other address: can't watch */
+    const c = cur; if (!c) return;
+    const line = (lvl, args) => {
+      let s; try { s = Array.from(args).map(a => a instanceof Error ? (a.stack || a.message) : typeof a === "object" ? JSON.stringify(a) : String(a)).join(" "); } catch (e) { s = String(args[0]); }
+      c.log.push(`[${new Date().toLocaleTimeString()}] [${lvl}] ${s}`); if (c.log.length > 400) c.log.splice(0, c.log.length - 400);
+      if (!c.firstErr && lvl !== "log" && ERR.test(s) && !NOT_ERR.test(s)) c.firstErr = s.split("\n")[0].slice(0, 200);
+      if (!c.crashed && CRASH.test(s)) { c.crashed = true; c.cause = s.split("\n")[0].slice(0, 200); setTimeout(() => crashDialog(c), 300); }
+    };
+    try {
+      for (const lvl of ["log", "info", "warn", "error"]) {
+        const orig = w.console[lvl].bind(w.console);
+        w.console[lvl] = function () { line(lvl, arguments); return orig.apply(null, arguments); };
+      }
+      w.addEventListener("error", e => line("error", [e.error || e.message]));
+      w.addEventListener("unhandledrejection", e => line("error", [e.reason]));
+      /* screenshots: the game saves them by clicking a download link; copy those pictures into the Gallery */
+      const A = w.HTMLAnchorElement && w.HTMLAnchorElement.prototype;
+      if (A && !A.__nexus) {
+        const click = A.click; A.__nexus = true;
+        A.click = function () {
+          try {
+            const name = this.download || "";
+            if (/\.(png|jpe?g)$/i.test(name) && /^(blob|data):/.test(this.href)) {
+              fetch(this.href).then(r => r.blob()).then(blob => window.NGallery && NGallery.add({id: Date.now() + "-" + Math.random().toString(36).slice(2, 8), name, blob, size: blob.size, at: Date.now(), ver: c.v.id}))
+                .then(() => toast("Screenshot saved to your Gallery")).catch(() => {});
+            }
+          } catch (e) {}
+          return click.apply(this, arguments);
+        };
+      }
+    } catch (e) { console.warn("[nexus] can't watch the game", e); }
+  }
+
+  function crashDialog(c) {
+    if (!cur || cur !== c) return;
+    notify("Game crash: " + c.v.name, c.cause || "The game stopped with an error.");
+    const log = () => [`Eaglercraft Nexus 1.0.0 crash log`, `Version: ${c.v.name} (${c.b.label || "default"})`, `Game: ${c.url}`, `Browser: ${navigator.userAgent}`, `Time: ${new Date().toString()}`, "", ...c.log].join("\n");
+    const box = openModal(`<div class="crash"><button class="modal-x" data-close>${ICON.x}</button>
+      <div class="crash-art"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><g fill="#e5302f">${[[7, 1], [6, 2], [7, 2], [8, 2], [2, 3], [7, 3], [12, 3], [3, 4], [6, 4], [7, 4], [8, 4], [11, 4], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5], [10, 5], [1, 7], [2, 7], [3, 6], [4, 6], [5, 6], [6, 6], [7, 6], [8, 6], [9, 6], [10, 6], [11, 6], [3, 7], [4, 7], [5, 7], [6, 7], [7, 7], [8, 7], [9, 7], [10, 7], [11, 7], [12, 7], [13, 7], [3, 8], [4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [11, 8], [4, 9], [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9], [3, 10], [6, 10], [7, 10], [8, 10], [11, 10], [2, 11], [7, 11], [12, 11], [6, 12], [7, 12], [8, 12], [7, 13]].map(([x, y]) => `<rect x="${x}" y="${y}" width="1.05" height="1.05"/>`).join("")}</g><rect x="6" y="6" width="3" height="3" fill="#ff8a6a"/></svg></div>
+      <h2>Game Crash Detected</h2>
+      <p>${esc(c.v.name)} stopped with an error and can't keep running.</p>
+      <h4>Suspected Cause</h4>
+      <span class="cause" title="${esc(c.cause || c.firstErr || "")}">${esc(c.cause || c.firstErr || "Unknown error")}</span>
+      <div class="acts">
+        <button class="btn big" id="crRe"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/></svg>Relaunch Game</button>
+        <div><button class="btn" id="crCopy">${ICON.copy}Copy Crash Log</button><button class="btn" id="crOpen">${ICON.open}Open Crash Log</button></div>
+        ${c.v.builds.length > 1 ? `<button class="btn" id="crAlt">Try the ${esc(c.v.builds.find(x => x !== c.b).label)} build instead</button>` : ""}
+      </div>
+      <p class="foot">If this keeps happening, try a different version or the other build, or lower Render Distance in the game's Video Settings.</p></div>`);
+    $("#crRe", box).onclick = () => { closeModal(); launch(c.v.id, c.b.label); };
+    $("#crCopy", box).onclick = () => { navigator.clipboard?.writeText(log()); toast("Crash log copied"); };
+    $("#crOpen", box).onclick = () => { const u = URL.createObjectURL(new Blob([log()], {type: "text/plain"})); window.open(u, "_blank"); };
+    const alt = $("#crAlt", box); if (alt) alt.onclick = () => { const nb = c.v.builds.find(x => x !== c.b); S.setVset(c.v.id, {build: nb.label}); closeModal(); launch(c.v.id, nb.label); };
+  }
+
+  function quit(silent) {
+    if (!cur) return;
+    addPlaytime();
+    $("#playBox").innerHTML = "";
+    cur = null;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (!silent) location.hash = "#home";
+  }
+
+  /* play bar */
+  $("#pbFull").onclick = () => { const el = $("#playBox"); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).then(() => { try { cur.frame.contentWindow.focus(); } catch (e) {} }).catch(() => toast("Fullscreen isn't available here")); };
+  $("#pbReload").onclick = () => { if (!cur) return; const {v, b, url} = cur; addPlaytime(); mount(v, b, url); };
+  $("#pbTab").onclick = () => { if (!cur) return; const u = cur.url; quit(); window.open(u, "_blank"); };
+  $("#pbQuit").onclick = () => quit();
+  /* keys pressed on the play bar go back to the game */
+  addEventListener("keydown", e => { if (cur && location.hash === "#play" && document.activeElement !== cur.frame && !e.target.closest("input,textarea,select,#scrim")) { try { cur.frame.contentWindow.focus(); } catch (err) {} } });
+
+  window.NGame = {
+    launch, quit,
+    cancel: () => { if (dl) dl.ctl.abort(); },
+    running: () => !!cur,
+    downloading: () => !!dl,
+    current: () => cur ? {id: cur.v.id, build: cur.b.label} : null
+  };
+})();
