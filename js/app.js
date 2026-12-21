@@ -116,16 +116,88 @@
     setTimeout(() => $("#rnIn", box).select(), 30);
   }
 
-  /* ---------- first run ---------- */
+  /* ---------- accounts (js/account.js) ---------- */
+  const ACC = () => window.NX_ACCOUNT || null;
+  /* waits for the account's name and skin to land in this browser after signing in (or for the page to reload with them) */
+  const synced = () => new Promise(ok => { const t = setTimeout(ok, 9000); addEventListener("nexus:synced", () => { clearTimeout(t); ok(); }, {once: true}); });
+  const GOOGLE = '<svg viewBox="0 0 24 24" class="g"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z"/></svg>';
+  /* the create-account / sign-in form, used on the first-run page and in Settings.
+     mode "up" or "in"; done() runs once signed in and the account's name and skin are in this browser. */
+  function authForm(host, mode, {done, back, wide}) {
+    const paint = () => {
+      const up = mode === "up";
+      host.innerHTML = `<div class="auth${wide ? " wide" : ""}">
+        <h2>${up ? "Create your account" : "Sign in"}</h2>
+        <p class="muted">${up ? "Your username and skin follow you to every device you sign in on. Works with Feather Launcher accounts too." : "Use your Nexus or Feather Launcher account."}</p>
+        <label class="login-field"><span>Email</span><input id="auE" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com"></label>
+        <label class="login-field"><span>Password</span><input id="auP" type="password" autocomplete="${up ? "new-password" : "current-password"}" placeholder="${up ? "At least 6 characters" : ""}"></label>
+        <p class="login-err" id="auErr"></p>
+        <button class="btn-white" id="auGo" type="button">${up ? "Create account" : "Sign in"}</button>
+        ${up ? "" : `<button class="lg-link" id="auForgot" type="button">Forgot password?</button>`}
+        <div class="auth-or"><i></i>or<i></i></div>
+        <button class="btn-dark" id="auG" type="button">${GOOGLE}Continue with Google</button>
+        <p class="auth-sw">${up ? `Already have an account? <button class="lg-link" id="auSw" type="button">Sign in</button>` : `New here? <button class="lg-link" id="auSw" type="button">Create an account</button>`}</p>
+        ${back ? `<button class="lg-link lg-back" id="auBack" type="button">← Back</button>` : ""}
+      </div>`;
+      const err = t => { $("#auErr", host).textContent = t || ""; };
+      const busy = on => $$("button,input", host).forEach(b => b.disabled = on);
+      const run = async fn => {
+        const a = ACC(); if (!a) { err("Accounts couldn't load. Turn off your ad blocker for this site and reload."); return; }
+        err(""); busy(true);
+        try { await fn(a); await synced(); done(a.user); }
+        catch (e) { err(e.nice ? e.message : "Something went wrong. Try again."); console.warn(e); }
+        finally { if (host.isConnected) busy(false); }
+      };
+      const go = () => {
+        const em = $("#auE", host).value, pw = $("#auP", host).value;
+        if (!/^\S+@\S+\.\S+$/.test(em.trim())) { err("Type your email."); return; }
+        if (!pw) { err("Type a password."); return; }
+        run(a => up ? a.signUp(em, pw) : a.signIn(em, pw));
+      };
+      $("#auGo", host).onclick = go;
+      $$("input", host).forEach(i => i.onkeydown = e => { if (e.key === "Enter") go(); });
+      $("#auG", host).onclick = () => run(a => a.google());
+      $("#auSw", host).onclick = () => { mode = up ? "in" : "up"; paint(); };
+      if ($("#auForgot", host)) $("#auForgot", host).onclick = async () => {
+        const em = $("#auE", host).value.trim(), a = ACC();
+        if (!/^\S+@\S+\.\S+$/.test(em)) { err("Type your email first, then press Forgot password."); return; }
+        try { await a.reset(em); err(""); toast("Password reset email sent to " + em); } catch (e) { err(e.nice ? e.message : "Couldn't send the email."); }
+      };
+      if (back) $("#auBack", host).onclick = back;
+      setTimeout(() => { const e = $("#auE", host); if (e) e.focus(); }, 30);
+    };
+    paint();
+  }
+
+  /* ---------- first run: pick a username, then create an account, sign in, or skip ---------- */
   function firstRun() {
     if (S.name) return;
     $("#login").hidden = false;
-    const go = async () => {
+    const step = id => { $("#lgName").hidden = id !== "name"; $("#lgAuth").hidden = id !== "auth"; };
+    const finish = () => { $("#login").hidden = true; paintMe(); paintHome(); };
+    const named = async () => {
       const n = cleanName($("#loginName").value), err = nameError(n);
-      if (err) { $("#loginErr").textContent = err; return; }
-      await setName(n); $("#login").hidden = true;
+      if (err) { $("#loginErr").classList.remove("info"); $("#loginErr").textContent = err; $("#loginName").focus(); return false; }
+      $("#loginErr").textContent = ""; return setName(n);
     };
-    $("#loginGo").onclick = go; $("#loginName").onkeydown = e => { if (e.key === "Enter") go(); };
+    const toAuth = mode => {
+      step("auth");
+      authForm($("#lgAuth"), mode, {
+        back: () => step("name"),
+        done: user => {
+          if (S.name) { finish(); toast(mode === "up" ? "Account created. Welcome, " + S.name + "!" : "Signed in as " + S.name); return; }
+          /* signed in to an account that has no username yet */
+          step("name"); $("#loginErr").classList.add("info"); $("#loginErr").textContent = "You're signed in" + (user && user.email ? " as " + user.email : "") + ". Now pick your username.";
+          $("#lgCreate").hidden = $("#lgSignIn").hidden = true; $("#loginGo").firstChild.textContent = "Continue ";
+        }
+      });
+    };
+    /* skipping still needs a username, it just doesn't make an account */
+    $("#loginGo").onclick = async () => { if (await named()) finish(); };
+    $("#lgCreate").onclick = async () => { if (await named()) toAuth("up"); };
+    /* signing in: a typed name is kept only if the account doesn't have one already */
+    $("#lgSignIn").onclick = async () => { if ($("#loginName").value.trim()) { if (!await named()) return; } toAuth("in"); };
+    $("#loginName").onkeydown = e => { if (e.key === "Enter") $("#loginGo").click(); };
     setTimeout(() => $("#loginName").focus(), 50);
   }
 
@@ -516,13 +588,24 @@
           row('<svg viewBox="0 0 24 24"><path d="M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6"/></svg>', "Sounds", "Play a short sound when a download finishes.", `<label class="ck">Enabled <input type="checkbox" data-k="sound" ${st.sound ? "checked" : ""}></label>`) +
           row('<svg viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/></svg>', "Home version", `Launch on the Home page starts <b>${esc(findVersion(S.sel.id).name)}</b>.`, `<a class="btn" href="#versions" data-close>Change</a>`) + `</div>`;
       } else if (t === "account") {
-        body.innerHTML = H("Account", "", "LOCAL PROFILE") + `<div class="mlist" style="flex:none">` +
+        const a = ACC(), u = a && a.user;
+        const pic = u && u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer" style="width:52px;height:52px;border-radius:10px">` : `<span class="ico">${SI('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>')}</span>`;
+        const acctRow = u
+          ? `<div class="mrow">${pic}<span class="t"><b>${esc(u.email || u.name || "Signed in")}</b><small>Signed in with ${esc(u.via)}. Your username and skin are saved to this account and follow you to every device.</small></span><button class="btn" id="asOut">Sign out</button></div>`
+          : row(SI('<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>'), "Nexus account", a && a.error ? "Accounts couldn't load. If you use an ad blocker, turn it off for this site and reload." : "Sign up to keep your username and skin on every device. Feather Launcher accounts work too.",
+              `<span style="display:flex;gap:8px;flex:none"><button class="btn btn-acc" id="asUp">Sign up</button><button class="btn" id="asIn">Sign in</button></span>`);
+        body.innerHTML = H("Account", "", u ? "SIGNED IN" : "NOT SIGNED IN") + `<div class="mlist" style="flex:none">` + acctRow +
           row('<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/></svg>', "Username", `You play as <b>${esc(S.name || "Player")}</b> in every version.`, `<button class="btn" id="asRen">Change</button>`) +
           row('<svg viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/></svg>', "Skin", "Pick or upload your skin in the Locker. It's put into each version before it starts.", `<a class="btn" href="#locker" data-close>Open Locker</a>`) + `</div>`;
         $("#asRen", body).onclick = () => { closeModal(); renameDialog(); };
+        const form = mode => { const box2 = openModal(`<div class="up-pop auth-pop"><button class="modal-x" data-close>${ICON.x}</button><div id="auHost"></div></div>`);
+          authForm($("#auHost", box2), mode, {wide: true, done: () => { closeModal(); paintMe(); toast(mode === "up" ? "Account created" : "Signed in"); appSettings("account"); }}); };
+        if ($("#asUp", body)) $("#asUp", body).onclick = () => form("up");
+        if ($("#asIn", body)) $("#asIn", body).onclick = () => form("in");
+        if ($("#asOut", body)) $("#asOut", body).onclick = async () => { if (confirm("Sign out? Your username and skin stay saved in your account, and this browser goes back to a blank profile.")) { await a.signOut(); } };
       } else if (t === "privacy") {
         body.innerHTML = H("Privacy", "", "") + `<div class="mlist" style="flex:none">` +
-          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Nexus has no account and no server. Your name, skins, friends list, screenshots and settings stay in this browser. Friends' faces are loaded from minotar.net and the server list from Feather Launcher's site.", "") +
+          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your friends list, screenshots and other settings stay in this browser. Friends' faces are loaded from minotar.net and the server list from Feather Launcher's site.", "") +
           row(ICON.trash, "Clear friends list", "Removes every friend you've added on this device.", `<button class="btn btn-red" id="asFr">Clear</button>`) + `</div>`;
         $("#asFr", body).onclick = () => { if (confirm("Remove all friends?")) { save("nexus.friends", []); paintFriends(); toast("Friends list cleared"); } };
       } else if (t === "storage") {

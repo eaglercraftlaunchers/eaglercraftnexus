@@ -506,3 +506,30 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 @keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.view.on,.side-pane.on,.home-bg{animation:none}}
+
+/* first-run steps and the account form (js/account.js) */
+.lg-step{display:flex;flex-direction:column;align-items:center;gap:14px}
+.lg-step[hidden]{display:none}
+.lg-skip{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:15px;color:#bdb7c4;padding:6px 10px;border-radius:8px}
+.lg-skip:hover{color:#fff;background:var(--hover)}
+.lg-skip svg{width:16px;height:16px}
+.lg-link{color:var(--acc);font-size:14px;padding:0}
+.lg-link:hover{text-decoration:underline}
+.lg-back{color:#bdb7c4;margin-top:4px}
+.login-foot a{color:#8f8996;text-decoration:underline}
+.auth{display:flex;flex-direction:column;align-items:center;gap:12px;width:340px}
+.auth h2{margin:0;font-size:26px;font-weight:700}
+.auth>p.muted{margin:0 0 6px;text-align:center;font-size:13.5px;line-height:1.45}
+.auth .login-field input{font-size:16px;font-weight:500}
+.auth-or{display:flex;align-items:center;gap:12px;width:100%;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+.auth-or i{flex:1;height:1px;background:var(--line2)}
+.btn-dark .g{width:22px;height:22px}
+.auth .btn-white,.auth .btn-dark{font-size:18px;height:52px}
+.auth-sw{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.auth button:disabled,.auth input:disabled{opacity:.6;cursor:default}
+.auth-pop{width:min(440px,100%);flex-direction:column;align-items:center;padding:34px 30px 28px}
+.auth.wide,.auth.wide .login-field,.auth.wide .btn-white,.auth.wide .btn-dark{width:100%}
+.btn-acc{background:linear-gradient(180deg,#8f45dc,#7232bf);border-color:#9b5be6;color:#fff}
+.btn-acc:hover{filter:brightness(1.08);background:linear-gradient(180deg,#8f45dc,#7232bf)}
+.mrow .t small b{display:inline;font-size:inherit;font-weight:700}
+.login-err.info{color:#cfc4ea}

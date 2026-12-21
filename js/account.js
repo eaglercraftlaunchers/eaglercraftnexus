@@ -1,0 +1,134 @@
+/* ============================================================
+   EAGLERCRAFT NEXUS: accounts (Firebase Auth + Firestore), loaded as a module.
+   Nexus uses Feather Launcher's account system (Firebase project featherlauncher-30f99), so one account
+   works in both launchers. Sign up / sign in with email and password, or with Google.
+
+   Signed out, nothing changes: the name and skin stay in this browser.
+   Signed in, every "eag.*" key (the username eag.name and the Locker skin eag.skin) is saved to the
+   account (Firestore users/<uid>, the same document Feather uses) and comes back on any device
+   that signs in to the same account.
+
+   window.NX_ACCOUNT: {enabled, ready, user, signUp(email, pw), signIn(email, pw), google(), reset(email), signOut()}.
+   Every change fires "nexus:account" on window.
+   ============================================================ */
+const CFG = {
+  apiKey: "AIzaSyADEYd26wKDZPGBy0tG_KyStpOYIokHWH8",
+  authDomain: "featherlauncher-30f99.firebaseapp.com",
+  projectId: "featherlauncher-30f99",
+  appId: "1:514294551128:web:35f931fd64bcbe3684b02d"
+};
+const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
+const PREFIX = "eag.";
+const DIRTY = "eagsync.dirty", STAMP = "eagsync.stamp", UID = "eagsync.uid";
+const ls = localStorage, raw = {set: Storage.prototype.setItem, del: Storage.prototype.removeItem};
+
+const acct = window.NX_ACCOUNT = {enabled: true, ready: false, user: null};
+const emit = () => window.dispatchEvent(new CustomEvent("nexus:account", {detail: acct}));
+const fail = msg => { const e = new Error(msg); e.nice = true; return e; };
+const WHY = {
+  "auth/email-already-in-use": "There's already an account with that email. Sign in instead.",
+  "auth/invalid-email": "That email doesn't look right.",
+  "auth/weak-password": "Pick a password with at least 6 characters.",
+  "auth/missing-password": "Type a password.",
+  "auth/invalid-credential": "Wrong email or password.",
+  "auth/wrong-password": "Wrong email or password.",
+  "auth/user-not-found": "There's no account with that email. Create one instead.",
+  "auth/too-many-requests": "Too many tries. Wait a minute and try again.",
+  "auth/operation-not-allowed": "Email accounts aren't switched on yet. Use Continue with Google for now.",
+  "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
+  "auth/popup-closed-by-user": "The Google window was closed before you signed in.",
+  "auth/cancelled-popup-request": "The Google window was closed before you signed in.",
+  "auth/network-request-failed": "Couldn't reach the account server. Check your internet, or turn off your ad blocker for this site.",
+  "auth/unauthorized-domain": "This website isn't allowed to use accounts yet.",
+  "auth/user-disabled": "This account has been turned off."
+};
+const nice = e => fail(WHY[e && e.code] || ("Something went wrong" + (e && e.code ? " (" + e.code + ")" : "") + ". Try again."));
+const notReady = () => Promise.reject(fail("Accounts couldn't load. If you use an ad blocker, turn it off for this site and reload."));
+acct.signUp = acct.signIn = acct.google = acct.reset = acct.signOut = notReady;
+
+start().catch(e => { console.warn("[account]", e); acct.ready = true; acct.error = true; emit(); });
+
+async function start() {
+  const [{initializeApp}, A] = await Promise.all(["app", "auth"].map(m => import(SDK + "firebase-" + m + ".js")));
+  /* the default app name, so a sign-in is shared with Feather Launcher on the same address */
+  const auth = A.getAuth(initializeApp(CFG));
+  await A.setPersistence(auth, A.browserLocalPersistence).catch(() => {});
+
+  /* settings sync through Firestore's REST address (smaller than the library, and ad blockers leave it alone) */
+  const DOC = uid => `https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents/users/${uid}`;
+  async function api(method, uid, body) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
+    try {
+      const r = await fetch(DOC(uid), {method, signal: ctl.signal, headers: {"Authorization": "Bearer " + await auth.currentUser.getIdToken(), "Content-Type": "application/json"}, body: body && JSON.stringify(body)});
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    } finally { clearTimeout(t); }
+  }
+  const getCloud = async uid => { const d = await api("GET", uid); if (!d || !d.fields) return null;
+    return {settings: d.fields.settings ? d.fields.settings.stringValue : "{}", updated: +(d.fields.updated && (d.fields.updated.integerValue || d.fields.updated.doubleValue) || 0)}; };
+  const putCloud = (uid, settings, updated) => api("PATCH", uid, {fields: {settings: {stringValue: settings}, updated: {integerValue: String(updated)}}});
+
+  const mine = k => typeof k === "string" && k.startsWith(PREFIX);
+  const local = () => { const o = {}; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (mine(k)) o[k] = ls.getItem(k); } return o; };
+  /* any change to a name or skin in this tab is uploaded a moment later */
+  Storage.prototype.setItem = function (k, v) { raw.set.call(this, k, v); if (this === ls && mine(k)) changed(); };
+  Storage.prototype.removeItem = function (k) { raw.del.call(this, k); if (this === ls && mine(k)) changed(); };
+  let timer = 0;
+  function changed() { raw.set.call(ls, DIRTY, "1"); if (acct.user) { clearTimeout(timer); timer = setTimeout(push, 1500); } }
+  async function push() {
+    if (!auth.currentUser) return;
+    const stamp = Date.now();
+    try { await putCloud(auth.currentUser.uid, JSON.stringify(local()), stamp); raw.set.call(ls, STAMP, String(stamp)); raw.del.call(ls, DIRTY); }
+    catch (e) { console.warn("[account] upload failed", e); }
+  }
+  function apply(settings) {
+    let diff = false; const now = local();
+    for (const k in now) if (!(k in settings)) { raw.del.call(ls, k); diff = true; }
+    for (const k in settings) if (mine(k) && now[k] !== settings[k]) { raw.set.call(ls, k, settings[k]); diff = true; }
+    return diff;
+  }
+  /* fresh: just signed in here, so the account's saved name and skin win over this browser's */
+  async function sync(user, fresh) {
+    const cloud = await getCloud(user.uid);
+    const other = ls.getItem(UID) !== user.uid;
+    raw.set.call(ls, UID, user.uid);
+    if (!cloud) return push();
+    let s = {}; try { s = JSON.parse(cloud.settings || "{}"); } catch (e) {}
+    /* an account that has never saved a name keeps the one picked on this device */
+    if (fresh && !s["eag.name"] && ls.getItem("eag.name")) return push();
+    if (ls.getItem(DIRTY) && !other && !fresh) return push();
+    if (fresh || other || +cloud.updated > +(ls.getItem(STAMP) || 0)) {
+      raw.set.call(ls, STAMP, String(cloud.updated || 0)); raw.del.call(ls, DIRTY);
+      if (apply(s)) { location.reload(); return "reload"; }
+    }
+  }
+
+  let fresh = false;
+  const google = () => { const p = new A.GoogleAuthProvider(); p.setCustomParameters({prompt: "select_account"}); return p; };
+  acct.signUp = async (email, pw) => { fresh = true; try { await A.createUserWithEmailAndPassword(auth, email.trim(), pw); } catch (e) { fresh = false; throw nice(e); } };
+  acct.signIn = async (email, pw) => { fresh = true; try { await A.signInWithEmailAndPassword(auth, email.trim(), pw); } catch (e) { fresh = false; throw nice(e); } };
+  acct.google = async () => { fresh = true; try { await A.signInWithPopup(auth, google()); } catch (e) { fresh = false; throw nice(e); } };
+  acct.reset = async email => { try { await A.sendPasswordResetEmail(auth, email.trim()); } catch (e) { throw nice(e); } };
+  /* signing out saves the last changes, then puts this browser back to a blank profile */
+  acct.signOut = async () => {
+    clearTimeout(timer);
+    if (ls.getItem(DIRTY)) await push();
+    await A.signOut(auth);
+    for (const k of Object.keys(local())) raw.del.call(ls, k);
+    [DIRTY, STAMP, UID].forEach(k => raw.del.call(ls, k));
+    location.reload();
+  };
+
+  A.onAuthStateChanged(auth, async user => {
+    const justNow = fresh; fresh = false;
+    const g = user && user.providerData.some(p => p.providerId === "google.com");
+    acct.user = user ? {uid: user.uid, email: user.email || "", name: user.displayName || "", photo: user.photoURL || "", via: g ? "Google" : "email"} : null;
+    acct.ready = true; emit();
+    if (!user) return;
+    let r = null;
+    try { r = await sync(user, justNow); } catch (e) { console.warn("[account] sync failed", e); }
+    /* the page is reloading with the account's name and skin, or this browser's are now saved to the account */
+    if (r !== "reload") window.dispatchEvent(new CustomEvent("nexus:synced"));
+  });
+}
