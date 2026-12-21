@@ -1,0 +1,670 @@
+/* ============================================================
+   EAGLERCRAFT NEXUS: the launcher's pages (everything but the Locker, js/locker.js, and running a game, js/game.js).
+   One page; the #hash picks the view (#home, #versions, #locker, #relay, #servers, #gallery, #clients, #play).
+   Everything is kept in this browser's localStorage ("nexus.*"), apart from the username and skin, which use the
+   keys the games read ("eag.name", "eag.skin", see js/skins.js).
+   ============================================================ */
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const mb = n => (n / 1048576).toFixed(1) + " MB";
+  const ago = t => {
+    const s = Math.max(1, (Date.now() - t) / 1000);
+    for (const [n, u] of [[86400 * 365, "year"], [86400 * 30, "month"], [86400, "day"], [3600, "hour"], [60, "minute"]])
+      if (s >= n) { const k = Math.floor(s / n); return `${k} ${u}${k > 1 ? "s" : ""} ago`; }
+    return "just now";
+  };
+  const ICON = {
+    gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>',
+    down: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+    up: '<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="13" rx="3"/><path d="M8 21l3-3.5M8.5 10h7M8.5 13h4"/></svg>',
+    open: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 14l6-6M11 8h5v5"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    cloud: '<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+    trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+    copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+    dl: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+    folder: '<svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5H10l2 2.5h6.5A1.5 1.5 0 0 1 20 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/></svg>',
+    filter: '<svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg>',
+    pick: '<svg viewBox="0 0 24 24"><path d="M14 4l6 6M4 20l9-9M12 6l6 6-3 1-4-4z"/></svg>'
+  };
+
+  /* ---------- state ---------- */
+  const DEF_SETTINGS = {newTab: false, notify: true, sound: true};
+  const S = {
+    get name() { try { return localStorage.getItem("eag.name") || ""; } catch (e) { return ""; } },
+    set name(v) { try { localStorage.setItem("eag.name", v); } catch (e) {} },
+    get sel() { const s = load("nexus.ver", null); return s && findVersion(s.id) ? s : {id: "1.8.8", build: "WASM"}; },
+    set sel(v) { save("nexus.ver", v); },
+    get settings() { return Object.assign({}, DEF_SETTINGS, load("nexus.settings", {})); },
+    set settings(v) { save("nexus.settings", v); },
+    vset(id) { return Object.assign({build: "", join: "", newTab: null}, (load("nexus.vset", {}))[id] || {}); },
+    setVset(id, patch) { const all = load("nexus.vset", {}); all[id] = Object.assign(S.vset(id), patch); save("nexus.vset", all); }
+  };
+  const buildOf = (v, label) => v.builds.find(b => b.label === label) || v.builds[0];
+  const verLabel = (v, b) => [b.label, v.id].filter(Boolean).join(" · ");
+
+  /* ---------- toast / notifications ---------- */
+  let toastT;
+  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+  function notify(t, s) {
+    const list = load("nexus.notifs", []);
+    list.unshift({t, s, at: Date.now(), read: false});
+    save("nexus.notifs", list.slice(0, 30));
+    paintBell();
+  }
+  function paintBell() { $("#bellDot").hidden = !load("nexus.notifs", []).some(n => !n.read); }
+  if (!localStorage.getItem("nexus.notifs")) save("nexus.notifs", [
+    {t: "Welcome to Eaglercraft Nexus", s: "Pick a version, set your skin in the Locker, and press Launch.", at: Date.now(), read: false},
+    {t: "Eaglercraft 26.4 is ready", s: "The newest Eaglercraft update plays right in Nexus.", at: Date.now() - 1000, read: false}
+  ]);
+
+  /* ---------- skin heads ---------- */
+  const imgCache = new Map();
+  function loadImg(src) {
+    if (!imgCache.has(src)) imgCache.set(src, new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = src; }));
+    return imgCache.get(src);
+  }
+  async function drawHead(cv, src) {
+    const g = cv.getContext("2d"); g.imageSmoothingEnabled = false; cv.width = cv.height = 8;
+    try {
+      const img = await loadImg(src || "images/skins/steve.png");
+      g.clearRect(0, 0, 8, 8); g.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8); g.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8);
+    } catch (e) { g.fillStyle = "#3a3340"; g.fillRect(0, 0, 8, 8); }
+  }
+  const mySkin = () => { const r = window.FSkins && FSkins.saved(); return r ? r.png : "images/skins/steve.png"; };
+  function paintMe() {
+    $("#helloName").textContent = S.name || "Player";
+    drawHead($("#helloHead"), mySkin());
+    drawHead($("#pbHead"), mySkin());
+    $("#pbMe").textContent = S.name || "Player";
+  }
+  /* a friend's face from minotar.net; if it can't load, Steve's face instead */
+  window.N_headFail = img => { const c = document.createElement("canvas"); c.className = img.className; img.replaceWith(c); drawHead(c, "images/skins/steve.png"); };
+  const headUrl = name => "https://minotar.net/helm/" + encodeURIComponent(name) + "/64.png";
+
+  /* ---------- username ---------- */
+  const cleanName = s => (s || "").trim();
+  function nameError(n) {
+    if (n.length < 3) return "Usernames need at least 3 characters.";
+    if (n.length > 16) return "Usernames can be 16 characters at most.";
+    if (!/^[A-Za-z0-9_]+$/.test(n)) return "Use only letters, numbers and _ (no spaces).";
+    return "";
+  }
+  async function setName(n) {
+    const err = nameError(n); if (err) { toast(err); return false; }
+    S.name = n;
+    /* every game profile on this address follows the new name (js/skins.js) */
+    try { await FSkins.ready; await FSkins.syncNames(); const rec = FSkins.saved(); if (rec) await FSkins.syncAll(rec); } catch (e) { console.warn(e); }
+    paintMe(); window.dispatchEvent(new Event("nexus:profile"));
+    return true;
+  }
+  function renameDialog() {
+    const box = openModal(`<div class="up-pop" style="width:min(460px,100%);flex-direction:column;gap:14px">
+      <button class="modal-x" data-close>${ICON.x}</button>
+      <h2 style="margin:0;font-size:24px">Change username</h2>
+      <p class="muted" style="margin:0">Every version in Nexus plays as this name.</p>
+      <div class="up-f"><input type="text" id="rnIn" maxlength="16" value="${esc(S.name)}" spellcheck="false" autocomplete="off"></div>
+      <div style="display:flex;justify-content:flex-end"><button class="btn btn-green" id="rnGo">Save</button></div></div>`);
+    const go = async () => { if (await setName(cleanName($("#rnIn", box).value))) { closeModal(); toast("Username saved"); } };
+    $("#rnGo", box).onclick = go; $("#rnIn", box).onkeydown = e => { if (e.key === "Enter") go(); };
+    setTimeout(() => $("#rnIn", box).select(), 30);
+  }
+
+  /* ---------- first run ---------- */
+  function firstRun() {
+    if (S.name) return;
+    $("#login").hidden = false;
+    const go = async () => {
+      const n = cleanName($("#loginName").value), err = nameError(n);
+      if (err) { $("#loginErr").textContent = err; return; }
+      await setName(n); $("#login").hidden = true;
+    };
+    $("#loginGo").onclick = go; $("#loginName").onkeydown = e => { if (e.key === "Enter") go(); };
+    setTimeout(() => $("#loginName").focus(), 50);
+  }
+
+  /* ---------- modal ---------- */
+  function openModal(html) {
+    const s = $("#scrim"); s.innerHTML = html; s.hidden = false;
+    s.onclick = e => { if (e.target === s || e.target.closest("[data-close]")) closeModal(); };
+    return s.firstElementChild;
+  }
+  function closeModal() { const s = $("#scrim"); s.hidden = true; s.innerHTML = ""; window.dispatchEvent(new Event("nexus:modalclose")); }
+  addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#scrim").hidden) closeModal(); closePops(); } });
+  function closePops() { $$(".pop").forEach(p => { if (!p.closest("#scrim")) { if (p.dataset.temp) p.remove(); else p.hidden = true; } }); const n = $(".notif"); if (n) n.remove(); }
+  document.addEventListener("pointerdown", e => { if (!e.target.closest(".pop,.notif,[aria-haspopup],#bellBtn,.vc-dd")) { closePops(); $$(".vc-ddl").forEach(l => l.hidden = true); } });
+
+  /* ---------- router ---------- */
+  const VIEWS = ["home", "versions", "locker", "relay", "servers", "gallery", "clients", "play"];
+  const SIDE = {home: "home", gallery: "gallery"};
+  function route() {
+    closePops();
+    let v = location.hash.slice(1).split("/")[0] || "home";
+    if (!VIEWS.includes(v)) v = "home";
+    if (v === "play" && !(window.NGame && NGame.running())) { location.replace("#home"); return; }
+    $$(".view").forEach(s => s.classList.toggle("on", s.dataset.view === v));
+    $$(".rail-nav [data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === v));
+    const pane = SIDE[v];
+    $("#win").classList.toggle("no-side", !pane || load("nexus.sideHidden", false));
+    $$(".side-pane").forEach(p => p.classList.toggle("on", p.dataset.side === pane));
+    $("#topGame").hidden = !(window.NGame && NGame.running()) || v === "play";
+    if (v === "versions") paintVersions();
+    if (v === "servers") paintServers();
+    if (v === "gallery") paintGallery();
+    if (v === "relay") paintRelay();
+    if (v === "home") paintHome();
+    window.dispatchEvent(new CustomEvent("nexus:view", {detail: v}));
+  }
+  addEventListener("hashchange", route);
+
+  /* ---------- window controls ---------- */
+  $("#wcMin").onclick = () => { const h = !load("nexus.sideHidden", false); save("nexus.sideHidden", h); route(); };
+  $("#wcMax").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
+  $("#wcClose").onclick = () => { if (window.NGame && NGame.running()) NGame.quit(); else location.hash = "#home"; };
+
+  /* ---------- online / offline ---------- */
+  function paintNet() {
+    const on = navigator.onLine;
+    $("#topNet").classList.toggle("off", !on); $("#topNet b").textContent = on ? "Online" : "Offline";
+    $("#offBar").hidden = on;
+    $("#launchBox").classList.toggle("off", !on && !(window.NGame && NGame.downloading()));
+    paintFriends();
+  }
+  addEventListener("online", paintNet); addEventListener("offline", paintNet);
+  $("#offHelp").onclick = e => { e.preventDefault(); openModal(`<div class="up-pop" style="width:min(520px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
+    <h2 style="margin:0;font-size:24px">Playing offline</h2>
+    <p class="muted" style="margin:0;line-height:1.5">Versions you've launched before usually still start from your browser's cache. To download a new version, check your Wi-Fi, turn off any VPN or school filter that blocks github.io, then reload Nexus.</p></div>`); };
+
+  /* ================= HOME ================= */
+  function paintHome() {
+    paintMe();
+    const st = load("nexus.stats", {total: 0, last: null});
+    const lv = st.last && findVersion(st.last.id);
+    const hrs = st.total / 3600000;
+    $("#helloStats").innerHTML = (lv ? `Last played: <b>${esc(lv.name)}</b> · ${ago(st.last.at)}` : "Last played: <b>nothing yet</b>") +
+      `<br>Total playtime: <b>${hrs >= 1 ? Math.floor(hrs).toLocaleString() + "h" : Math.round(st.total / 60000) + "m"}</b>`;
+    paintLaunch(); paintProfiles(); paintPartners(); paintNews(); paintFriends();
+  }
+  function paintLaunch() {
+    if (window.NGame && NGame.downloading()) return;
+    const s = S.sel, v = findVersion(s.id), b = buildOf(v, s.build);
+    $("#launchT").textContent = NGame && NGame.running() ? "PLAYING" : "LAUNCH";
+    $("#launchS").innerHTML = `${esc(v.name.replace(/ \S+$/, ""))} ${ICON.pick} ${esc(v.id)}${b.label ? " · " + esc(b.label) : ""}`;
+  }
+  $("#launchBtn").onclick = () => {
+    if (NGame.downloading()) return;
+    if (NGame.running()) { location.hash = "#play"; return; }
+    const s = S.sel; NGame.launch(s.id, s.build);
+  };
+  $("#launchCancel").onclick = () => NGame.cancel();
+  $("#helloMe").onclick = () => { const p = $("#helloPop"); p.hidden = !p.hidden; };
+  $("#helloPop").onclick = e => { if (e.target.closest("[data-act=rename]")) { $("#helloPop").hidden = true; renameDialog(); } else $("#helloPop").hidden = true; };
+
+  /* latest profiles: the versions played last, two at a time */
+  let profPage = 0;
+  function paintProfiles() {
+    const rec = load("nexus.recent", []).filter(r => findVersion(r.id));
+    const pages = Math.max(1, Math.ceil(rec.length / 2)); profPage = Math.min(profPage, pages - 1);
+    const items = rec.slice(profPage * 2, profPage * 2 + 2);
+    $("#profiles").innerHTML = items.length ? items.map(r => { const v = findVersion(r.id); return `<button class="prof" data-id="${esc(r.id)}" data-b="${esc(r.build)}" title="Launch ${esc(v.name)}"><img src="${esc(v.img)}" alt=""><span><b>${esc(v.name.replace(/^Eaglercraft[X]? /, "Eaglercraft "))}</b><small>${esc(verLabel(v, buildOf(v, r.build)))} · ${esc(ago(r.at))}</small></span></button>`; }).join("")
+      : `<div class="prof empty">Versions you play show up here</div><div class="prof empty" style="opacity:.5">&nbsp;</div>`;
+    $("#profDots").innerHTML = pages > 1 ? Array.from({length: pages}, (_, i) => `<button class="${i === profPage ? "on" : ""}" data-i="${i}" aria-label="Page ${i + 1}"></button>`).join("") : "";
+  }
+  $("#profiles").onclick = e => { const b = e.target.closest(".prof[data-id]"); if (b) { S.sel = {id: b.dataset.id, build: b.dataset.b}; paintLaunch(); NGame.launch(b.dataset.id, b.dataset.b); } };
+  $("#profDots").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { profPage = +b.dataset.i; paintProfiles(); } };
+
+  /* partners: the busiest Eaglercraft servers right now (same list Feather Launcher keeps up to date) */
+  let servers = null, partPage = 0;
+  async function getServers() {
+    if (servers) return servers;
+    for (const u of [NEXUS_GAME_HOST + "featherlauncher/data/servers.json", "data/servers.json"]) {
+      try { const r = await fetch(u, {cache: "no-cache"}); if (!r.ok) continue; const d = await r.json(); servers = (d.servers || []).filter(s => s.online !== false && /^wss?:\/\//.test(s.address || "")); servers.updated = d.updated; return servers; } catch (e) {}
+    }
+    return servers = [];
+  }
+  async function paintPartners() {
+    const list = (await getServers()).slice(0, 16);
+    const pages = Math.max(1, Math.ceil(list.length / 8)); partPage = Math.min(partPage, pages - 1);
+    $("#partners").innerHTML = list.slice(partPage * 8, partPage * 8 + 8).map(s =>
+      `<button class="partner" data-addr="${esc(s.address)}" title="${esc(s.name)} · ${esc(s.players || 0)} playing · click to join">${s.icon ? `<img src="${esc(s.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span>${esc(s.name[0] || "?")}</span>`}</button>`).join("");
+    $("#partDots").innerHTML = pages > 1 ? Array.from({length: pages}, (_, i) => `<button class="${i === partPage ? "on" : ""}" data-i="${i}"></button>`).join("") : "";
+    $$("#partners img").forEach(i => i.onerror = () => { i.replaceWith(Object.assign(document.createElement("span"), {textContent: (i.closest("[title]").title[0] || "?")})); });
+  }
+  $("#partners").onclick = e => { const b = e.target.closest("[data-addr]"); if (b) joinServer(b.dataset.addr, b.title.split(" · ")[0]); };
+  $("#partDots").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { partPage = +b.dataset.i; paintPartners(); } };
+
+  /* joining a server: pick the version, then launch with it */
+  function joinServer(addr, name) {
+    const s = S.sel;
+    const box = openModal(`<div class="up-pop" style="width:min(520px,100%);flex-direction:column;gap:12px"><button class="modal-x" data-close>${ICON.x}</button>
+      <h2 style="margin:0;font-size:24px">Join ${esc(name)}</h2>
+      <p class="muted" style="margin:0;font-size:13px">${esc(addr)}</p>
+      <label class="muted" style="margin-top:8px">Play with</label>
+      <select id="jnVer" style="height:44px;border-radius:9px;background:#18151b;border:1px solid var(--line2);padding:0 10px;font-size:15px">${ALL_VERSIONS.map(v => v.builds.map(b => `<option value="${esc(v.id)}|${esc(b.label)}" ${v.id === s.id && b.label === buildOf(v, s.build).label ? "selected" : ""}>${esc(v.name)}${b.label ? " (" + esc(b.label) + ")" : ""}</option>`).join("")).join("")}</select>
+      <p class="muted" style="margin:0;font-size:12.5px">Most servers are made for 1.8.8. Some versions open the server list instead of joining straight away.</p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px"><button class="btn" id="jnCopy">${ICON.copy}Copy address</button><button class="btn btn-green" id="jnGo">Join</button></div></div>`);
+    $("#jnCopy", box).onclick = () => { navigator.clipboard?.writeText(addr).catch(() => {}); toast("Address copied"); };
+    $("#jnGo", box).onclick = () => { const [id, b] = $("#jnVer", box).value.split("|"); closeModal(); NGame.launch(id, b, {join: addr}); };
+  }
+
+  /* news feed: original Nexus artwork, drawn with CSS/SVG */
+  function paintNews() {
+    if ($("#news").childElementCount) return;
+    const logo = '<img src="images/logo.svg" alt="" style="width:26px;height:26px">';
+    $("#news").innerHTML = `
+      <a class="card" href="#" data-news="changelog">
+        <div class="card-art" style="background:linear-gradient(105deg,#1a1620 0 46%,#111014 46%)">
+          <svg viewBox="0 0 300 236" preserveAspectRatio="xMinYMid slice" style="position:absolute;left:0;top:0;height:100%;width:auto"><defs><linearGradient id="nx1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#6d6873"/></linearGradient></defs>
+            <g fill="url(#nx1)" opacity=".92"><rect x="20" y="10" width="54" height="54" rx="4"/><rect x="190" y="10" width="54" height="54" rx="4"/><rect x="105" y="92" width="54" height="54" rx="4"/><rect x="20" y="172" width="54" height="54" rx="4"/><rect x="190" y="172" width="54" height="54" rx="4"/></g>
+            <g stroke="url(#nx1)" stroke-width="22" opacity=".75"><path d="M60 50l60 60M204 50l-60 60M60 186l60-60M204 186l-60-60"/></g></svg>
+          <div style="position:absolute;left:52%;top:50%;transform:translateY(-50%)">
+            <div style="display:flex;align-items:center;gap:10px">${logo}<b style="font-size:26px;letter-spacing:.04em">CHANGELOG</b></div>
+            <div style="font-size:10px;color:#8a8491;margin:2px 0 10px 36px">&gt; build 1.0.0</div>
+            <div style="font-size:14px;color:#cfcad4;line-height:1.35">- Eaglercraft 1.8.8 to 26.4<br>- Locker skins in every version<br>- Crash detection &amp; gallery</div>
+            <span style="display:inline-block;margin-top:12px;border:1px solid #5b5561;padding:2px 12px;font-size:11px;letter-spacing:.06em">READ MORE</span>
+          </div>
+        </div><span class="open">${ICON.open}</span></a>
+      <a class="card" href="#versions" data-news="v264">
+        <div class="card-art" style="background:linear-gradient(rgba(10,8,12,.35),rgba(10,8,12,.55)),url(images/versions/26-4.webp) center 30%/cover"></div>
+        <span class="tag green">NEW VERSION!</span>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-shadow:0 2px 8px #000">
+          <b style="font-size:13px">Newest Eaglercraft version!</b>
+          <span style="font-size:64px;font-weight:900;color:#8be08a;-webkit-text-stroke:3px #1d3b1c;letter-spacing:2px;line-height:1.05;padding:0 14px;background:#1d3b1c;border-radius:6px">26.4</span>
+          <b style="font-size:22px;display:flex;align-items:center;gap:8px;margin-top:6px">Ready in ${logo} Nexus</b>
+        </div><span class="open">${ICON.open}</span></a>
+      <a class="card" href="#servers" data-news="servers">
+        <div class="card-art" style="background:radial-gradient(ellipse at 50% 120%,rgba(196,85,44,.45),transparent 60%),repeating-linear-gradient(90deg,#141116 0 22px,#17131a 22px 44px)"></div>
+        <span class="tag orange">TOP SERVERS</span>
+        <div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b style="font-size:44px;font-weight:900;letter-spacing:.04em;color:#e9b089;line-height:1">JOIN A<br>SERVER</b><div style="font-size:13px;color:#cfa98e;margin-top:8px">The busiest Eaglercraft servers, one click away</div></div></div>
+        <span class="open">${ICON.open}</span></a>
+      <a class="card" href="#clients" data-news="clients">
+        <div class="card-art" style="background:radial-gradient(ellipse at 50% 30%,rgba(229,72,77,.25),transparent 60%),#121014"></div>
+        <span class="tag red">COMING SOON</span>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:34px">
+          ${["PVP", "MODDED", "FPS"].map((t, i) => `<div style="width:92px;height:118px;border-radius:10px;border:1px solid #3a2a30;background:#19141a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;${i === 1 ? "transform:translateY(-10px);border-color:#5a2d33" : ""}"><svg viewBox="0 0 24 24" style="width:34px;height:34px;color:#e5484d">${["<path d='M5 19 19 5M14 5h5v5M5 14l5 5'/>", "<path d='M12 3l8 4.5v9L12 21l-8-4.5v-9z'/><path d='M12 12l8-4.5M12 12v9M12 12 4 7.5'/>", "<path d='M4 18a8 8 0 1 1 16 0'/><path d='M12 18l4-6'/>"][i]}</svg><small style="font-size:11px;letter-spacing:.08em;color:#bdb8c2">${t}</small></div>`).join("")}
+        </div>
+        <div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;font-weight:900;font-size:26px;letter-spacing:.08em;color:#4b2a30">CUSTOM CLIENTS</div>
+        <span class="open">${ICON.open}</span></a>`;
+    $("#news [data-news=changelog]").onclick = e => { e.preventDefault(); openModal(`<div class="up-pop" style="width:min(560px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
+      <h2 style="margin:0;font-size:26px">Nexus 1.0.0</h2>
+      <ul style="margin:0;padding-left:18px;line-height:1.7;color:#cfcad4">
+      <li>Play Eaglercraft 26.4, 26.3, 26.2, 26.1.2, 1.21.11, 1.20.6, 1.19.4, 1.16.5, 1.15.2, 1.14.4, 1.13.2, 1.12.2 and 1.8.8.</li>
+      <li>Pick WASM or JS for versions that have both.</li>
+      <li>The Locker's username and skin are put into every version before it starts.</li>
+      <li>Crash detection with the crash log, ready to copy.</li>
+      <li>Gallery for your screenshots, with filters by version and date.</li>
+      <li>One-click Join for the top Eaglercraft servers.</li></ul></div>`); };
+  }
+
+  /* ================= FRIENDS =================
+     There's no Nexus friends service yet, so friends are kept on this device: you can add players, see their
+     skins, and copy their names. Their online status needs the service, so everyone shows as offline. */
+  let frTab = "friends";
+  const friends = () => load("nexus.friends", []);
+  function paintFriends() {
+    const box = $("#frList"); if (!box) return;
+    if (!navigator.onLine) {
+      box.innerHTML = `<div class="side-note"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/><path d="M15 15l6 6M21 15l-6 6"/></svg>Unable to connect to<br>Nexus Friends Service</div>` + friendRows(friends(), true);
+      return;
+    }
+    if (frTab === "requests") { box.innerHTML = `<div class="side-note" style="margin-top:60px">No friend requests<small>Requests arrive once the Nexus Friends Service is live.</small></div>`; return; }
+    const q = ($("#frSearch").value || "").trim().toLowerCase();
+    const list = friends().filter(f => !q || f.name.toLowerCase().includes(q) || (f.nick || "").toLowerCase().includes(q));
+    const best = list.filter(f => f.best), rest = list.filter(f => !f.best);
+    box.innerHTML = (list.length || !q ? "" : `<p class="muted" style="font-size:14px">No friend called “${esc(q)}”. Press <b>+</b> to add them.</p>`) +
+      (friends().length ? "" : `<div class="side-note" style="margin-top:40px"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3-5.5 6.5-5.5 1.6 0 3 .4 4 1.1M18 14v6M15 17h6"/></svg>No friends yet<small>Type a player's name above and press the add button.</small></div>`) +
+      (best.length ? `<p class="fr-sec"><b>${best.length}</b> Best friends</p>` + friendRows(best) : "") +
+      (rest.length ? `<p class="fr-sec"><b>${rest.length}</b> Offline</p>` + friendRows(rest) : "");
+  }
+  function friendRows(list, off) {
+    return list.map(f => `<div class="fr off" data-name="${esc(f.name)}"><span class="av"><img src="${esc(headUrl(f.name))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="N_headFail(this)"><i></i></span>
+      <span class="who"><b>${esc(f.nick || f.name)}</b><small>${f.nick ? esc(f.name) + " · " : ""}Added ${esc(ago(f.added))}</small></span>
+      <button type="button" class="msg" data-chat="${esc(f.name)}" title="Message">${ICON.chat}</button></div>`).join("");
+  }
+  $$(".fr-tabs button").forEach(b => b.onclick = () => { frTab = b.dataset.ft; $$(".fr-tabs button").forEach(x => x.classList.toggle("on", x === b)); paintFriends(); });
+  $("#frSearch").oninput = paintFriends;
+  const addFriend = () => {
+    const n = ($("#frSearch").value || "").trim();
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) { toast("Type a player name (3-16 letters, numbers or _) to add them"); $("#frSearch").focus(); return; }
+    const list = friends();
+    if (list.some(f => f.name.toLowerCase() === n.toLowerCase())) { toast(n + " is already your friend"); return; }
+    list.push({name: n, added: Date.now()}); save("nexus.friends", list);
+    $("#frSearch").value = ""; paintFriends(); toast("Added " + n);
+  };
+  $("#frAdd").onclick = addFriend;
+  $("#frSearch").onkeydown = e => { if (e.key === "Enter") addFriend(); };
+  $("#frList").onclick = e => { const c = e.target.closest("[data-chat]"); if (c) { location.hash = "#relay/" + c.dataset.chat; } };
+  $("#frList").oncontextmenu = e => {
+    const row = e.target.closest(".fr[data-name]"); if (!row) return;
+    e.preventDefault(); closePops();
+    const f = friends().find(x => x.name === row.dataset.name); if (!f) return;
+    const p = document.createElement("div"); p.className = "pop"; p.dataset.temp = "1";
+    p.innerHTML = `<button data-a="join" class="g" disabled style="opacity:.5">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg>'}Join Server</button><hr>
+      <button data-a="msg">${ICON.chat}Send Message</button><hr>
+      <button data-a="best" class="y"><svg viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L4 9.6 9.6 9z"/></svg>${f.best ? "Remove Best Friend" : "Add Best Friend"}</button>
+      <button data-a="nick"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.6-2 3-2s2.4.5 3 2M14 10h4M14 13h3"/></svg>Set Nickname</button>
+      <button data-a="copy">${ICON.copy}Copy IGN</button><hr>
+      <button data-a="del" class="r"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3-5.5 6.5-5.5M15 17h6"/></svg>Unfriend</button>`;
+    document.body.appendChild(p);
+    p.style.left = Math.min(e.clientX, innerWidth - 240) + "px"; p.style.top = Math.min(e.clientY, innerHeight - 330) + "px"; p.style.position = "fixed";
+    p.onclick = ev => {
+      const a = ev.target.closest("[data-a]")?.dataset.a; if (!a || a === "join") return;
+      const list = friends(), i = list.findIndex(x => x.name === f.name);
+      if (a === "msg") location.hash = "#relay/" + f.name;
+      if (a === "best") { list[i].best = !list[i].best; save("nexus.friends", list); }
+      if (a === "nick") { const n = prompt("Nickname for " + f.name + " (leave empty to remove)", f.nick || ""); if (n !== null) { list[i].nick = n.trim().slice(0, 24); save("nexus.friends", list); } }
+      if (a === "copy") { navigator.clipboard?.writeText(f.name).catch(() => {}); toast("Copied " + f.name); }
+      if (a === "del") { list.splice(i, 1); save("nexus.friends", list); toast("Removed " + f.name); }
+      p.remove(); paintFriends();
+    };
+  };
+
+  /* ================= RELAY =================
+     The chat layout is ready; sending needs the Nexus Friends Service, which isn't live yet. */
+  function paintRelay() {
+    const want = decodeURIComponent(location.hash.split("/")[1] || "");
+    const q = ($("#rlSearch").value || "").toLowerCase();
+    const list = friends().filter(f => !q || f.name.toLowerCase().includes(q));
+    const best = list.filter(f => f.best), rest = list.filter(f => !f.best);
+    const row = f => `<div class="rl-it ${f.name === want ? "on" : ""}" data-n="${esc(f.name)}"><span class="av"><img src="${esc(headUrl(f.name))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="N_headFail(this)"></span><span class="t"><b>${esc(f.nick || f.name)}</b><span>No messages yet</span></span></div>`;
+    const sec = (t, arr) => arr.length ? `<div class="rl-sec">${ICON.up.replace("<svg", '<svg style="width:14px;height:14px"')}${t}<i></i></div>` + arr.map(row).join("") : "";
+    $("#rlGroups").innerHTML = (sec("Pinned", best) + sec("Direct Messages", rest)) || `<p class="muted" style="font-size:14px;line-height:1.5">Add friends from the Home page's friends list and they'll show up here.</p>`;
+    const f = friends().find(x => x.name === want);
+    $("#rlChat").innerHTML = f ? `
+      <div class="rl-head"><span class="av"><img src="${esc(headUrl(f.name))}" alt="" referrerpolicy="no-referrer" onerror="N_headFail(this)"></span><span><b>${esc(f.nick || f.name)}</b><small>Offline</small></span></div>
+      <div class="rl-msgs"><div class="empty" style="margin:auto;padding:0">${ICON.chat.replace("<svg", '<svg style="width:52px;height:52px"')}<b>Say hi to ${esc(f.nick || f.name)}</b><span style="font-size:15px">Relay messages go live with the Nexus Friends Service. Until then, chats can't be sent.</span></div></div>
+      <div class="rl-in"><input placeholder="Type Message to ${esc(f.name)}…" disabled><button class="send" disabled title="Send"><svg viewBox="0 0 24 24"><path d="M4 12h12M12 7l5 5-5 5M20 5v14"/></svg></button></div>`
+      : `<div class="empty" style="margin:auto">${ICON.chat.replace("<svg", '<svg style="width:58px;height:58px"')}<b>Nexus Relay</b><span>Pick a friend on the left to open your chat with them.</span></div>`;
+  }
+  $("#rlSearch").oninput = paintRelay;
+  $("#rlGroups").onclick = e => { const it = e.target.closest("[data-n]"); if (it) location.hash = "#relay/" + it.dataset.n; };
+  $("#rlNew").onclick = () => { location.hash = "#home"; setTimeout(() => $("#frSearch").focus(), 50); };
+
+  /* ================= VERSIONS ================= */
+  function paintVersions() {
+    const s = S.sel;
+    $("#vgrid").innerHTML = VERSION_GROUPS.map(g => {
+      const cur = g.items.find(v => v.id === (load("nexus.grp", {})[g.id])) || (g.items.some(v => v.id === s.id) ? findVersion(s.id) : g.items[0]);
+      const b = buildOf(cur, (cur.id === s.id ? s.build : "") || S.vset(cur.id).build || "WASM");
+      const sel = cur.id === s.id;
+      const big = g.id === "26" ? cur.id : g.label;
+      return `<div class="vc ${sel ? "sel" : ""}" data-g="${esc(g.id)}" data-id="${esc(cur.id)}" data-b="${esc(b.label)}">
+        <div class="vc-art" style="background-image:url('${esc(cur.img)}')"></div>
+        <div class="vc-big">${esc(big)}</div>
+        ${cur.tag ? `<span class="vc-tag">${esc(cur.tag)}</span>` : ""}
+        <div class="vc-dd"><button type="button" class="vc-ddb" ${g.items.length > 1 ? "" : "disabled"}>${esc(cur.id)} ${g.items.length > 1 ? ICON.down : ""}</button>
+          <div class="vc-ddl" hidden>${g.items.map(v => `<button type="button" data-pick="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.id)}</button>`).join("")}</div></div>
+        <span class="vc-sync">${{full: "Uses your Locker name and skin", name: "Uses your Locker name (this version can't take custom skins)", none: "Set your name and skin inside the game for now"}[cur.syncs]}</span>
+        <div class="vc-bot">
+          ${cur.builds.length > 1 ? `<button type="button" class="vc-ld" data-flip title="Switch between WASM (faster) and JS (works in more browsers)">${esc(b.label)}</button>` : `<span class="vc-ld" title="${b.label === "JS" ? "JavaScript build" : "WebAssembly build"}">${esc(b.label || "WASM")}</span>`}
+          <span class="fill"></span>
+          <button type="button" class="vc-gear" data-gear title="Version settings">${ICON.gear}</button>
+          <button type="button" class="vc-go" data-go>LAUNCH</button>
+        </div></div>`;
+    }).join("");
+  }
+  $("#vgrid").onclick = e => {
+    const card = e.target.closest(".vc"); if (!card) return;
+    const id = card.dataset.id, b = card.dataset.b;
+    if (e.target.closest(".vc-ddb")) { const l = card.querySelector(".vc-ddl"); const was = l.hidden; $$(".vc-ddl").forEach(x => x.hidden = true); l.hidden = !was; return; }
+    const pick = e.target.closest("[data-pick]");
+    if (pick) { const m = load("nexus.grp", {}); m[card.dataset.g] = pick.dataset.pick; save("nexus.grp", m); S.sel = {id: pick.dataset.pick, build: S.vset(pick.dataset.pick).build || "WASM"}; paintVersions(); paintLaunch(); return; }
+    if (e.target.closest("[data-flip]")) { const v = findVersion(id), nb = v.builds.find(x => x.label !== b) || v.builds[0]; S.setVset(id, {build: nb.label}); S.sel = {id, build: nb.label}; paintVersions(); paintLaunch(); return; }
+    if (e.target.closest("[data-gear]")) { versionSettings(id); return; }
+    S.sel = {id, build: b}; paintLaunch();
+    if (e.target.closest("[data-go]")) { NGame.launch(id, b); return; }
+    paintVersions();
+  };
+
+  /* ---------- version settings popup (Loader / Mods / Shaders / Worlds / Resources / Advanced) ---------- */
+  const MTABS = [
+    ["loader", "Loader", '<svg viewBox="0 0 24 24"><path d="M14 4l6 6-9 9H5v-6z"/></svg>'],
+    "-",
+    ["mods", "Mods", '<svg viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/></svg>'],
+    ["shaders", "Shaders", '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>'],
+    ["worlds", "Worlds", '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/></svg>'],
+    ["resources", "Resources", '<svg viewBox="0 0 24 24"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/></svg>'],
+    "-"
+  ];
+  function versionSettings(id, tab) {
+    let v = findVersion(id); tab = tab || "loader";
+    const box = openModal(`<div class="modal"><button class="modal-x" data-close>${ICON.x}</button>
+      <nav class="mnav"><div class="mnav-ver"><small>VERSION</small><select id="msVer">${ALL_VERSIONS.map(x => `<option ${x.id === id ? "selected" : ""}>${esc(x.id)}</option>`).join("")}</select></div>
+        ${MTABS.map(t => t === "-" ? "<hr>" : `<button type="button" data-t="${t[0]}">${t[2]}${t[1]}</button>`).join("")}
+        <span class="fill"></span><button type="button" class="adv" data-t="advanced">${ICON.gear}Advanced</button></nav>
+      <div class="mbody" id="msBody"></div></div>`);
+    const body = $("#msBody", box);
+    const show = t => {
+      tab = t; $$(".mnav [data-t]", box).forEach(b => b.classList.toggle("on", b.dataset.t === t));
+      const vs = S.vset(v.id), b = buildOf(v, vs.build || S.sel.build);
+      const bar = (ph, extra) => `<div class="mbar"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="${ph}" id="msQ"></label><span class="fill"></span>${extra || ""}<button class="sq" title="Filter">${ICON.filter}</button></div>`;
+      const skel = n => Array.from({length: n}, () => `<div class="skel"><i style="width:52px;height:52px;border-radius:10px"></i><span style="flex:1"><i style="width:160px;height:14px;margin-bottom:8px"></i><i style="width:100px;height:8px"></i></span><i style="width:150px;height:12px"></i><i style="width:20px;height:20px"></i></div>`).join("");
+      const head = (ico, title, sub) => `<div class="mrow"><span class="ico">${ico}</span><span class="t"><b>${title}</b><small>${sub}</small></span><span class="r">Saved in this browser ${ICON.cloud.replace("<svg", '<svg style="width:16px;height:16px;vertical-align:-3px"')}</span></div>`;
+      if (t === "loader") {
+        body.innerHTML = bar("Find a build…") + `<p class="mhint">${v.builds.length} build${v.builds.length > 1 ? "s" : ""} available</p><div class="mlist">` +
+          v.builds.map(x => `<label class="mrow" style="cursor:pointer"><span class="ico">${x.label === "JS" ? "JS" : "WA"}</span><span class="t"><b>${esc(v.name)}${x.label ? " · " + esc(x.label) : ""}</b><small>${x.label === "JS" ? "JavaScript: works in more browsers, a bit slower" : "WebAssembly: fastest, needs a recent Chrome, Edge or Firefox"}</small></span><span class="r">${mb(x.size)}</span><span class="radio"><input type="radio" name="msB" value="${esc(x.label)}" ${x === b ? "checked" : ""}></span></label>`).join("") + `</div>`;
+        $$("input[name=msB]", body).forEach(r => r.onchange = () => { S.setVset(v.id, {build: r.value}); if (S.sel.id === v.id) S.sel = {id: v.id, build: r.value}; paintLaunch(); toast("Build saved"); });
+      } else if (t === "mods" || t === "shaders" || t === "resources") {
+        const word = {mods: "mod", shaders: "shader pack", resources: "resource pack"}[t];
+        body.innerHTML = bar(`Find a ${word}…`, t === "mods" ? `<button class="sq" title="Up to date" style="color:#4fbf62">${'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.35-5.65M20 4v5h-5"/></svg>'}</button>` : "") + `<p class="mhint">0 ${word}s loaded</p><div class="mlist">` +
+          head(ICON.plus, t === "mods" ? "3rd Party Mods" : t === "shaders" ? "Shader Packs" : "Resource Packs",
+            t === "resources" ? "Add resource packs inside the game: Options > Resource Packs." : "Vanilla Eaglercraft can't load " + word + "s. Modded clients are coming to Nexus.") +
+          `<div class="mempty"><b>Nothing here yet</b>${t === "resources" ? "Packs you add in the game stay with this version." : "When custom clients arrive, their " + word + "s will be listed here for " + esc(v.id) + "."}</div></div>`;
+      } else if (t === "worlds") {
+        body.innerHTML = bar("Find a world…") + `<p class="mhint">Fetching worlds…</p><div class="mlist">` + head(ICON.plus, "Worlds", "Drag &amp; drop files here, or browse to add worlds.") + skel(4) + `</div>`;
+        setTimeout(() => { if (tab !== "worlds" || !body.isConnected) return; $(".mhint", body).textContent = "Worlds live inside the game";
+          $$(".skel", body).forEach(s => s.remove());
+          $(".mlist", body).insertAdjacentHTML("beforeend", `<div class="mempty"><b>Your ${esc(v.id)} worlds are saved in this browser</b>Open the game and use Singleplayer to play, back up (Export) or bring in (Import) a world.</div>`); }, 900);
+      } else {
+        const st = S.settings;
+        body.innerHTML = bar("Search settings…") + `<p class="mhint">&nbsp;</p><div class="mlist">
+          <div class="mrow"><span class="ico">${ICON.gear}</span><span class="t"><b>Advanced Settings</b><small class="warn">ⓘ Proceed with caution. Wrong values here can stop this version from starting.</small></span><span class="r">Saved in this browser</span></div>
+          <div class="mrow" style="align-items:flex-start"><span class="ico">${ICON.open}</span><span class="t"><b>Open in a new tab</b><small>Run ${esc(v.id)} in its own browser tab instead of inside Nexus.</small></span><label class="ck">Enabled <input type="checkbox" id="msTab" ${(vs.newTab == null ? st.newTab : vs.newTab) ? "checked" : ""}></label></div>
+          <div class="mrow" style="align-items:flex-start"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/></svg></span><span class="t"><b>Join a server on launch</b><small>Connect to this server as soon as the game starts (wss:// address).</small>
+            <span class="opts"><input type="text" id="msJoin" placeholder="wss://play.example.net" value="${esc(vs.join)}" spellcheck="false"><button class="btn" id="msJoinSave">Save</button></span></span><label class="ck">Enabled <input type="checkbox" id="msJoinOn" ${vs.join ? "checked" : ""}></label></div>
+          <div class="mrow" style="align-items:flex-start"><span class="ico">${ICON.trash}</span><span class="t"><b>Reset this version's settings</b><small>Puts the build, new-tab and join options for ${esc(v.id)} back to normal. Worlds are not touched.</small></span><button class="btn btn-red" id="msReset">Reset</button></div></div>`;
+        $("#msTab", body).onchange = e => { S.setVset(v.id, {newTab: e.target.checked}); toast("Saved"); };
+        const saveJoin = () => { const val = $("#msJoin", body).value.trim(); if (val && !/^wss?:\/\//i.test(val)) { toast("Server addresses start with wss://"); return; } S.setVset(v.id, {join: val}); $("#msJoinOn", body).checked = !!val; toast(val ? "Will join " + val : "Join turned off"); };
+        $("#msJoinSave", body).onclick = saveJoin;
+        $("#msJoinOn", body).onchange = e => { if (!e.target.checked) { $("#msJoin", body).value = ""; } saveJoin(); };
+        $("#msReset", body).onclick = () => { const all = load("nexus.vset", {}); delete all[v.id]; save("nexus.vset", all); show("advanced"); toast("Settings reset"); };
+      }
+      const q = $("#msQ", body); if (q) q.oninput = () => { const s = q.value.toLowerCase(); $$(".mrow", body).forEach((r, i) => { if (i || t === "loader") r.style.display = !s || r.textContent.toLowerCase().includes(s) ? "" : "none"; }); };
+    };
+    $$(".mnav [data-t]", box).forEach(b => b.onclick = () => show(b.dataset.t));
+    $("#msVer", box).onchange = e => { v = findVersion(e.target.value); show(tab); };
+    show(tab);
+  }
+
+  /* ================= APP SETTINGS ================= */
+  const SI = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
+  const STABS = [["game", "Game", SI('<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/>')], ["account", "Account", SI('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>')],
+    ["privacy", "Privacy", SI('<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/>')], ["storage", "Storage", SI('<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>')],
+    ["notifications", "Notifications", SI('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/>')], ["about", "About", SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>')]];
+  async function appSettings(tab) {
+    tab = tab || "game";
+    const box = openModal(`<div class="modal"><button class="modal-x" data-close>${ICON.x}</button>
+      <nav class="mnav"><label class="search msearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="Search settings…" id="asQ"></label>
+      ${STABS.map(t => `<button type="button" data-t="${t[0]}">${t[2]}${t[1]}</button>`).join("")}</nav>
+      <div class="mbody" id="asBody" style="overflow:auto"></div></div>`);
+    const body = $("#asBody", box);
+    const row = (ico, t, s, right, extra) => `<div class="mrow" style="align-items:flex-start"><span class="ico">${ico}</span><span class="t"><b>${t}</b><small>${s}</small>${extra || ""}</span>${right || ""}</div>`;
+    const show = async t => {
+      $$(".mnav [data-t]", box).forEach(b => b.classList.toggle("on", b.dataset.t === t));
+      const st = S.settings;
+      const H = (a, b, c) => `<div class="stor-h"><h2><b>${a}</b>${b}</h2><small>${c || ""}</small></div>`;
+      if (t === "game") {
+        body.innerHTML = H("Game", "", "") + `<div class="mlist" style="flex:none">` +
+          row(ICON.open, "Open games in a new tab", "Run every version in its own tab instead of inside Nexus. Each version can override this in its own settings.", `<label class="ck">Enabled <input type="checkbox" data-k="newTab" ${st.newTab ? "checked" : ""}></label>`) +
+          row('<svg viewBox="0 0 24 24"><path d="M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6"/></svg>', "Sounds", "Play a short sound when a download finishes.", `<label class="ck">Enabled <input type="checkbox" data-k="sound" ${st.sound ? "checked" : ""}></label>`) +
+          row('<svg viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/></svg>', "Home version", `Launch on the Home page starts <b>${esc(findVersion(S.sel.id).name)}</b>.`, `<a class="btn" href="#versions" data-close>Change</a>`) + `</div>`;
+      } else if (t === "account") {
+        body.innerHTML = H("Account", "", "LOCAL PROFILE") + `<div class="mlist" style="flex:none">` +
+          row('<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/></svg>', "Username", `You play as <b>${esc(S.name || "Player")}</b> in every version.`, `<button class="btn" id="asRen">Change</button>`) +
+          row('<svg viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/></svg>', "Skin", "Pick or upload your skin in the Locker. It's put into each version before it starts.", `<a class="btn" href="#locker" data-close>Open Locker</a>`) + `</div>`;
+        $("#asRen", body).onclick = () => { closeModal(); renameDialog(); };
+      } else if (t === "privacy") {
+        body.innerHTML = H("Privacy", "", "") + `<div class="mlist" style="flex:none">` +
+          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Nexus has no account and no server. Your name, skins, friends list, screenshots and settings stay in this browser. Friends' faces are loaded from minotar.net and the server list from Feather Launcher's site.", "") +
+          row(ICON.trash, "Clear friends list", "Removes every friend you've added on this device.", `<button class="btn btn-red" id="asFr">Clear</button>`) + `</div>`;
+        $("#asFr", body).onclick = () => { if (confirm("Remove all friends?")) { save("nexus.friends", []); paintFriends(); toast("Friends list cleared"); } };
+      } else if (t === "storage") {
+        body.innerHTML = H("Nexus", " Storage", "THIS BROWSER") + `<div class="stor"><p class="muted">Measuring…</p></div>`;
+        const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => ({})) : {};
+        const gal = await NGallery.bytes().catch(() => 0);
+        let lsLocker = 0, lsOther = 0;
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), n = (k.length + (localStorage.getItem(k) || "").length) * 2; if (/^eag\.skin|^nexus\.skins/.test(k)) lsLocker += n; else lsOther += n; }
+        const used = est.usage || (gal + lsLocker + lsOther), quota = est.quota || used * 4 || 1;
+        const games = Math.max(0, used - gal - lsLocker - lsOther);
+        const parts = [["Games &amp; worlds", games, "#9d4fe0"], ["Gallery", gal, "#e8834a"], ["Locker", lsLocker, "#f0d060"], ["Settings", lsOther, "#4fbf62"]];
+        const pct = n => Math.max(n ? .4 : 0, n / quota * 100);
+        body.innerHTML = H("Nexus", " Storage", "THIS BROWSER") + `<div class="stor"><div style="display:flex;align-items:center;gap:16px"><b style="font-size:19px">Storage</b><span class="fill"></span><span class="muted sm">${mb(used)} / ${(quota / 1073741824).toFixed(1)} GB used</span></div>
+          <div class="stor-bar" style="margin-top:12px">${parts.map(p => `<i style="width:${pct(p[1])}%;background:${p[2]}"></i>`).join("")}</div>
+          <div class="stor-leg">${parts.map(p => `<span><em style="background:${p[2]}"></em>${p[0]} (${mb(p[1])})</span>`).join("")}<span><em style="background:#2b2630"></em>Free (${((quota - used) / 1073741824).toFixed(1)} GB)</span></div></div>
+          <div class="mlist" style="flex:none;margin-top:18px">` +
+          row(ICON.trash, "Clear the gallery", "Deletes every screenshot you added to the Gallery.", `<button class="btn btn-red" id="asGal">Clear</button>`) +
+          row(ICON.folder, "Game files", "Versions you've played are kept by the browser so they start faster. Your browser's “Clear site data” removes them, along with worlds.", "") + `</div>`;
+        $("#asGal", body).onclick = async () => { if (confirm("Delete every screenshot in the Gallery?")) { await NGallery.clear(); show("storage"); toast("Gallery cleared"); } };
+      } else if (t === "notifications") {
+        body.innerHTML = H("Notifications", "", "") + `<div class="mlist" style="flex:none">` +
+          row('<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/></svg>', "Launcher notifications", "Show news and crash reports under the bell.", `<label class="ck">Enabled <input type="checkbox" data-k="notify" ${st.notify ? "checked" : ""}></label>`) +
+          row(ICON.trash, "Clear notifications", "Empties the list under the bell.", `<button class="btn" id="asNt">Clear</button>`) + `</div>`;
+        $("#asNt", body).onclick = () => { save("nexus.notifs", []); paintBell(); toast("Cleared"); };
+      } else {
+        body.innerHTML = H("Eaglercraft", " Nexus", "BUILD 1.0.0") + `<div class="mlist" style="flex:none;padding:20px;line-height:1.6;color:#cfcad4">
+          Eaglercraft Nexus plays Eaglercraft right in your browser. The game files come from Feather Launcher's copies, so Nexus needs to be opened from <b>eaglercraftlaunchers.github.io</b> for your Locker name and skin to reach the games.
+          <br><br>Fan-made. Not affiliated with Mojang or Microsoft. 3D skin viewer: skinview3d (MIT).
+          <br><br><a class="btn" href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">View code on GitHub</a></div>`;
+      }
+      $$("input[data-k]", body).forEach(c => c.onchange = () => { const s = S.settings; s[c.dataset.k] = c.checked; S.settings = s; toast("Saved"); });
+    };
+    $$(".mnav [data-t]", box).forEach(b => b.onclick = () => show(b.dataset.t));
+    $("#asQ", box).oninput = e => { const q = e.target.value.toLowerCase(); $$(".mnav [data-t]", box).forEach(b => b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "" : "none"); };
+    show(tab);
+  }
+  $("#setBtn").onclick = () => appSettings();
+
+  /* ================= NOTIFICATIONS ================= */
+  $("#bellBtn").onclick = () => {
+    if ($(".notif")) { closePops(); return; }
+    const list = load("nexus.notifs", []);
+    const p = document.createElement("div"); p.className = "notif";
+    p.innerHTML = `<h3>Notifications</h3>` + (list.length ? list.map(n => `<div class="nt ${n.read ? "read" : ""}"><i></i><span><b>${esc(n.t)}</b><small>${esc(n.s)} · ${esc(ago(n.at))}</small></span></div>`).join("") : `<p class="muted" style="margin:10px">You're all caught up.</p>`);
+    document.body.appendChild(p);
+    const r = $("#bellBtn").getBoundingClientRect(); if (innerWidth > 980) p.style.top = Math.min(r.top, innerHeight - 340) + "px";
+    save("nexus.notifs", list.map(n => Object.assign(n, {read: true}))); paintBell();
+  };
+
+  /* ================= SERVERS ================= */
+  async function paintServers() {
+    const list = await getServers(), q = ($("#svSearch").value || "").toLowerCase();
+    $("#svNote").textContent = list.updated ? "Updated " + ago(Date.parse(list.updated)) : "";
+    const f = list.filter(s => !q || (s.name + " " + (s.tags || []).join(" ")).toLowerCase().includes(q));
+    $("#svgrid").innerHTML = f.length ? f.map(s => `<div class="sv"><img src="${esc(s.icon || "")}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
+      <span class="t"><b>${esc(s.name)}</b><small><span class="pl">● ${esc(s.players || 0)} playing</span> · ${esc((s.tags || []).slice(0, 3).join(", "))}</small><p>${esc(s.desc || "")}</p>
+      <span class="row"><button class="btn btn-green" data-join="${esc(s.address)}" data-n="${esc(s.name)}">Join</button><button class="btn" data-copy="${esc(s.address)}">${ICON.copy}Copy</button></span></span></div>`).join("")
+      : `<div class="empty" style="grid-column:1/-1"><b>No servers found</b><span>${navigator.onLine ? "Try a different search." : "Connect to the internet to see the server list."}</span></div>`;
+  }
+  $("#svSearch").oninput = paintServers;
+  $("#svgrid").onclick = e => { const j = e.target.closest("[data-join]"); if (j) joinServer(j.dataset.join, j.dataset.n); const c = e.target.closest("[data-copy]"); if (c) { navigator.clipboard?.writeText(c.dataset.copy).catch(() => {}); toast("Address copied"); } };
+
+  /* ================= GALLERY (IndexedDB "nexus-gallery") ================= */
+  const NGallery = (() => {
+    let dbp;
+    const db = () => dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open("nexus-gallery", 1); r.onupgradeneeded = () => r.result.createObjectStore("shots", {keyPath: "id"}); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+    const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction("shots", mode); const s = t.objectStore("shots"); const r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); };
+    return {
+      all: () => tx("readonly", s => s.getAll()).then(r => r || []),
+      add: shot => tx("readwrite", s => s.put(shot)),
+      del: id => tx("readwrite", s => s.delete(id)),
+      clear: () => tx("readwrite", s => s.clear()),
+      bytes: async () => (await NGallery.all()).reduce((n, x) => n + (x.size || 0), 0)
+    };
+  })();
+  window.NGallery = NGallery;
+  const GF = {view: "grid", sort: "new", ver: "", days: 0, day: ""};
+  let urls = [];
+  let calMonth = null;
+  async function paintGallery() {
+    let shots = await NGallery.all().catch(() => []);
+    const total = shots.reduce((n, x) => n + x.size, 0);
+    $("#gaUsed").innerHTML = shots.length ? `${shots.length} screenshot${shots.length > 1 ? "s" : ""} in this browser<br><small>${mb(total)} used</small>` : "";
+    /* version chips */
+    const vers = [...new Set(shots.map(s => s.ver).filter(Boolean))];
+    $("#gfVer").innerHTML = vers.length ? vers.map(v => `<button type="button" data-v="${esc(v)}" class="${GF.ver === v ? "on" : ""}">${esc(v)}</button>`).join("") : `<span class="muted sm">Screenshots added while a version is open get its name.</span>`;
+    $$("#gfDate [data-d]").forEach(b => b.classList.toggle("on", +b.dataset.d === GF.days));
+    paintCal(shots);
+    const q = ($("#gaSearch").value || "").toLowerCase();
+    shots = shots.filter(s => (!q || (s.name + " " + (s.ver || "")).toLowerCase().includes(q)) && (!GF.ver || s.ver === GF.ver) &&
+      (!GF.days || s.at > Date.now() - GF.days * 86400000) && (!GF.day || new Date(s.at).toDateString() === GF.day));
+    shots.sort((a, b) => GF.sort === "old" ? a.at - b.at : GF.sort === "size" ? b.size - a.size : b.at - a.at);
+    urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+    const g = $("#gagrid"); g.className = "gagrid " + (GF.view === "grid" ? "" : GF.view);
+    if (!shots.length) {
+      g.className = "gagrid list";
+      const none = !total;
+      g.innerHTML = `<div class="empty" style="grid-column:1/-1;background:none;border:0"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="15" height="14" rx="3"/><path d="m3.5 16 4.5-4 4 3.5 3-2.5 3.5 3M15 9l5-5M17.5 3.5l3 3"/></svg>
+        <b>${none ? "Your Gallery is empty." : "No screenshots match."}</b><span>${none ? "Press <b>F2</b> in-game to capture your first memory, then drop it here!" : "Try clearing a filter on the right."}</span>
+        ${none ? `<span class="mini">Think this is a mistake?</span><label class="btn">${ICON.folder}Add screenshots<input type="file" accept="image/*" multiple hidden data-add></label>` : `<button class="btn" data-reset style="margin-top:20px">Clear filters</button>`}</div>`;
+      return;
+    }
+    g.innerHTML = shots.map(s => { const u = URL.createObjectURL(s.blob); urls.push(u); return `<div class="gi" data-id="${esc(s.id)}"><img src="${u}" alt="" loading="lazy"><span class="meta">${s.ver ? esc(s.ver) + "<br>" : ""}${esc(new Date(s.at).toLocaleString([], {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"}))}${GF.view !== "grid" ? " · " + mb(s.size) + " · " + esc(s.name) : ""}</span>
+      <span class="acts"><button title="Delete" data-a="del">${ICON.trash}</button><button title="Copy" data-a="copy">${ICON.copy}</button><button title="Download" data-a="dl">${ICON.dl}</button></span></div>`; }).join("");
+  }
+  function paintCal(shots) {
+    const now = new Date(); calMonth = calMonth || new Date(now.getFullYear(), now.getMonth(), 1);
+    const y = calMonth.getFullYear(), m = calMonth.getMonth();
+    const start = new Date(y, m, 1 - ((new Date(y, m, 1).getDay() + 6) % 7));
+    const has = new Set(shots.map(s => new Date(s.at).toDateString()));
+    let cells = "";
+    for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const k = d.toDateString();
+      cells += `<button type="button" data-day="${k}" class="${d.getMonth() !== m ? "out" : ""} ${has.has(k) ? "has" : ""} ${GF.day === k ? "on" : ""}">${d.getDate()}</button>`; }
+    $("#gfCal").innerHTML = `<div class="cal-h"><button type="button" data-m="-1">‹</button><span>${calMonth.toLocaleString([], {month: "long", year: "numeric"})}</span><button type="button" data-m="1">›</button></div>
+      <div class="cal-g">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<span>${d}</span>`).join("")}${cells}</div>`;
+  }
+  async function addShots(files) {
+    const cur = window.NGame && NGame.current();
+    let n = 0;
+    for (const f of files) { if (!/^image\//.test(f.type)) continue; await NGallery.add({id: Date.now() + "-" + Math.random().toString(36).slice(2, 8), name: f.name, blob: f, size: f.size, at: f.lastModified || Date.now(), ver: cur ? cur.id : ""}); n++; }
+    if (n) toast(`Added ${n} screenshot${n > 1 ? "s" : ""}`);
+    paintGallery();
+  }
+  $("#gaFile").onchange = e => { addShots([...e.target.files]); e.target.value = ""; };
+  $("#gagrid").addEventListener("change", e => { if (e.target.matches("[data-add]")) { addShots([...e.target.files]); e.target.value = ""; } });
+  $("[data-view=gallery]").addEventListener("dragover", e => e.preventDefault());
+  $("[data-view=gallery]").addEventListener("drop", e => { e.preventDefault(); addShots([...e.dataTransfer.files]); });
+  $("#gaSearch").oninput = paintGallery;
+  $("#gagrid").onclick = async e => {
+    if (e.target.closest("[data-reset]")) { Object.assign(GF, {ver: "", days: 0, day: ""}); $("#gaSearch").value = ""; paintGallery(); return; }
+    const it = e.target.closest(".gi"); if (!it) return;
+    const shot = (await NGallery.all()).find(s => s.id === it.dataset.id); if (!shot) return;
+    const a = e.target.closest("[data-a]")?.dataset.a;
+    if (a === "del") { await NGallery.del(shot.id); paintGallery(); toast("Deleted"); return; }
+    if (a === "dl") { const l = document.createElement("a"); l.href = URL.createObjectURL(shot.blob); l.download = shot.name || "screenshot.png"; l.click(); return; }
+    if (a === "copy") { try { const png = shot.blob.type === "image/png" ? shot.blob : await new Promise(ok => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d").drawImage(i, 0, 0); c.toBlob(ok, "image/png"); }; i.src = URL.createObjectURL(shot.blob); }); await navigator.clipboard.write([new ClipboardItem({"image/png": png})]); toast("Copied"); } catch (err) { toast("Your browser can't copy pictures"); } return; }
+    openModal(`<div style="position:relative;max-width:92vw;max-height:88vh"><button class="modal-x" data-close style="background:rgba(0,0,0,.6)">${ICON.x}</button><img src="${it.querySelector("img").src}" alt="" style="max-width:92vw;max-height:88vh;border-radius:10px;display:block"></div>`);
+  };
+  $("#gfView").onclick = e => { const b = e.target.closest("[data-v]"); if (b) { GF.view = b.dataset.v; $$("#gfView button").forEach(x => x.classList.toggle("on", x === b)); paintGallery(); } };
+  $("#gfSort").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { GF.sort = b.dataset.s; $$("#gfSort button").forEach(x => x.classList.toggle("on", x === b)); paintGallery(); } };
+  $("#gfVer").onclick = e => { const b = e.target.closest("[data-v]"); if (b) { GF.ver = GF.ver === b.dataset.v ? "" : b.dataset.v; paintGallery(); } };
+  $("#gfDate").onclick = e => { const b = e.target.closest("[data-d]"); if (b) { GF.days = GF.days === +b.dataset.d ? 0 : +b.dataset.d; GF.day = ""; paintGallery(); } };
+  $("#gfCal").onclick = e => {
+    const m = e.target.closest("[data-m]"); if (m) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +m.dataset.m, 1); paintGallery(); return; }
+    const d = e.target.closest("[data-day]"); if (d) { GF.day = GF.day === d.dataset.day ? "" : d.dataset.day; GF.days = 0; paintGallery(); }
+  };
+
+  /* ---------- shared ---------- */
+  window.N = {$, $$, esc, load, save, mb, ago, ICON, S, toast, notify, openModal, closeModal, paintMe, paintLaunch, paintHome, route, drawHead, mySkin, setName, nameError, buildOf, verLabel, paintBell, closePops};
+
+  /* boot */
+  document.addEventListener("DOMContentLoaded", () => {
+    paintMe(); paintBell(); paintNet(); route(); firstRun();
+    (window.FSkins ? FSkins.ready : Promise.resolve()).then(paintMe);
+  });
+})();

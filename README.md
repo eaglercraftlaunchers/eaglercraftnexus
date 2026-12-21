@@ -1,1 +1,52 @@
-# eaglercraftnexus
+# Eaglercraft Nexus
+
+A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4**, set your username and skin in the **Locker**, and press **Launch**. Your name and skin are put into the game before it starts.
+
+**Play:** https://eaglercraftlaunchers.github.io/eaglercraftnexus/
+
+## What's inside
+
+- **Home**: the Launch button (with a download bar), your latest versions, the busiest servers, and a news feed. Friends list on the right.
+- **Versions**: every version as a card. Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch).
+- **Locker**: 3D skin preview, upload (Wide / Slim), get a Java player's skin, starter skins, favorites and history, and your username.
+- **Relay**: chat layout for friends (sending needs a friends service, not built yet).
+- **Servers**: top Eaglercraft servers with one-click Join.
+- **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
+- **Crash dialog**: if a game crashes, Nexus shows the cause and lets you copy or open the log, relaunch, or try the other build.
+- **Settings**: game options, account, privacy, storage usage and notifications.
+
+## Versions
+
+| Version | Builds | Game files |
+|---|---|---|
+| 26.4 | WASM | featherlauncher-versions1 |
+| 26.3, 26.2 | single | featherlauncher |
+| 26.1.2 | WASM | featherlauncher-versions1 |
+| 1.21.11 | WASM, JS | featherlauncher |
+| 1.20.6 | WASM | featherlauncher-clientextras |
+| 1.19.4, 1.15.2 | WASM, JS | featherlauncher-versions1 / -versions2 |
+| 1.16.5 | JS | featherlauncher-versions2 |
+| 1.14.4, 1.13.2 | WASM | featherlauncher-versions1 |
+| 1.12.2, 1.8.8 | WASM, JS | featherlauncher |
+
+The list lives in `js/versions.js`. Custom clients go in `CLIENTS` there (coming later).
+
+## How the username and skin reach the game
+
+Eaglercraft keeps its profile in the browser's `localStorage`, which is separate for every website. Nexus and the game files are all served from `eaglercraftlaunchers.github.io`, so they share it: `js/skins.js` (from Feather Launcher) writes the Locker name and skin into every game's profile right before it launches.
+
+| Syncs name + skin | Not yet (set them inside the game) |
+|---|---|
+| 1.8.8, 1.12.2, 1.13.2, 1.21.11, 26.2, 26.3, 26.4 | 1.14.4, 1.15.2, 1.16.5, 1.19.4, 1.20.6, 26.1.2 |
+
+The "not yet" builds are community ports that keep the profile in their own in-browser file system instead of `localStorage`, so each needs its own small patch (like Feather Launcher's `scripts/add-profile-sync-114.py`).
+
+**So Nexus has to be opened from eaglercraftlaunchers.github.io.** On another address (a custom domain, Vercel, Cloudflare) the games still run, but they won't see the Locker name and skin.
+
+## Hosting
+
+GitHub Pages: Settings → Pages → Deploy from a branch → `main`, `/ (root)`. No build step.
+
+## Credits
+
+Fan-made. Not affiliated with Mojang or Microsoft. 3D skin viewer: [skinview3d](https://github.com/bs-community/skinview3d) (MIT, `vendor/`). Game builds: Feather Launcher's copies.
