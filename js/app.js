@@ -169,6 +169,19 @@
     paint();
   }
 
+  const signedIn = () => !!(ACC() && ACC().user);
+  /* the account form in a popup (Settings, and the Friends / Relay sign-in prompts) */
+  function authModal(mode, after) {
+    const box = openModal(`<div class="up-pop auth-pop"><button class="modal-x" data-close>${ICON.x}</button><div id="auHost"></div></div>`);
+    authForm($("#auHost", box), mode, {wide: true, done: () => { closeModal(); paintMe(); toast(mode === "up" ? "Account created" : "Signed in"); if (after) after(); }});
+  }
+  /* what Friends and Relay show to someone who isn't signed in */
+  const LOCK_ICON = '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
+  const lockNote = what => `<div class="side-note lock-note">${LOCK_ICON}Sign in to use ${what}<small>${what === "Relay" ? "Chat with your friends once you have a Nexus account." : "Add friends and see who's online once you have a Nexus account."}</small>
+    <span class="lock-btns"><button type="button" class="btn btn-acc" data-auth="in">Sign in</button><button type="button" class="btn" data-auth="up">Create account</button></span></div>`;
+  document.addEventListener("click", e => { const b = e.target.closest(".lock-note [data-auth]"); if (b) authModal(b.dataset.auth); });
+  addEventListener("nexus:account", () => { paintFriends(); if (location.hash.startsWith("#relay")) paintRelay(); });
+
   /* ---------- first run: pick a username, then create an account, sign in, or skip ---------- */
   function firstRun() {
     if (S.name) return;
@@ -392,6 +405,9 @@
   const friends = () => load("nexus.friends", []);
   function paintFriends() {
     const box = $("#frList"); if (!box) return;
+    /* friends only work with an account */
+    $(".fr-find").hidden = !signedIn();
+    if (!signedIn()) { box.innerHTML = lockNote("Friends"); return; }
     if (!navigator.onLine) {
       box.innerHTML = `<div class="side-note"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/><path d="M15 15l6 6M21 15l-6 6"/></svg>Unable to connect to<br>Nexus Friends Service</div>` + friendRows(friends(), true);
       return;
@@ -420,7 +436,7 @@
     list.push({name: n, added: Date.now()}); save("nexus.friends", list);
     $("#frSearch").value = ""; paintFriends(); toast("Added " + n);
   };
-  $("#frAdd").onclick = addFriend;
+  $("#frAdd").onclick = () => signedIn() ? addFriend() : authModal("in");
   $("#frSearch").onkeydown = e => { if (e.key === "Enter") addFriend(); };
   $("#frList").onclick = e => { const c = e.target.closest("[data-chat]"); if (c) { location.hash = "#relay/" + c.dataset.chat; } };
   $("#frList").oncontextmenu = e => {
@@ -451,6 +467,7 @@
   /* ================= RELAY =================
      The chat layout is ready; sending needs the Nexus Friends Service, which isn't live yet. */
   function paintRelay() {
+    if (!signedIn()) { $("#rlGroups").innerHTML = ""; $("#rlChat").innerHTML = lockNote("Relay"); return; }
     const want = decodeURIComponent(location.hash.split("/")[1] || "");
     const q = ($("#rlSearch").value || "").toLowerCase();
     const list = friends().filter(f => !q || f.name.toLowerCase().includes(q));
@@ -467,7 +484,7 @@
   }
   $("#rlSearch").oninput = paintRelay;
   $("#rlGroups").onclick = e => { const it = e.target.closest("[data-n]"); if (it) location.hash = "#relay/" + it.dataset.n; };
-  $("#rlNew").onclick = () => { location.hash = "#home"; setTimeout(() => $("#frSearch").focus(), 50); };
+  $("#rlNew").onclick = () => { if (!signedIn()) { authModal("in"); return; } location.hash = "#home"; setTimeout(() => $("#frSearch").focus(), 50); };
 
   /* ================= VERSIONS ================= */
   function paintVersions() {
@@ -598,8 +615,7 @@
           row('<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/></svg>', "Username", `You play as <b>${esc(S.name || "Player")}</b> in every version.`, `<button class="btn" id="asRen">Change</button>`) +
           row('<svg viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/></svg>', "Skin", "Pick or upload your skin in the Locker. It's put into each version before it starts.", `<a class="btn" href="#locker" data-close>Open Locker</a>`) + `</div>`;
         $("#asRen", body).onclick = () => { closeModal(); renameDialog(); };
-        const form = mode => { const box2 = openModal(`<div class="up-pop auth-pop"><button class="modal-x" data-close>${ICON.x}</button><div id="auHost"></div></div>`);
-          authForm($("#auHost", box2), mode, {wide: true, done: () => { closeModal(); paintMe(); toast(mode === "up" ? "Account created" : "Signed in"); appSettings("account"); }}); };
+        const form = mode => authModal(mode, () => appSettings("account"));
         if ($("#asUp", body)) $("#asUp", body).onclick = () => form("up");
         if ($("#asIn", body)) $("#asIn", body).onclick = () => form("in");
         if ($("#asOut", body)) $("#asOut", body).onclick = async () => { if (confirm("Sign out? Your username and skin stay saved in your account, and this browser goes back to a blank profile.")) { await a.signOut(); } };
