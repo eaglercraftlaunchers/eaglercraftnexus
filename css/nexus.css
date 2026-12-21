@@ -113,7 +113,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 /* ---------- home ---------- */
 .view-home{overflow:hidden}
 .view-home.on{display:block}
-.home-bg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,10,14,.25),rgba(12,10,14,.55) 55%,rgba(12,10,14,.92)),radial-gradient(ellipse at 30% 30%,transparent,rgba(8,6,10,.5)),url(../images/bg.jpg) center/cover;filter:saturate(.9) brightness(.78)}
+.home-bg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,10,14,.05),rgba(12,10,14,.3) 50%,rgba(12,10,14,.8)),url(../images/home-bg.jpg) center 30%/cover;filter:brightness(.92)}
 .home-in{position:absolute;inset:0;overflow:auto;padding:52px 76px 40px}
 .hello{position:relative;display:flex;align-items:center;gap:12px;font-size:34px;font-weight:400;letter-spacing:-.3px}
 .hello-me{display:flex;align-items:center;gap:10px;font-size:34px;font-weight:600}
@@ -473,7 +473,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .btn-dark .gh{display:flex;align-items:center;gap:6px;font-weight:700}
 .btn-dark svg{fill:currentColor;stroke:none;width:24px;height:24px}
 .login-foot{font-size:12px;color:var(--dim);margin-top:30px}
-.login-r{flex:1;position:relative;background:linear-gradient(90deg,rgba(12,10,14,.6),transparent 30%),url(../images/bg.jpg) center/cover;display:grid;place-items:center;filter:brightness(.85)}
+.login-r{flex:1;position:relative;background:linear-gradient(90deg,rgba(12,10,14,.6),transparent 30%),url(../images/home-bg.jpg) center/cover;display:grid;place-items:center;filter:brightness(.85)}
 .login-mark{width:140px;height:140px;opacity:.9;filter:drop-shadow(0 0 30px rgba(200,120,255,.6))}
 
 /* ---------- smaller screens ---------- */
