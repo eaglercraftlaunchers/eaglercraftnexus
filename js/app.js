@@ -150,6 +150,7 @@
     if (v === "play" && !(window.NGame && NGame.running())) { location.replace("#home"); return; }
     $$(".view").forEach(s => s.classList.toggle("on", s.dataset.view === v));
     $$(".rail-nav [data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === v));
+    moveRailHl();
     const pane = SIDE[v];
     $("#win").classList.toggle("no-side", !pane);
     $$(".side-pane").forEach(p => p.classList.toggle("on", p.dataset.side === pane));
@@ -162,6 +163,19 @@
     window.dispatchEvent(new CustomEvent("nexus:view", {detail: v}));
   }
   addEventListener("hashchange", route);
+
+  /* the purple highlight behind the current page's sidebar button slides to the new one */
+  function moveRailHl(instant) {
+    const hl = $("#railHl"), on = $(".rail-nav .on");
+    if (!hl) return;
+    if (!on) { hl.style.opacity = "0"; return; }
+    const jump = instant || !hl.dataset.placed;
+    if (jump) hl.style.transition = "none";
+    hl.style.transform = "translate(" + on.offsetLeft + "px, " + on.offsetTop + "px)";
+    hl.style.opacity = "1";
+    if (jump) { hl.dataset.placed = "1"; hl.getBoundingClientRect(); hl.style.transition = ""; }
+  }
+  addEventListener("resize", () => moveRailHl(true));
 
   /* ---------- window controls ---------- */
 
