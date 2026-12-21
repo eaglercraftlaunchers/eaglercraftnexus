@@ -25,12 +25,12 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 
 /* ---------- window frame ---------- */
 .win{position:fixed;left:12px;top:12px;right:12px;bottom:12px;display:flex;background:var(--win);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.rail{width:188px;flex:none;display:flex;flex-direction:column;align-items:center;padding:72px 0 70px;border-right:1px solid var(--line);background:var(--rail)}
-.rail-logo img{width:84px;height:84px;display:block;margin-top:-10px;margin-bottom:-12px}
-.rail-sep{display:block;width:14px;height:1.5px;background:var(--line2);margin:56px 0 46px}
-.rail-nav{display:flex;flex-direction:column;gap:7px;align-items:center}
-.rail-nav>a,.rail-nav>button{position:relative;width:58px;height:58px;border-radius:12px;display:grid;place-items:center;color:#d9d5de;transition:background .15s,color .15s}
-.rail-nav svg{width:40px;height:40px;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.rail{width:140px;flex:none;display:flex;flex-direction:column;align-items:center;padding:60px 0 56px;border-right:1px solid var(--line);background:var(--rail)}
+.rail-logo img{width:70px;height:70px;display:block;margin-top:-10px;margin-bottom:-12px}
+.rail-sep{display:block;width:14px;height:1.5px;background:var(--line2);margin:44px 0 38px}
+.rail-nav{display:flex;flex-direction:column;gap:6px;align-items:center}
+.rail-nav>a,.rail-nav>button{position:relative;width:50px;height:50px;border-radius:12px;display:grid;place-items:center;color:#d9d5de;transition:background .15s,color .15s}
+.rail-nav svg{width:34px;height:34px;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .rail-nav>a:hover,.rail-nav>button:hover{background:var(--hover)}
 .rail-nav .on{background:var(--acc-bg);color:var(--acc)}
 .rail-fill{flex:1}
