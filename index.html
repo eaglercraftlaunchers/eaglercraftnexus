@@ -7,6 +7,8 @@
 <meta name="description" content="Eaglercraft Nexus: play Eaglercraft 1.8.8 to 26.4 in your browser, with your own username and skin in every version.">
 <meta name="theme-color" content="#0b090d">
 <link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="images/app-192.png">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/nexus.css?v=1">
 </head>
@@ -214,6 +216,12 @@
         </div>
       </section>
     </div>
+  </div>
+
+  <!-- window buttons: only in the installed app, where the title bar is hidden (js/app.js appMode) -->
+  <div class="appctl" id="appCtl" hidden>
+    <button type="button" id="acFull" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button type="button" id="acClose" title="Close Nexus"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
 
   <!-- ================= right column ================= -->

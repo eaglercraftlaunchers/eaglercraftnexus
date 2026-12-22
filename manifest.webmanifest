@@ -1,0 +1,27 @@
+{
+  "name": "Eaglercraft Nexus",
+  "short_name": "Nexus",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
+  "background_color": "#060508",
+  "theme_color": "#0c0a0e",
+  "description": "Play Eaglercraft 1.8.8 to 26.4 with your own username and skin in every version.",
+  "icons": [
+    {
+      "src": "images/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "images/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
