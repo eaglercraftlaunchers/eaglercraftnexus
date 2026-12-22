@@ -51,6 +51,8 @@ Nexus uses Feather Launcher's Firebase project (`featherlauncher-30f99`, see `js
 
 Email sign-up needs **Email/Password** turned on in the Firebase console (Authentication → Sign-in method). Google sign-in works as it does in Feather.
 
+Each new account is labelled with the launcher it was made in (Firestore `signups/<uid>`, written by `recordSignup` in `js/account.js`; Feather has the same function). The counts are on the Accounts section of Feather's `admin.html`, and the rules are in Feather's `firestore.rules`.
+
 ## Hosting
 
 GitHub Pages: Settings → Pages → Deploy from a branch → `main`, `/ (root)`. No build step.
