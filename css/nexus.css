@@ -120,7 +120,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .view-home.on{display:block}
 /* the bottom of the home page blends into black, over the background and the news cards */
 .view-home::after{content:"";position:absolute;left:0;right:0;bottom:0;height:210px;z-index:2;pointer-events:none;background:linear-gradient(rgba(6,4,6,0),rgba(6,4,6,.55) 50%,rgba(6,4,6,.92) 85%,#060406)}
-.home-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 45% 48%,rgba(6,6,6,.6),transparent 75%),linear-gradient(180deg,rgba(7,7,7,0) 0%,rgba(7,7,7,.15) 45%,rgba(7,7,7,.55) 62%,rgba(7,7,7,.85) 85%),url(../images/home-bg.jpg) center top/cover;filter:brightness(.68) saturate(.9)}
+.home-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 45% 48%,rgba(6,6,6,.25),transparent 75%),linear-gradient(180deg,rgba(7,7,7,0) 0%,rgba(7,7,7,.05) 45%,rgba(7,7,7,.3) 65%,rgba(7,7,7,.6) 88%),url(../images/home-bg.jpg) center/cover;filter:brightness(1.1)}
 .home-in{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;padding:52px 76px 0}
 .hello{position:relative;display:flex;align-items:center;gap:14px;font-size:31px;font-weight:400;letter-spacing:-.2px}
 .hello-me{display:flex;align-items:center;gap:8px;font-size:31px;font-weight:700}
