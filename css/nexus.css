@@ -34,7 +34,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rail-nav>a:hover,.rail-nav>button:hover{background:var(--hover)}
 .rail-nav .on{color:var(--acc)}
 .rail-nav>a,.rail-nav>button{z-index:1}
-.rail-nav .dot{right:0;bottom:1px}
+.rail-nav .dot{right:1px;bottom:7px}
 .rail-hl{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:11px;background:var(--acc-bg);opacity:0;pointer-events:none;transition:transform .38s cubic-bezier(.3,1.25,.4,1),opacity .2s}
 @media (prefers-reduced-motion:reduce){.rail-hl{transition:opacity .2s}}
 .rail-fill{flex:1}
