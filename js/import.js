@@ -1,0 +1,200 @@
+/* ============================================================
+   EAGLERCRAFT NEXUS: Import from Feather Launcher.
+   Browsers keep each site's saved data apart, and Feather Launcher lives on featherlauncher.pages.dev, so Nexus
+   can't read what Feather saved. Instead Nexus opens a small window on Feather's site (nexus-import.html in
+   eaglercraftlaunchers/featherlauncher), which reads Feather's data in this browser and sends it back to this window
+   only. The player then ticks what to bring in:
+     - username and skin (the same "eag.name" / "eag.skin" keys Nexus uses)
+     - singleplayer worlds, added to the same game databases here (js/fworlds.js); a world whose folder is taken
+       comes in as a copy named "<world> (Feather)", so nothing in Nexus is deleted
+     - each game's settings, server list and relays ("<namespace>.g" / ".s" / ".r")
+     - recently played and favourite versions, which go into Latest Profiles
+   Downloaded game files aren't imported: Nexus downloads its own copies.
+   First visit: a popup asks once (nexus.featherAsked). Settings > Import runs it again any time.
+   ============================================================ */
+(function () {
+  const N = window.N;
+  if (!N) return;
+  const {$, $$, esc, load, save, toast, openModal, closeModal} = N;
+  const FEATHER = "https://featherlauncher.pages.dev", PAGE = FEATHER + "/nexus-import.html", ASKED = "nexus.featherAsked";
+  const SI = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
+  const IC = {
+    feather: SI('<path d="M20 4c-6 0-11 4-12.5 10L6 20M8.5 14.5H14M10 11h6.5"/>'),
+    user: SI('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>'),
+    world: SI('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 3.6 5.2 3.6 8.5s-1.1 6.1-3.6 8.5c-2.5-2.4-3.6-5.2-3.6-8.5S9.5 5.9 12 3.5z"/>'),
+    gear: SI('<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'),
+    clock: SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+    no: SI('<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>')
+  };
+  const mb = n => n >= 1048576 ? (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+  const cleanName = n => String(n || "").replace(/[^A-Za-z0-9_]/g, "_").slice(0, 16);
+
+  /* what the first popup and the Settings tab promise; keep in step with apply() */
+  const WHAT_HTML = `<ul class="imp-what">
+      <li>${IC.user}<span><b>Username and skin</b>The name and skin you picked in Feather.</span></li>
+      <li>${IC.world}<span><b>Singleplayer worlds</b>Copied in. If you already have a world with the same name, Feather's comes in as a copy, so nothing in Nexus is deleted.</span></li>
+      <li>${IC.gear}<span><b>Game settings and servers</b>Each version's controls, video and sound settings, plus its saved server list.</span></li>
+      <li>${IC.clock}<span><b>Recently played and favourite versions</b>They show up under Latest Profiles on Home.</span></li>
+      <li class="no">${IC.no}<span><b>Not imported</b>Downloaded game files (Nexus downloads its own) and Feather-only settings like its theme.</span></li>
+    </ul>
+    <p class="muted sm" style="margin:0">You pick exactly what comes in before anything changes. It only finds what Feather saved in this browser.</p>`;
+
+  /* ---------- first visit ---------- */
+  function maybeAsk() {
+    if (localStorage.getItem(ASKED) || !N.S.name) return;
+    setTimeout(() => { if (!localStorage.getItem(ASKED) && $("#scrim").hidden && $("#login").hidden) ask(); }, 900);
+  }
+  function ask() {
+    const box = openModal(`<div class="up-pop imp-pop">
+      <button class="modal-x" data-close>${N.ICON.x}</button>
+      <h2>Import from Feather Launcher?</h2>
+      <p class="muted" style="margin:0">If you've played on Feather Launcher in this browser, Nexus can bring your stuff over. Here's what comes with it:</p>
+      ${WHAT_HTML}
+      <div class="imp-btns"><button class="btn" id="impNo">No thanks</button><button class="btn btn-acc" id="impYes">Yes, import</button></div>
+      <p class="muted sm" style="margin:0">Changed your mind later? It's in Settings, under Import.</p></div>`);
+    const mark = v => { try { localStorage.setItem(ASKED, v); } catch (e) {} };
+    mark("asked");
+    $("#impNo", box).onclick = () => { mark("no"); closeModal(); };
+    $("#impYes", box).onclick = () => { mark("yes"); start(); };
+  }
+
+  /* ---------- talking to Feather's window ---------- */
+  let session = 0;
+  function start() {
+    const my = ++session;
+    const win = window.open(PAGE, "nexusFeatherImport", "popup,width=480,height=420");
+    if (!win) return problem("Your browser blocked the small Feather window. Allow pop-ups for this site, then try again.");
+    const box = openModal(`<div class="up-pop imp-pop">
+      <button class="modal-x" data-close>${N.ICON.x}</button>
+      <h2>Getting your Feather data…</h2>
+      <div class="imp-wait"><i class="imp-spin"></i><span id="impMsg">Opening Feather Launcher in a small window. Keep it open until this finishes.</span></div></div>`);
+    let got = false, idle;
+    const bump = () => { clearTimeout(idle); idle = setTimeout(() => fail("Feather didn't answer. Check your connection and try again."), 30000); };
+    const stop = () => { clearTimeout(idle); clearInterval(watch); removeEventListener("message", onMsg); removeEventListener("nexus:modalclose", onClose); };
+    const fail = t => { if (my !== session) return; stop(); try { win.close(); } catch (e) {} problem(t); };
+    const onClose = () => { if (!got) { stop(); session++; try { win.close(); } catch (e) {} } };
+    const onMsg = e => {
+      if (e.origin !== FEATHER || my !== session || !e.data) return;
+      const d = e.data;
+      if (d.type === "feather-export-ready") { bump(); try { e.source.postMessage({type: "nexus-import-hello"}, FEATHER); } catch (err) {} }
+      else if (d.type === "feather-export-progress") { bump(); const m = $("#impMsg", box); if (m) m.textContent = String(d.text || ""); }
+      else if (d.type === "feather-export-error") fail("Feather couldn't read its data: " + String(d.error || "unknown error"));
+      else if (d.type === "feather-export") { got = true; stop(); review(d); }
+    };
+    const watch = setInterval(() => { if (win.closed && !got) fail("The Feather window closed before it finished. Try again and keep it open."); }, 600);
+    addEventListener("message", onMsg);
+    addEventListener("nexus:modalclose", onClose);
+    bump();
+  }
+  function problem(text) {
+    const box = openModal(`<div class="up-pop imp-pop">
+      <button class="modal-x" data-close>${N.ICON.x}</button>
+      <h2>Import from Feather</h2><p style="margin:0">${esc(text)}</p>
+      <div class="imp-btns"><button class="btn" data-close>Close</button><button class="btn btn-acc" id="impRetry">Try again</button></div></div>`);
+    $("#impRetry", box).onclick = start;
+  }
+
+  /* ---------- picking what to bring in ---------- */
+  const labelOf = ns => {
+    const t = window.FSkins && FSkins.TARGETS.find(x => x.ns === ns);
+    return t ? t.label : ns.replace(/^_/, "");
+  };
+  async function review(d) {
+    const items = [];
+    const curName = N.S.name;
+    const name = cleanName(d.name);
+    if (name && name !== curName) items.push({k: "name", value: name, icon: IC.user, t: `Username: ${esc(name)}`, s: curName ? `Replaces ${esc(curName)}.` : ""});
+    const cur = window.FSkins && FSkins.saved();
+    if (d.skin && typeof d.skin.png === "string" && d.skin.png.startsWith("data:image/") && (!cur || cur.png !== d.skin.png))
+      items.push({k: "skin", value: d.skin, icon: `<span class="imp-skin" style="background-image:url('${esc(d.skin.png)}')"></span>`, t: "Skin" + (d.skin.name ? ": " + esc(d.skin.name) : ""), s: cur ? "Replaces your current skin." : ""});
+    for (const w of d.worlds || []) {
+      if (!w || !w.blob || !w.meta) continue;
+      const m = w.meta;
+      let taken = false; try { taken = await FWorlds.exists(m); } catch (e) {}
+      items.push({k: "world", value: w, icon: IC.world, t: "World: " + esc(m.name || m.folder),
+        s: [esc(m.version || m.label || ""), mb(m.size || w.blob.size)].filter(Boolean).join(" · ") + (taken ? `. You already have a world in that spot, so this comes in as “${esc((m.name || m.folder) + " (Feather)")}”.` : "")});
+    }
+    const byNs = {};
+    for (const [k, v] of Object.entries(d.keys || {})) {
+      const m = /^(_eaglercraft[\w.-]*)\.([gsr])$/.exec(k);
+      if (!m || typeof v !== "string" || localStorage.getItem(k) === v) continue;
+      (byNs[m[1]] = byNs[m[1]] || {keys: {}}).keys[k] = v;
+    }
+    for (const [ns, g] of Object.entries(byNs)) {
+      const parts = Object.keys(g.keys).map(k => ({g: "settings", s: "servers", r: "relays"})[k.slice(-1)]);
+      const has = Object.keys(g.keys).some(k => localStorage.getItem(k) !== null);
+      items.push({k: "keys", value: g.keys, icon: IC.gear, t: "Game " + parts.join(", ") + ": " + esc(labelOf(ns)), s: has ? "Replaces what this version has saved in Nexus." : ""});
+    }
+    const mine = load("nexus.recent", []), have = new Set(mine.map(r => r.id));
+    const ids = [...(d.recent || []), ...(d.favs || [])].filter(r => r && r.k !== "s" && window.findVersion && findVersion(r.id)).map(r => r.id)
+      .filter((id, i, a) => a.indexOf(id) === i && !have.has(id));
+    if (ids.length) items.push({k: "recent", value: ids, icon: IC.clock, t: "Recently played and favourite versions", s: ids.map(id => esc(findVersion(id).name)).join(", ")});
+
+    if (!items.length) {
+      openModal(`<div class="up-pop imp-pop"><button class="modal-x" data-close>${N.ICON.x}</button>
+        <h2>Nothing new to import</h2>
+        <p style="margin:0">Feather Launcher hasn't saved anything in this browser that Nexus doesn't already have. If you played Feather in another browser or on another device, open Nexus there and import from it.</p>
+        <div class="imp-btns"><button class="btn btn-acc" data-close>OK</button></div></div>`);
+      return;
+    }
+    const box = openModal(`<div class="up-pop imp-pop imp-wide">
+      <button class="modal-x" data-close>${N.ICON.x}</button>
+      <h2>Pick what to import</h2>
+      <p class="muted" style="margin:0">Found in Feather Launcher. Untick anything you want to leave behind.</p>
+      <div class="mlist imp-list">${items.map((it, i) => `<label class="mrow imp-row"><span class="ico">${it.icon}</span><span class="t"><b>${it.t}</b>${it.s ? `<small>${it.s}</small>` : ""}</span><span class="ck"><input type="checkbox" data-i="${i}" checked></span></label>`).join("")}</div>
+      <div class="imp-btns"><button class="btn" id="impAll">Untick all</button><span style="flex:1"></span><button class="btn" data-close>Cancel</button><button class="btn btn-acc" id="impGo">Import selected</button></div></div>`);
+    const boxes = () => $$("input[data-i]", box);
+    const sync = () => { const n = boxes().filter(c => c.checked).length; $("#impGo", box).disabled = !n; $("#impGo", box).textContent = n ? `Import ${n} selected` : "Nothing selected"; $("#impAll", box).textContent = n === items.length ? "Untick all" : "Tick all"; };
+    boxes().forEach(c => c.onchange = sync);
+    $("#impAll", box).onclick = () => { const on = boxes().some(c => !c.checked); boxes().forEach(c => c.checked = on); sync(); };
+    $("#impGo", box).onclick = () => apply(items.filter((_, i) => boxes()[i].checked), box);
+    sync();
+  }
+
+  /* ---------- bringing it in ---------- */
+  async function apply(picked, box) {
+    $$("button, input", box).forEach(b => b.disabled = true);
+    $("#impGo", box).textContent = "Importing…";
+    const done = [], failed = [];
+    for (const it of picked) {
+      try {
+        if (it.k === "name") { if (await N.setName(it.value)) done.push("username"); else failed.push("username"); }
+        else if (it.k === "skin") {
+          const rec = {png: it.value.png, slim: !!it.value.slim, name: String(it.value.name || "").slice(0, 40), at: Date.now()};
+          localStorage.setItem("eag.skin", JSON.stringify(rec));
+          await FSkins.syncAll(rec);
+          window.dispatchEvent(new Event("nexus:profile"));
+          done.push("skin");
+        } else if (it.k === "world") {
+          const pk = await FWorlds.unpack(it.value.blob);
+          const taken = await FWorlds.exists(pk.meta);
+          await FWorlds.restore(pk, taken ? "copy" : "replace", "Feather");
+          done.push("world");
+        } else if (it.k === "keys") {
+          for (const [k, v] of Object.entries(it.value)) localStorage.setItem(k, v);
+          done.push("settings");
+        } else if (it.k === "recent") {
+          const mine = load("nexus.recent", []);
+          save("nexus.recent", [...mine, ...it.value.map(id => ({id}))].slice(0, 8));
+          done.push("versions");
+        }
+      } catch (e) {
+        console.warn("[nexus import]", it.k, e);
+        failed.push(it.k === "world" ? "a world (" + (e && e.message || "error") + ")" : it.k);
+      }
+    }
+    try { localStorage.setItem(ASKED, "imported"); } catch (e) {}
+    N.paintMe(); N.paintHome();
+    const worlds = done.filter(x => x === "world").length;
+    const said = [done.includes("username") && "username", done.includes("skin") && "skin", worlds && worlds + " world" + (worlds > 1 ? "s" : ""),
+      done.includes("settings") && "game settings", done.includes("versions") && "versions"].filter(Boolean);
+    openModal(`<div class="up-pop imp-pop"><button class="modal-x" data-close>${N.ICON.x}</button>
+      <h2>${failed.length ? "Import finished with problems" : "Imported from Feather"}</h2>
+      ${said.length ? `<p style="margin:0">Brought in: ${esc(said.join(", "))}.</p>` : ""}
+      ${failed.length ? `<p style="margin:0;color:#e5605f">Couldn't import: ${esc(failed.join(", "))}. If a game is open in another tab, close it and import again.</p>` : ""}
+      ${worlds ? `<p class="muted sm" style="margin:0">Your worlds show up in the Singleplayer list of the version they came from.</p>` : ""}
+      <div class="imp-btns"><button class="btn btn-acc" data-close>Done</button></div></div>`);
+  }
+
+  window.NImport = {ask, start, maybeAsk, WHAT_HTML};
+})();
