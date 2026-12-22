@@ -118,8 +118,10 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 /* ---------- home ---------- */
 .view-home{overflow:hidden}
 .view-home.on{display:block}
+/* the bottom of the home page blends into black, over the background and the news cards */
+.view-home::after{content:"";position:absolute;left:0;right:0;bottom:0;height:210px;z-index:2;pointer-events:none;background:linear-gradient(rgba(6,4,6,0),rgba(6,4,6,.55) 50%,rgba(6,4,6,.92) 85%,#060406)}
 .home-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 45% 48%,rgba(6,6,6,.6),transparent 75%),linear-gradient(180deg,rgba(7,7,7,0) 0%,rgba(7,7,7,.15) 45%,rgba(7,7,7,.55) 62%,rgba(7,7,7,.85) 85%),url(../images/home-bg.jpg) center top/cover;filter:brightness(.68) saturate(.9)}
-.home-in{position:absolute;inset:0;overflow:auto;padding:52px 76px 40px}
+.home-in{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;padding:52px 76px 0}
 .hello{position:relative;display:flex;align-items:center;gap:14px;font-size:31px;font-weight:400;letter-spacing:-.2px}
 .hello-me{display:flex;align-items:center;gap:8px;font-size:31px;font-weight:700}
 .hello-me canvas{width:26px;height:26px;border-radius:3px}
@@ -167,7 +169,14 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .partner:hover{border-color:var(--acc-line)}
 .partner span{font-weight:800;font-size:20px;color:#cfcad4}
 .news-cap{margin-top:108px;margin-bottom:16px}
-.news{display:grid;grid-template-columns:repeat(2,557px);gap:45px 43px}
+/* only the news feed scrolls, like the reference: a short thin bar beside the cards, cards fade out at the bottom */
+.news-wrap{position:relative;flex:1;min-height:0;width:max-content}
+.news{height:100%;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding-bottom:120px;display:grid;grid-template-columns:repeat(2,557px);gap:45px 43px;scrollbar-width:none;}
+.news::-webkit-scrollbar{display:none}
+.news-bar{position:absolute;top:0;right:-40px;width:3px;height:calc(100% - 210px)}
+.news-bar[hidden]{display:none}
+.news-bar i{position:absolute;left:0;top:0;width:3px;border-radius:3px;background:#5a585c;transition:background .15s}
+.news-wrap:hover .news-bar i{background:#7a777e}
 .card{position:relative;height:236px;border-radius:12px;overflow:hidden;background:#101010;border:1px solid #222222;display:block}
 .card:hover{border-color:#3d3545}
 .card .tag{position:absolute;left:0;top:30px;z-index:2;padding:3px 10px;font-size:12.5px;font-weight:700;letter-spacing:.05em;border-radius:0 4px 4px 0}
@@ -491,6 +500,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .rail-nav>a,.rail-nav>button{width:42px;height:42px} .rail-nav svg{width:28px;height:28px}
   .side{display:none} .win.no-side .side{display:none}
   .top{padding:0 16px} .top-brand,.top-sep:first-of-type{display:none}
+  .home-in{display:block;overflow:auto} .news-wrap{width:auto} .news{height:auto;overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none} .news-bar{display:none}
   .home-in,.view-pad{padding:28px 18px} .launch-wrap{flex-basis:100%;min-width:0} .launch-t{font-size:44px}
   .news{grid-template-columns:1fr} .vgrid{grid-template-columns:1fr} .hello,.hello-me{font-size:24px}
   .title{font-size:22px;margin-bottom:24px} .title-row{flex-wrap:wrap;gap:14px}
