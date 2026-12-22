@@ -780,6 +780,24 @@
   }
   addEventListener("resize", fit); fit();
 
+  /* installed app (manifest.webmanifest): the browser's title bar is hidden ("window-controls-overlay"), so the top
+     of Nexus becomes the bar you drag the window by. The system's own buttons stay where the system puts them.
+     Where they are on the left (Mac), Nexus adds its own Full screen and Close at the top right; a web page
+     can't minimise its window, so there's no minimise button of its own. Windows already shows its buttons top right. */
+  const WCO = matchMedia("(display-mode: window-controls-overlay)");
+  function appMode() {
+    const on = WCO.matches, wco = navigator.windowControlsOverlay;
+    document.documentElement.classList.toggle("app-wco", on);
+    let left = false;
+    if (on && wco && wco.getTitlebarAreaRect) { const r = wco.getTitlebarAreaRect(); left = r.x > 0; }
+    $("#appCtl").hidden = !(on && left);
+  }
+  WCO.addEventListener("change", appMode);
+  if (navigator.windowControlsOverlay) navigator.windowControlsOverlay.addEventListener("geometrychange", appMode);
+  $("#acFull").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
+  $("#acClose").onclick = () => window.close();
+  appMode();
+
   /* boot */
   document.addEventListener("DOMContentLoaded", () => {
     paintMe(); paintBell(); paintNet(); route(); firstRun();

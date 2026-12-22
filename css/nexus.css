@@ -539,3 +539,12 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .lock-note{margin-top:60px}
 .lock-btns{display:flex;gap:10px;justify-content:center;margin-top:18px}
 .rl-chat .lock-note{margin:auto}
+
+/* installed app with the title bar hidden: drag the window by the top bar */
+.appctl{position:absolute;top:18px;right:30px;z-index:6;display:flex;gap:16px}
+.appctl[hidden]{display:none}
+.appctl button{color:#dcd8e0;display:grid;place-items:center;width:30px;height:30px;border-radius:7px}
+.appctl button:hover{background:var(--hover)}
+.appctl button svg{width:20px;height:20px}
+.app-wco .top,.app-wco .winctl{-webkit-app-region:drag;app-region:drag}
+.app-wco .top button,.app-wco .top a,.app-wco .top-game,.app-wco .appctl{-webkit-app-region:no-drag;app-region:no-drag}
