@@ -58,3 +58,13 @@ GitHub Pages: Settings → Pages → Deploy from a branch → `main`, `/ (root)`
 ## Credits
 
 Fan-made. Not affiliated with Mojang or Microsoft. 3D skin viewer: [skinview3d](https://github.com/bs-community/skinview3d) (MIT, `vendor/`). Game builds: Feather Launcher's copies.
+
+## Import from Feather Launcher
+
+On a first visit Nexus asks once whether to import from Feather Launcher; Settings > Import runs it again. Feather lives on
+featherlauncher.pages.dev, and browsers keep each site's data apart, so Nexus opens `nexus-import.html` on Feather's site
+in a small window. That page reads Feather's data in this browser and posts it back to this window only. The player then
+ticks what to bring in: username, skin, each singleplayer world (copied in, as "<world> (Feather)" if that spot is taken,
+so nothing is deleted), each game's settings, server list and relays, and recently played and favourite versions (into
+Latest Profiles). Downloaded game files aren't imported. Code: `js/import.js`, plus `js/fworlds.js` (Feather's world
+packing code, copied).

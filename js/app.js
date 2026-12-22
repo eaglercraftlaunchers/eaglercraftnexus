@@ -187,7 +187,7 @@
     if (S.name) return;
     $("#login").hidden = false;
     const step = id => { $("#lgName").hidden = id !== "name"; $("#lgAuth").hidden = id !== "auth"; };
-    const finish = () => { $("#login").hidden = true; paintMe(); paintHome(); };
+    const finish = () => { $("#login").hidden = true; paintMe(); paintHome(); if (window.NImport) NImport.maybeAsk(); };
     const named = async () => {
       const n = cleanName($("#loginName").value), err = nameError(n);
       if (err) { $("#loginErr").classList.remove("info"); $("#loginErr").textContent = err; $("#loginName").focus(); return false; }
@@ -598,7 +598,7 @@
   const SI = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
   const STABS = [["game", "Game", SI('<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/>')], ["account", "Account", SI('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>')],
     ["privacy", "Privacy", SI('<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/>')], ["storage", "Storage", SI('<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>')],
-    ["notifications", "Notifications", SI('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/>')], ["about", "About", SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>')]];
+    ["import", "Import", SI('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')], ["notifications", "Notifications", SI('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/>')], ["about", "About", SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>')]];
   async function appSettings(tab) {
     tab = tab || "game";
     const box = openModal(`<div class="modal"><button class="modal-x" data-close>${ICON.x}</button>
@@ -653,6 +653,12 @@
           row(ICON.trash, "Clear the gallery", "Deletes every screenshot you added to the Gallery.", `<button class="btn btn-red" id="asGal">Clear</button>`) +
           row(ICON.folder, "Game files", "Versions you've played are kept by the browser so they start faster. Your browser's “Clear site data” removes them, along with worlds.", "") + `</div>`;
         $("#asGal", body).onclick = async () => { if (confirm("Delete every screenshot in the Gallery?")) { await NGallery.clear(); show("storage"); toast("Gallery cleared"); } };
+      } else if (t === "import") {
+        body.innerHTML = H("Import", "", "FROM FEATHER LAUNCHER") + `<div class="mlist" style="flex:none;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+          <p style="margin:0">Bring your stuff over from Feather Launcher. A small Feather window opens for a moment, then you pick what to import.</p>
+          ${window.NImport ? NImport.WHAT_HTML : ""}
+          <div><button class="btn btn-acc" id="asImp">Import from Feather</button></div></div>`;
+        $("#asImp", body).onclick = () => window.NImport && NImport.start();
       } else if (t === "notifications") {
         body.innerHTML = H("Notifications", "", "") + `<div class="mlist" style="flex:none">` +
           row('<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/></svg>', "Launcher notifications", "Show news and crash reports under the bell.", `<label class="ck">Enabled <input type="checkbox" data-k="notify" ${st.notify ? "checked" : ""}></label>`) +
@@ -824,6 +830,7 @@
   /* boot */
   document.addEventListener("DOMContentLoaded", () => {
     paintMe(); paintBell(); paintNet(); route(); firstRun();
+    if (S.name && window.NImport) NImport.maybeAsk();
     (window.FSkins ? FSkins.ready : Promise.resolve()).then(paintMe);
   });
 })();

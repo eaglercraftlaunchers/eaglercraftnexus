@@ -561,3 +561,24 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .appctl button svg{width:20px;height:20px}
 .app-wco .top,.app-wco .winctl{-webkit-app-region:drag;app-region:drag}
 .app-wco .top button,.app-wco .top a,.app-wco .top-game,.app-wco .appctl{-webkit-app-region:no-drag;app-region:no-drag}
+/* Import from Feather (js/import.js) */
+.imp-pop{flex-direction:column;gap:16px;width:min(560px,100%);padding:40px 38px 32px}
+.imp-pop.imp-wide{width:min(720px,100%)}
+.imp-pop h2{margin:0;font-size:24px}
+.imp-what{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.imp-what li{display:flex;gap:14px;align-items:flex-start}
+.imp-what li svg{flex:none;width:22px;height:22px;margin-top:2px;color:var(--acc)}
+.imp-what li.no svg{color:var(--muted)}
+.imp-what li span{font-size:13.5px;color:var(--muted)}
+.imp-what li b{display:block;color:var(--text);font-size:15px;font-weight:600}
+.imp-btns{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.imp-btns .btn:disabled{opacity:.5;cursor:default}
+.imp-wait{display:flex;align-items:center;gap:16px;color:#cfcad4}
+.imp-spin{flex:none;width:28px;height:28px;border-radius:50%;border:3px solid #2a2530;border-top-color:var(--acc);animation:impSpin 1s linear infinite}
+@keyframes impSpin{to{transform:rotate(360deg)}}
+.imp-list{max-height:min(52vh,460px);padding:2px 16px}
+.imp-row{cursor:pointer;padding:12px 2px}
+.imp-row .ico{width:42px;height:42px}
+.imp-row .t b{font-size:15.5px}
+/* the face: 8x8 at (8,8) of the 64x64 skin, drawn 4x */
+.imp-skin{width:32px;height:32px;image-rendering:pixelated;background-size:256px 256px;background-position:-32px -32px;border-radius:4px}
