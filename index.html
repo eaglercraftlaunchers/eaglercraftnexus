@@ -10,13 +10,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/nexus.css?v=1">
+<link rel="stylesheet" href="css/nexus.css?v=2">
 </head>
 <body>
 <!-- ================= first run: pick a name ================= -->
 <div class="login" id="login" hidden>
   <div class="login-l">
-    <div class="login-brand"><img src="images/logo.png" alt=""><h1>Eaglercraft <b>Nexus</b></h1></div>
+    <div class="login-brand"><img src="images/logo.webp" alt=""><h1>Eaglercraft <b>Nexus</b></h1></div>
     <!-- step 1: everyone picks a username; an account is optional -->
     <div class="lg-step" id="lgName">
       <label class="login-field"><span>Pick your username</span><input id="loginName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Steve"></label>
@@ -29,14 +29,14 @@
     <div class="lg-step" id="lgAuth" hidden></div>
     <p class="login-foot">A fan-made launcher. Not affiliated with Mojang or Microsoft. <a href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">View code</a></p>
   </div>
-  <div class="login-r"><img src="images/logo.png" alt="" class="login-mark"></div>
+  <div class="login-r"><img src="images/logo.webp" alt="" class="login-mark"></div>
 </div>
 
 <div class="win" id="win">
   <!-- ================= left rail ================= -->
   <aside class="rail">
     <i class="rail-hl" id="railHl" aria-hidden="true"></i>
-    <a class="rail-logo" href="#home" aria-label="Home"><img src="images/logo.png" alt=""></a>
+    <a class="rail-logo" href="#home" aria-label="Home"><img src="images/logo-sm.webp" alt=""></a>
     <i class="rail-sep"></i>
     <nav class="rail-nav">
       <a href="#home" data-nav="home" title="Home"><svg viewBox="0 0 24 24"><path d="M4.5 10.2 12 4.2l7.5 6V18a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 18z"/><path d="M10 16.2h4"/></svg></a>
@@ -60,7 +60,7 @@
   <!-- ================= main column ================= -->
   <div class="main">
     <header class="top">
-      <span class="top-brand"><img src="images/logo.png" alt="">Eaglercraft <b>Nexus</b></span>
+      <span class="top-brand"><img src="images/logo-sm.webp" alt="">Eaglercraft <b>Nexus</b></span>
       <span class="top-sep"></span>
       <span class="top-build">Build <b>1.0.0</b></span>
       <span class="top-sep"></span>
@@ -218,7 +218,7 @@
     </div>
   </div>
 
-  <!-- window buttons: only in the installed app, where the title bar is hidden (js/app.js appMode) -->
+  <!-- Full screen on the website; Full screen and Close in the installed app on a Mac (js/app.js appMode) -->
   <div class="appctl" id="appCtl" hidden>
     <button type="button" id="acFull" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button type="button" id="acClose" title="Close Nexus"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -255,12 +255,11 @@
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="anyFile" hidden>
 
-<script src="js/versions.js?v=1"></script>
-<script src="js/skins.js?v=1"></script>
-<script src="vendor/skinview3d.bundle.js" defer></script>
-<script type="module" src="js/account.js?v=1"></script>
-<script src="js/app.js?v=1"></script>
-<script src="js/game.js?v=1"></script>
-<script src="js/locker.js?v=1" defer></script>
+<script src="js/versions.js?v=2"></script>
+<script src="js/skins.js?v=2"></script>
+<script type="module" src="js/account.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
+<script src="js/locker.js?v=2" defer></script>
 </body>
 </html>

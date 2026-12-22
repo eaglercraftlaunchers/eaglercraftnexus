@@ -25,9 +25,18 @@
   function isSlim(c) { const px = c.getContext("2d").getImageData(54, 20, 2, 12).data; for (let i = 3; i < px.length; i += 4) if (px[i]) return false; return true; }
 
   /* ---------- 3D viewer ---------- */
-  let viewer = null, walk = false;
+  /* the 3D viewer (~470 KB) loads the first time the Skins page opens, not with the launcher,
+     and stops drawing while another page is showing */
+  let viewer = null, walk = false, svLoad = null;
+  const loadViewer = () => svLoad || (svLoad = new Promise((ok, no) => {
+    if (window.skinview3d) return ok();
+    const s = document.createElement("script"); s.src = "vendor/skinview3d.bundle.js"; s.async = true;
+    s.onload = ok; s.onerror = () => { svLoad = null; no(new Error("viewer didn't load")); };
+    document.head.appendChild(s);
+  }));
   function initViewer() {
-    if (viewer || !window.skinview3d) return;
+    if (viewer) { viewer.renderPaused = false; return; }
+    if (!window.skinview3d) { loadViewer().then(() => { if (location.hash.startsWith("#locker")) initViewer(); }, () => {}); return; }
     const box = $("#lkView"), cv = $("#lkCanvas");
     viewer = new skinview3d.SkinViewer({canvas: cv, width: box.clientWidth || 400, height: box.clientHeight || 500});
     viewer.background = null; viewer.playerObject.rotation.y = -0.45; viewer.fov = 40; viewer.zoom = 0.7;
@@ -159,7 +168,10 @@
   /* the current skin is in the library too (e.g. one picked before the library existed) */
   F.ready.then(() => { const rec = F.saved(); if (rec && !lib().some(x => x.png === rec.png)) { const l = lib(); l.unshift({id: "cur" + rec.at, name: rec.name || "my-skin", png: rec.png, slim: rec.slim, at: rec.at, used: rec.at}); setLib(l); } });
 
-  addEventListener("nexus:view", e => { if (e.detail === "locker") { paint(); initViewer(); showCurrent(); } });
+  addEventListener("nexus:view", e => {
+    if (e.detail === "locker") { paint(); initViewer(); showCurrent(); }
+    else if (viewer) viewer.renderPaused = true;
+  });
   addEventListener("nexus:profile", () => { if (location.hash.startsWith("#locker")) paint(); });
   if (location.hash.startsWith("#locker")) { paint(); initViewer(); }
 })();

@@ -43,6 +43,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 .top{height:64px;flex:none;display:flex;align-items:center;gap:14px;padding:0 34px;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--muted);position:relative;z-index:3;background:var(--win)}
 .top b{color:var(--mid);font-weight:600}
+.win.no-side .top{padding-right:96px}
 .top-brand{display:flex;align-items:center;gap:8px}
 .top-brand img{width:20px;height:20px}
 .top-sep{width:1px;height:14px;background:var(--line2)}
@@ -542,7 +543,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 
 /* installed app with the title bar hidden: drag the window by the top bar */
 .appctl{position:absolute;top:18px;right:30px;z-index:6;display:flex;gap:16px}
-.appctl[hidden]{display:none}
+.appctl[hidden],.appctl button[hidden]{display:none}
 .appctl button{color:#dcd8e0;display:grid;place-items:center;width:30px;height:30px;border-radius:7px}
 .appctl button:hover{background:var(--hover)}
 .appctl button svg{width:20px;height:20px}

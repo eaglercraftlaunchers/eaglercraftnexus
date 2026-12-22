@@ -354,11 +354,11 @@
   /* news feed: original Nexus artwork, drawn with CSS/SVG */
   function paintNews() {
     if ($("#news").childElementCount) return;
-    const logo = '<img src="images/logo.png" alt="" style="width:26px;height:26px">';
+    const logo = '<img src="images/logo-sm.webp" alt="" style="width:26px;height:26px">';
     $("#news").innerHTML = `
       <a class="card" href="#" data-news="changelog">
         <div class="card-art" style="background:linear-gradient(105deg,#1a1620 0 46%,#111014 46%)">
-          <img src="images/logo.png" alt="" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);height:90%">
+          <img src="images/logo.webp" alt="" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);height:90%">
           <div style="position:absolute;left:52%;top:50%;transform:translateY(-50%)">
             <div style="display:flex;align-items:center;gap:10px">${logo}<b style="font-size:26px;letter-spacing:.04em">CHANGELOG</b></div>
             <div style="font-size:10px;color:#8a8491;margin:2px 0 10px 36px">&gt; build 1.0.0</div>
@@ -780,18 +780,29 @@
   }
   addEventListener("resize", fit); fit();
 
-  /* installed app (manifest.webmanifest): the browser's title bar is hidden ("window-controls-overlay"), so the top
-     of Nexus becomes the bar you drag the window by. The system's own buttons stay where the system puts them.
-     Where they are on the left (Mac), Nexus adds its own Full screen and Close at the top right; a web page
-     can't minimise its window, so there's no minimise button of its own. Windows already shows its buttons top right. */
+  /* Full screen button at the top right, on the website and in the installed app.
+     Installed app (manifest.webmanifest) with the title bar hidden ("window-controls-overlay"): the top of Nexus
+     becomes the bar you drag the window by and the system's own buttons stay where the system puts them. Where
+     they are on the left (Mac), Nexus adds Close next to Full screen; a web page can't minimise its window. */
   const WCO = matchMedia("(display-mode: window-controls-overlay)");
   function appMode() {
     const on = WCO.matches, wco = navigator.windowControlsOverlay;
     document.documentElement.classList.toggle("app-wco", on);
     let left = false;
     if (on && wco && wco.getTitlebarAreaRect) { const r = wco.getTitlebarAreaRect(); left = r.x > 0; }
-    $("#appCtl").hidden = !(on && left);
+    /* Full screen everywhere: on the website and in the installed app it hides the browser's or Chrome's app bar
+       (the Mac's green button keeps that bar, a page's own full screen doesn't). Close only with the title bar
+       hidden on a Mac. With the title bar hidden on Windows, its own buttons already sit at the top right. */
+    $("#appCtl").hidden = !document.fullscreenEnabled || (on && !left && !document.fullscreenElement);
+    $("#acClose").hidden = !(on && left);
   }
+  const FS_IN = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', FS_OUT = '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';
+  document.addEventListener("fullscreenchange", () => {
+    const fs = !!document.fullscreenElement, b = $("#acFull");
+    b.querySelector("svg").innerHTML = fs ? FS_OUT : FS_IN;
+    b.title = fs ? "Exit full screen" : "Full screen";
+    appMode();
+  });
   WCO.addEventListener("change", appMode);
   if (navigator.windowControlsOverlay) navigator.windowControlsOverlay.addEventListener("geometrychange", appMode);
   $("#acFull").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };

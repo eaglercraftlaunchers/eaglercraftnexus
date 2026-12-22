@@ -101,7 +101,7 @@
 
   function mount(v, b, url) {
     const box = $("#playBox");
-    box.innerHTML = `<div class="play-load" id="playLoad"><img src="images/logo.png" alt=""><b>STARTING ${esc(v.id)}</b><small>Click the game once it appears to give it your keyboard.</small></div>`;
+    box.innerHTML = `<div class="play-load" id="playLoad"><img src="images/logo.webp" alt=""><b>STARTING ${esc(v.id)}</b><small>Click the game once it appears to give it your keyboard.</small></div>`;
     const f = document.createElement("iframe");
     f.allow = "fullscreen; autoplay; gamepad; clipboard-read; clipboard-write; pointer-lock";
     f.setAttribute("allowfullscreen", "");
