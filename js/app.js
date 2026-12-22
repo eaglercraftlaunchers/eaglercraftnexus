@@ -352,6 +352,18 @@
   }
 
   /* news feed: original Nexus artwork, drawn with CSS/SVG */
+  /* the news feed's own short scroll bar (drawn by Nexus so it always shows, like the reference) */
+  function newsBar() {
+    const n = $("#news"), bar = $("#newsBar"); if (!n || !bar) return;
+    const h = bar.clientHeight, view = n.clientHeight, all = n.scrollHeight;
+    bar.hidden = all <= view + 2;
+    if (bar.hidden) return;
+    const th = Math.max(40, h * view / all), top = (h - th) * n.scrollTop / Math.max(1, all - view);
+    bar.firstChild.style.height = th + "px"; bar.firstChild.style.transform = "translateY(" + top + "px)";
+  }
+  $("#news").addEventListener("scroll", newsBar, {passive: true});
+  addEventListener("resize", newsBar);
+  addEventListener("nexus:view", e => { if (e.detail === "home") requestAnimationFrame(newsBar); });
   function paintNews() {
     if ($("#news").childElementCount) return;
     const logo = '<img src="images/logo-sm.webp" alt="" style="width:26px;height:26px">';
