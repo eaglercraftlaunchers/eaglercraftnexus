@@ -90,20 +90,42 @@
     $("#impIn", box).onclick = () => N.authModal("in", start);
     $("#impUp", box).onclick = () => N.authModal("up", start);
   }
-  function start() {
+  /* What Feather saved on the account (Firebase, users/<uid>): username, skin, recently played and favourite versions.
+     This comes from any device, with no Feather sign-in in this browser. */
+  async function fromAccount() {
+    const a = window.NX_ACCOUNT;
+    let s = {};
+    try { s = (a && a.cloud && await a.cloud()) || {}; } catch (e) { console.warn("[import] account", e); }
+    const json = v => { try { return JSON.parse(v); } catch (e) { return null; } };
+    return {name: s["eag.name"] || "", skin: json(s["eag.skin"]), recent: json(s["eag.recent"]) || [], favs: json(s["eag.favs"]) || [], keys: {}, worlds: []};
+  }
+  /* Worlds and each game's settings, servers and relays aren't on the account: Feather keeps them in the browser it
+     was played in. Those come through Feather's small window, and only when Feather there is signed in to the same
+     account (so on a shared computer nobody gets someone else's worlds). */
+  async function start() {
     const user = me();
     if (!user) return needAccount();
     const my = ++session;
     const win = window.open(PAGE, "nexusFeatherImport", "popup,width=480,height=420");
-    if (!win) return problem("Your browser blocked the small Feather window. Allow pop-ups for this site, then try again.");
     const box = openModal(`<div class="up-pop imp-pop">
       <button class="modal-x" data-close>${N.ICON.x}</button>
       <h2>Getting your Feather data…</h2>
-      <div class="imp-wait"><i class="imp-spin"></i><span id="impMsg">Opening Feather Launcher in a small window. Keep it open until this finishes.</span></div></div>`);
+      <div class="imp-wait"><i class="imp-spin"></i><span id="impMsg">Getting what's saved on your account, and opening Feather Launcher in a small window for the worlds and game settings kept in this browser.</span></div>
+      <div class="imp-btns"><button class="btn" id="impSkip">Skip worlds, just use my account</button></div></div>`);
+    const acc = fromAccount();
+    const accountOnly = async why => {
+      const d = await acc;
+      if (my !== session) return;
+      d.note = why;
+      review(d);
+    };
     let got = false, idle;
-    const bump = () => { clearTimeout(idle); idle = setTimeout(() => fail("Feather didn't answer. Check your connection and try again."), 30000); };
+    const bump = () => { clearTimeout(idle); idle = setTimeout(() => fail("Feather didn't answer, so worlds and game settings from this browser weren't included."), 30000); };
     const stop = () => { clearTimeout(idle); clearInterval(watch); removeEventListener("message", onMsg); removeEventListener("nexus:modalclose", onClose); };
-    const fail = t => { if (my !== session) return; stop(); try { win.close(); } catch (e) {} problem(t); };
+    /* the browser part didn't work: still offer what's on the account */
+    const fail = t => { if (my !== session) return; stop(); got = true; try { win && win.close(); } catch (e) {} accountOnly(t); };
+    $("#impSkip", box).onclick = () => fail("Worlds and game settings from this browser were skipped.");
+    if (!win) { setTimeout(() => fail("Your browser blocked the small Feather window, so worlds and game settings from this browser weren't included. Allow pop-ups for this site to bring those too."), 0); }
     const onClose = () => { if (!got) { stop(); session++; try { win.close(); } catch (e) {} } };
     const onMsg = e => {
       if (e.origin !== FEATHER || my !== session || !e.data) return;
@@ -117,10 +139,16 @@
         got = true; stop();
         const now = me();
         if (!now || d.uid !== user.uid || now.uid !== user.uid) return problem("Feather sent data for a different account than the one you're signed in to here, so nothing was imported.");
-        review(d);
+        acc.then(a => {
+          if (my !== session) return;
+          /* this browser's Feather data wins; the account fills in what it doesn't have */
+          for (const k of ["name", "skin"]) if (!d[k]) d[k] = a[k];
+          d.recent = [...(d.recent || []), ...a.recent]; d.favs = [...(d.favs || []), ...a.favs];
+          review(d);
+        });
       }
     };
-    const watch = setInterval(() => { if (win.closed && !got) fail("The Feather window closed before it finished. Try again and keep it open."); }, 600);
+    const watch = setInterval(() => { if (win && win.closed && !got) fail("The Feather window was closed, so worlds and game settings from this browser weren't included."); }, 600);
     addEventListener("message", onMsg);
     addEventListener("nexus:modalclose", onClose);
     bump();
@@ -172,7 +200,8 @@
     if (!items.length) {
       openModal(`<div class="up-pop imp-pop"><button class="modal-x" data-close>${N.ICON.x}</button>
         <h2>Nothing new to import</h2>
-        <p style="margin:0">Feather Launcher hasn't saved anything in this browser that Nexus doesn't already have. If you played Feather in another browser or on another device, open Nexus there and import from it.</p>
+        <p style="margin:0">Your account and Feather in this browser don't have anything Nexus doesn't already have.${d.note ? " " + esc(d.note) : ""}</p>
+        <p class="muted sm" style="margin:0">Worlds and game settings stay in the browser Feather was played in. To bring those, open Nexus in that browser and import there.</p>
         <div class="imp-btns"><button class="btn btn-acc" data-close>OK</button></div></div>`);
       return;
     }
@@ -180,6 +209,7 @@
       <button class="modal-x" data-close>${N.ICON.x}</button>
       <h2>Pick what to import</h2>
       <p class="muted" style="margin:0">Found in Feather Launcher. Untick anything you want to leave behind.</p>
+      ${d.note ? `<p class="muted sm" style="margin:0">${esc(d.note)} Those stay in the browser Feather was played in.</p>` : ""}
       <div class="mlist imp-list">${items.map((it, i) => `<label class="mrow imp-row"><span class="ico">${it.icon}</span><span class="t"><b>${it.t}</b>${it.s ? `<small>${it.s}</small>` : ""}</span><span class="ck"><input type="checkbox" data-i="${i}" checked></span></label>`).join("")}</div>
       <div class="imp-btns"><button class="btn" id="impAll">Untick all</button><span style="flex:1"></span><button class="btn" data-close>Cancel</button><button class="btn btn-acc" id="impGo">Import selected</button></div></div>`);
     const boxes = () => $$("input[data-i]", box);

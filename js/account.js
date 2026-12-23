@@ -147,6 +147,13 @@ async function start() {
     const s = r.ok ? await r.json() : null;
     return !!(s && s.fields && s.fields.app && s.fields.app.stringValue === "feather");
   };
+  /* the launcher settings saved on the account (users/<uid>.settings, shared with FeatherLauncher), for js/import.js */
+  acct.cloud = async () => {
+    const u = auth.currentUser;
+    if (!u) return null;
+    const c = await getCloud(u.uid);
+    try { return c ? JSON.parse(c.settings || "{}") : {}; } catch (e) { return {}; }
+  };
   acct.reset = async email => { try { await A.sendPasswordResetEmail(auth, email.trim()); } catch (e) { throw nice(e); } };
   /* signing out saves the last changes, then puts this browser back to a blank profile */
   acct.signOut = async () => {

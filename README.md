@@ -69,7 +69,9 @@ Fan-made. Not affiliated with Mojang or Microsoft. 3D skin viewer: [skinview3d](
 
 On a first visit Nexus asks once whether to import from Feather Launcher; Settings > Import runs it again. Feather lives on
 featherlauncher.pages.dev, and browsers keep each site's data apart, so Nexus opens `nexus-import.html` on Feather's site
-in a small window. That page reads Feather's data in this browser and posts it back to this window only, and only when
+in a small window. What Feather saved on the account (username, skin, recently played and favourite versions, in
+`users/<uid>.settings`) comes from Firebase on any device; Nexus reads it directly. Worlds and each game's settings,
+servers and relays aren't on the account, so that window reads them from this browser and posts them back to this window only, and only when
 Feather is signed in to the same account as Nexus (the player can sign in there with Google, or with their Nexus email and
 password, since the two launchers share accounts). Signed out of Nexus, the import asks them to sign up first. The popup
 ("Moving over from Feather Launcher?") is only shown to signed-in players whose account has been used on Feather: Feather
