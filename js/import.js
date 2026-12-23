@@ -3,7 +3,10 @@
    Browsers keep each site's saved data apart, and Feather Launcher lives on featherlauncher.pages.dev, so Nexus
    can't read what Feather saved. Instead Nexus opens a small window on Feather's site (nexus-import.html in
    eaglercraftlaunchers/featherlauncher), which reads Feather's data in this browser and sends it back to this window
-   only. The player then ticks what to bring in:
+   only, and only when Feather in this browser is signed in to the same account as Nexus (the player can sign in
+   there, in that window). That keeps someone else's Feather data on a shared computer out of your Nexus, and gives
+   players a reason to make an account. Signed out of Nexus: the import asks them to sign up or sign in first.
+   The player then ticks what to bring in:
      - username and skin (the same "eag.name" / "eag.skin" keys Nexus uses)
      - singleplayer worlds, added to the same game databases here (js/fworlds.js); a world whose folder is taken
        comes in as a copy named "<world> (Feather)", so nothing in Nexus is deleted
@@ -37,20 +40,34 @@
       <li>${IC.clock}<span><b>Recently played and favourite versions</b>They show up under Latest Profiles on Home.</span></li>
       <li class="no">${IC.no}<span><b>Not imported</b>Downloaded game files (Nexus downloads its own) and Feather-only settings like its theme.</span></li>
     </ul>
-    <p class="muted sm" style="margin:0">You pick exactly what comes in before anything changes. It only finds what Feather saved in this browser.</p>`;
+    <p class="muted sm" style="margin:0">You need to be signed in to Nexus and Feather with the same account, so nobody else's stuff ends up in your Nexus. You pick exactly what comes in before anything changes.</p>`;
 
   /* ---------- first visit ---------- */
-  function maybeAsk() {
-    if (localStorage.getItem(ASKED) || !N.S.name) return;
-    setTimeout(() => { if (!localStorage.getItem(ASKED) && $("#scrim").hidden && $("#login").hidden) ask(); }, 900);
+  /* The popup is only for people moving over from Feather. Nexus and Feather are different sites, so Nexus can't look
+     at what Feather saved in this browser until the player opens the import window. It goes by the account instead:
+     FeatherLauncher marks every account that's been signed in there (js/account.js, usedFeather), so a signed-in player
+     whose account has never been on Feather isn't asked. Signed out, Nexus can't tell; the popup then only speaks to
+     Feather players ("Moving over from Feather Launcher?") and asks them to sign up, since importing needs an account. */
+  let asking = false;
+  async function maybeAsk() {
+    if (asking || localStorage.getItem(ASKED) || !N.S.name) return;
+    asking = true;
+    await new Promise(r => setTimeout(r, 900));
+    const a = window.NX_ACCOUNT;
+    for (let i = 0; i < 20 && a && !a.ready; i++) await new Promise(r => setTimeout(r, 250));
+    let used = true;
+    if (me() && a.usedFeather) { try { used = await a.usedFeather(); } catch (e) { console.warn("[import]", e); used = false; } }
+    asking = false;
+    if (!used) return;   /* not marked "asked": if they use Feather later, they're offered it next time */
+    if (!localStorage.getItem(ASKED) && $("#scrim").hidden && $("#login").hidden) ask();
   }
   function ask() {
     const box = openModal(`<div class="up-pop imp-pop">
       <button class="modal-x" data-close>${N.ICON.x}</button>
-      <h2>Import from Feather Launcher?</h2>
-      <p class="muted" style="margin:0">If you've played on Feather Launcher in this browser, Nexus can bring your stuff over. Here's what comes with it:</p>
+      <h2>Moving over from Feather Launcher?</h2>
+      <p class="muted" style="margin:0">Import now and pick up where you left off. Here's what comes over from Feather in this browser:</p>
       ${WHAT_HTML}
-      <div class="imp-btns"><button class="btn" id="impNo">No thanks</button><button class="btn btn-acc" id="impYes">Yes, import</button></div>
+      <div class="imp-btns"><button class="btn" id="impNo">No thanks</button><button class="btn btn-acc" id="impYes">${me() ? "Import now" : "Sign up and import"}</button></div>
       <p class="muted sm" style="margin:0">Changed your mind later? It's in Settings, under Import.</p></div>`);
     const mark = v => { try { localStorage.setItem(ASKED, v); } catch (e) {} };
     mark("asked");
@@ -60,28 +77,78 @@
 
   /* ---------- talking to Feather's window ---------- */
   let session = 0;
-  function start() {
+  const me = () => { const a = window.NX_ACCOUNT; return a && a.user ? a.user : null; };
+  /* signed out of Nexus: a reason to make an account */
+  function needAccount() {
+    const a = window.NX_ACCOUNT;
+    const box = openModal(`<div class="up-pop imp-pop">
+      <button class="modal-x" data-close>${N.ICON.x}</button>
+      <h2>Sign up to import from Feather</h2>
+      <p style="margin:0">Importing works when you're signed in to Nexus and Feather with the same account. That way only your own username, skin and worlds come over, even on a shared computer.</p>
+      <p class="muted" style="margin:0">Already have a Feather Launcher account? Sign in with it here. ${a && a.error ? "<br><b>Accounts couldn't load.</b> If you use an ad blocker, turn it off for this site and reload." : ""}</p>
+      <div class="imp-btns"><button class="btn" data-close>Not now</button><button class="btn" id="impIn">Sign in</button><button class="btn btn-acc" id="impUp">Sign up</button></div></div>`);
+    $("#impIn", box).onclick = () => N.authModal("in", start);
+    $("#impUp", box).onclick = () => N.authModal("up", start);
+  }
+  /* What Feather saved on the account (Firebase, users/<uid>): username, skin, recently played and favourite versions.
+     This comes from any device, with no Feather sign-in in this browser. */
+  async function fromAccount() {
+    const a = window.NX_ACCOUNT;
+    let s = {};
+    try { s = (a && a.cloud && await a.cloud()) || {}; } catch (e) { console.warn("[import] account", e); }
+    const json = v => { try { return JSON.parse(v); } catch (e) { return null; } };
+    return {name: s["eag.name"] || "", skin: json(s["eag.skin"]), recent: json(s["eag.recent"]) || [], favs: json(s["eag.favs"]) || [], keys: {}, worlds: []};
+  }
+  /* Worlds and each game's settings, servers and relays aren't on the account: Feather keeps them in the browser it
+     was played in. Those come through Feather's small window, and only when Feather there is signed in to the same
+     account (so on a shared computer nobody gets someone else's worlds). */
+  async function start() {
+    const user = me();
+    if (!user) return needAccount();
     const my = ++session;
     const win = window.open(PAGE, "nexusFeatherImport", "popup,width=480,height=420");
-    if (!win) return problem("Your browser blocked the small Feather window. Allow pop-ups for this site, then try again.");
     const box = openModal(`<div class="up-pop imp-pop">
       <button class="modal-x" data-close>${N.ICON.x}</button>
       <h2>Getting your Feather data…</h2>
-      <div class="imp-wait"><i class="imp-spin"></i><span id="impMsg">Opening Feather Launcher in a small window. Keep it open until this finishes.</span></div></div>`);
+      <div class="imp-wait"><i class="imp-spin"></i><span id="impMsg">Getting what's saved on your account, and opening Feather Launcher in a small window for the worlds and game settings kept in this browser.</span></div>
+      <div class="imp-btns"><button class="btn" id="impSkip">Skip worlds, just use my account</button></div></div>`);
+    const acc = fromAccount();
+    const accountOnly = async why => {
+      const d = await acc;
+      if (my !== session) return;
+      d.note = why;
+      review(d);
+    };
     let got = false, idle;
-    const bump = () => { clearTimeout(idle); idle = setTimeout(() => fail("Feather didn't answer. Check your connection and try again."), 30000); };
+    const bump = () => { clearTimeout(idle); idle = setTimeout(() => fail("Feather didn't answer, so worlds and game settings from this browser weren't included."), 30000); };
     const stop = () => { clearTimeout(idle); clearInterval(watch); removeEventListener("message", onMsg); removeEventListener("nexus:modalclose", onClose); };
-    const fail = t => { if (my !== session) return; stop(); try { win.close(); } catch (e) {} problem(t); };
+    /* the browser part didn't work: still offer what's on the account */
+    const fail = t => { if (my !== session) return; stop(); got = true; try { win && win.close(); } catch (e) {} accountOnly(t); };
+    $("#impSkip", box).onclick = () => fail("Worlds and game settings from this browser were skipped.");
+    if (!win) { setTimeout(() => fail("Your browser blocked the small Feather window, so worlds and game settings from this browser weren't included. Allow pop-ups for this site to bring those too."), 0); }
     const onClose = () => { if (!got) { stop(); session++; try { win.close(); } catch (e) {} } };
     const onMsg = e => {
       if (e.origin !== FEATHER || my !== session || !e.data) return;
       const d = e.data;
-      if (d.type === "feather-export-ready") { bump(); try { e.source.postMessage({type: "nexus-import-hello"}, FEATHER); } catch (err) {} }
+      if (d.type === "feather-export-ready") { bump(); try { e.source.postMessage({type: "nexus-import-hello", uid: user.uid, email: user.email, via: user.via === "email" ? "email" : "google"}, FEATHER); } catch (err) {} }
+      else if (d.type === "feather-export-waiting") { clearTimeout(idle); const m = $("#impMsg", box); if (m) m.textContent = String(d.text || "Sign in to Feather in the small window."); }
+      else if (d.type === "feather-export-denied") fail("Sign in to Nexus first, then import again.");
       else if (d.type === "feather-export-progress") { bump(); const m = $("#impMsg", box); if (m) m.textContent = String(d.text || ""); }
       else if (d.type === "feather-export-error") fail("Feather couldn't read its data: " + String(d.error || "unknown error"));
-      else if (d.type === "feather-export") { got = true; stop(); review(d); }
+      else if (d.type === "feather-export") {
+        got = true; stop();
+        const now = me();
+        if (!now || d.uid !== user.uid || now.uid !== user.uid) return problem("Feather sent data for a different account than the one you're signed in to here, so nothing was imported.");
+        acc.then(a => {
+          if (my !== session) return;
+          /* this browser's Feather data wins; the account fills in what it doesn't have */
+          for (const k of ["name", "skin"]) if (!d[k]) d[k] = a[k];
+          d.recent = [...(d.recent || []), ...a.recent]; d.favs = [...(d.favs || []), ...a.favs];
+          review(d);
+        });
+      }
     };
-    const watch = setInterval(() => { if (win.closed && !got) fail("The Feather window closed before it finished. Try again and keep it open."); }, 600);
+    const watch = setInterval(() => { if (win && win.closed && !got) fail("The Feather window was closed, so worlds and game settings from this browser weren't included."); }, 600);
     addEventListener("message", onMsg);
     addEventListener("nexus:modalclose", onClose);
     bump();
@@ -133,7 +200,8 @@
     if (!items.length) {
       openModal(`<div class="up-pop imp-pop"><button class="modal-x" data-close>${N.ICON.x}</button>
         <h2>Nothing new to import</h2>
-        <p style="margin:0">Feather Launcher hasn't saved anything in this browser that Nexus doesn't already have. If you played Feather in another browser or on another device, open Nexus there and import from it.</p>
+        <p style="margin:0">Your account and Feather in this browser don't have anything Nexus doesn't already have.${d.note ? " " + esc(d.note) : ""}</p>
+        <p class="muted sm" style="margin:0">Worlds and game settings stay in the browser Feather was played in. To bring those, open Nexus in that browser and import there.</p>
         <div class="imp-btns"><button class="btn btn-acc" data-close>OK</button></div></div>`);
       return;
     }
@@ -141,6 +209,7 @@
       <button class="modal-x" data-close>${N.ICON.x}</button>
       <h2>Pick what to import</h2>
       <p class="muted" style="margin:0">Found in Feather Launcher. Untick anything you want to leave behind.</p>
+      ${d.note ? `<p class="muted sm" style="margin:0">${esc(d.note)} Those stay in the browser Feather was played in.</p>` : ""}
       <div class="mlist imp-list">${items.map((it, i) => `<label class="mrow imp-row"><span class="ico">${it.icon}</span><span class="t"><b>${it.t}</b>${it.s ? `<small>${it.s}</small>` : ""}</span><span class="ck"><input type="checkbox" data-i="${i}" checked></span></label>`).join("")}</div>
       <div class="imp-btns"><button class="btn" id="impAll">Untick all</button><span style="flex:1"></span><button class="btn" data-close>Cancel</button><button class="btn btn-acc" id="impGo">Import selected</button></div></div>`);
     const boxes = () => $$("input[data-i]", box);
@@ -196,5 +265,7 @@
       <div class="imp-btns"><button class="btn btn-acc" data-close>Done</button></div></div>`);
   }
 
+  /* signing in later (after skipping at first run) can make them eligible */
+  addEventListener("nexus:account", () => { if (me()) maybeAsk(); });
   window.NImport = {ask, start, maybeAsk, WHAT_HTML};
 })();

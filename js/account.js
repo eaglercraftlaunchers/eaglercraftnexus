@@ -56,10 +56,10 @@ async function start() {
 
   /* settings sync through Firestore's REST address (smaller than the library, and ad blockers leave it alone) */
   const DOC = uid => `https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents/users/${uid}`;
-  async function api(method, uid, body) {
+  async function api(method, uid, body, query) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
     try {
-      const r = await fetch(DOC(uid), {method, signal: ctl.signal, headers: {"Authorization": "Bearer " + await auth.currentUser.getIdToken(), "Content-Type": "application/json"}, body: body && JSON.stringify(body)});
+      const r = await fetch(DOC(uid) + (query || ""), {method, signal: ctl.signal, headers: {"Authorization": "Bearer " + await auth.currentUser.getIdToken(), "Content-Type": "application/json"}, body: body && JSON.stringify(body)});
       if (r.status === 404) return null;
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
@@ -67,7 +67,8 @@ async function start() {
   }
   const getCloud = async uid => { const d = await api("GET", uid); if (!d || !d.fields) return null;
     return {settings: d.fields.settings ? d.fields.settings.stringValue : "{}", updated: +(d.fields.updated && (d.fields.updated.integerValue || d.fields.updated.doubleValue) || 0)}; };
-  const putCloud = (uid, settings, updated) => api("PATCH", uid, {fields: {settings: {stringValue: settings}, updated: {integerValue: String(updated)}}});
+  /* updateMask: only these fields change, so FeatherLauncher's "feather" mark on the same document stays */
+  const putCloud = (uid, settings, updated) => api("PATCH", uid, {fields: {settings: {stringValue: settings}, updated: {integerValue: String(updated)}}}, "?updateMask.fieldPaths=settings&updateMask.fieldPaths=updated");
 
   const mine = k => typeof k === "string" && k.startsWith(PREFIX);
   const local = () => { const o = {}; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (mine(k)) o[k] = ls.getItem(k); } return o; };
@@ -134,6 +135,25 @@ async function start() {
   acct.signUp = async (email, pw) => { fresh = true; try { await A.createUserWithEmailAndPassword(auth, email.trim(), pw); } catch (e) { fresh = false; throw nice(e); } };
   acct.signIn = async (email, pw) => { fresh = true; try { await A.signInWithEmailAndPassword(auth, email.trim(), pw); } catch (e) { fresh = false; throw nice(e); } };
   acct.google = async () => { fresh = true; try { await A.signInWithPopup(auth, google()); } catch (e) { fresh = false; throw nice(e); } };
+  /* Has this account been used on FeatherLauncher? js/import.js asks, to offer "Moving over from FeatherLauncher?"
+     only to those players. Yes when FeatherLauncher has marked the account (users/<uid>.feather, written by Feather's
+     js/account.js whenever it's signed in), or when the account was made in Feather (signups/<uid>.app, above). */
+  acct.usedFeather = async () => {
+    const u = auth.currentUser;
+    if (!u) return false;
+    const d = await api("GET", u.uid);
+    if (d && d.fields && d.fields.feather) return true;
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents/signups/${u.uid}`, {headers: {"Authorization": "Bearer " + await u.getIdToken()}});
+    const s = r.ok ? await r.json() : null;
+    return !!(s && s.fields && s.fields.app && s.fields.app.stringValue === "feather");
+  };
+  /* the launcher settings saved on the account (users/<uid>.settings, shared with FeatherLauncher), for js/import.js */
+  acct.cloud = async () => {
+    const u = auth.currentUser;
+    if (!u) return null;
+    const c = await getCloud(u.uid);
+    try { return c ? JSON.parse(c.settings || "{}") : {}; } catch (e) { return {}; }
+  };
   acct.reset = async email => { try { await A.sendPasswordResetEmail(auth, email.trim()); } catch (e) { throw nice(e); } };
   /* signing out saves the last changes, then puts this browser back to a blank profile */
   acct.signOut = async () => {

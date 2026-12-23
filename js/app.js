@@ -788,7 +788,7 @@
   };
 
   /* ---------- shared ---------- */
-  window.N = {$, $$, esc, load, save, mb, ago, ICON, S, toast, notify, openModal, closeModal, paintMe, paintLaunch, paintHome, route, drawHead, mySkin, setName, nameError, buildOf, verLabel, paintBell, closePops};
+  window.N = {$, $$, esc, load, save, mb, ago, ICON, S, toast, notify, openModal, closeModal, paintMe, paintLaunch, paintHome, route, drawHead, mySkin, setName, nameError, buildOf, verLabel, paintBell, closePops, authModal};
 
   /* scale the whole launcher like a fixed-size desktop window (designed at 2000x1133) */
   function fit() {
