@@ -53,6 +53,12 @@ Email sign-up needs **Email/Password** turned on in the Firebase console (Authen
 
 Each new account is labelled with the launcher it was made in (Firestore `signups/<uid>`, written by `recordSignup` in `js/account.js`; Feather has the same function). The counts are on the Accounts section of Feather's `admin.html`, and the rules are in Feather's `firestore.rules`.
 
+## Admin page
+
+`admin.html` (not in the menu) is only for the owner: someone with a document `admins/<uid>` in Firestore, the same one Feather's admin page uses. It lists the accounts used on Nexus, how many were made here or are also used on Feather, and new accounts per day. It needs no Firestore rules beyond the ones in Feather's `firestore.rules`.
+
+Chat reports, problem reports, chat bans, plays and the audit log have their sections, but Nexus doesn't save any of that yet, so they say so and link to Feather's admin page. Code: `js/admin.js`, `css/admin.css`. The rule for which launcher an account was made in is a copy of the one in Feather's `admin.html`; change both together.
+
 ## Analytics
 
 `js/analytics.js` sends page views to Nexus's own Google Analytics property (not Feather's). The property's `G-` measurement ID is `GA_ID` in that file. Each view (Home, Versions, Locker...) counts as a page. In the property, turn off **Page changes based on browser history events** (Data streams → Enhanced measurement → Page views), otherwise views are counted twice.
