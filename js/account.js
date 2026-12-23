@@ -66,9 +66,23 @@ async function start() {
     } finally { clearTimeout(t); }
   }
   const getCloud = async uid => { const d = await api("GET", uid); if (!d || !d.fields) return null;
-    return {settings: d.fields.settings ? d.fields.settings.stringValue : "{}", updated: +(d.fields.updated && (d.fields.updated.integerValue || d.fields.updated.doubleValue) || 0)}; };
+    return {settings: d.fields.settings ? d.fields.settings.stringValue : "{}", updated: +(d.fields.updated && (d.fields.updated.integerValue || d.fields.updated.doubleValue) || 0), nexus: !!d.fields.nexus, email: d.fields.email ? d.fields.email.stringValue : ""}; };
   /* updateMask: only these fields change, so FeatherLauncher's "feather" mark on the same document stays */
   const putCloud = (uid, settings, updated) => api("PATCH", uid, {fields: {settings: {stringValue: settings}, updated: {integerValue: String(updated)}}}, "?updateMask.fieldPaths=settings&updateMask.fieldPaths=updated");
+
+  /* What Feather's admin.html needs to know about an account, kept on users/<uid>, which only its owner and the admin can read:
+     - nexus: when it was first used here (Feather saves its own, so an account used on both shows as one)
+     - app: the launcher it was first used in, only when the account has no document yet
+     - email: so the admin can tell accounts apart
+     Only what's missing or changed is written. */
+  const mark = (user, cloud) => {
+    const f = {};
+    if (!cloud || !cloud.nexus) f.nexus = {integerValue: String(Date.now())};
+    if (!cloud) f.app = {stringValue: "nexus"};
+    if (user.email && (!cloud || cloud.email !== user.email)) f.email = {stringValue: user.email};
+    const q = Object.keys(f).map(k => "updateMask.fieldPaths=" + k).join("&");
+    return q && api("PATCH", user.uid, {fields: f}, "?" + q).catch(e => console.warn("[account] marks", e));
+  };
 
   const mine = k => typeof k === "string" && k.startsWith(PREFIX);
   const local = () => { const o = {}; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (mine(k)) o[k] = ls.getItem(k); } return o; };
@@ -92,6 +106,7 @@ async function start() {
   /* fresh: just signed in here, so the account's saved name and skin win over this browser's */
   async function sync(user, fresh) {
     const cloud = await getCloud(user.uid);
+    mark(user, cloud);
     const other = ls.getItem(UID) !== user.uid;
     raw.set.call(ls, UID, user.uid);
     if (!cloud) return push();
@@ -117,7 +132,8 @@ async function start() {
     const made = Date.parse(user.metadata.creationTime), last = Date.parse(user.metadata.lastSignInTime);
     const via = user.providerData.some(p => p.providerId === "password") ? "email" : "google";
     /* remembered until it's saved, in case this first try fails */
-    if (justSignedIn && last - made < 10000) raw.set.call(ls, MADE_IN, user.uid + " " + APP);
+    if (justSignedIn && !(last - made > 60000))   /* "not later", so a missing last sign-in time counts as new */
+      raw.set.call(ls, MADE_IN, user.uid + " " + APP);
     const [who, where] = (ls.getItem(MADE_IN) || "").split(" ");
     const app = made < NEXUS_START ? "feather" : via === "email" ? "nexus" : who === user.uid ? where : "";
     if (!app) return;
