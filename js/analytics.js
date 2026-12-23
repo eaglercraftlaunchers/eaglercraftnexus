@@ -1,7 +1,7 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: Google Analytics (page views only).
-   Nexus has its own Google Analytics property, separate from Feather Launcher's. Put its measurement ID in GA_ID.
-   While GA_ID is empty, or on localhost, nothing is loaded and nothing is sent.
+   Nexus has its own Google Analytics property, separate from Feather Launcher's. Its measurement ID is GA_ID.
+   If GA_ID is empty, or on localhost, nothing is loaded and nothing is sent.
 
    Nexus is one page that switches views with the #hash, so each view is sent as its own page, e.g. ".../versions".
    Only the view's name is sent: the rest of the hash can hold a friend's name (#relay/<name>).
@@ -10,7 +10,7 @@
    Loaded before js/app.js, which fires "nexus:view".
    ============================================================ */
 (function () {
-  const GA_ID = "";
+  const GA_ID = "G-YPFKPSP8XV";
   if (!/^G-[A-Z0-9]+$/.test(GA_ID) || !/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
 
   window.dataLayer = window.dataLayer || [];

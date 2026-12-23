@@ -55,7 +55,7 @@ Each new account is labelled with the launcher it was made in (Firestore `signup
 
 ## Analytics
 
-`js/analytics.js` sends page views to Nexus's own Google Analytics property (not Feather's). Put the property's `G-` measurement ID in `GA_ID`; while it's empty nothing loads. Each view (Home, Versions, Locker...) counts as a page. In the property, turn off **Page changes based on browser history events** (Data streams → Enhanced measurement → Page views), otherwise views are counted twice.
+`js/analytics.js` sends page views to Nexus's own Google Analytics property (not Feather's). The property's `G-` measurement ID is `GA_ID` in that file. Each view (Home, Versions, Locker...) counts as a page. In the property, turn off **Page changes based on browser history events** (Data streams → Enhanced measurement → Page views), otherwise views are counted twice.
 
 ## Hosting
 
