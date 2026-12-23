@@ -57,6 +57,15 @@ Each new account is labelled with the launcher it was made in (Firestore `signup
 
 `js/analytics.js` sends page views to Nexus's own Google Analytics property (not Feather's). The property's `G-` measurement ID is `GA_ID` in that file. Each view (Home, Versions, Locker...) counts as a page. In the property, turn off **Page changes based on browser history events** (Data streams → Enhanced measurement → Page views), otherwise views are counted twice.
 
+## Saved games
+
+`js/games.js` downloads a game once into the browser's Cache Storage and `sw.js` opens it from there (as
+`games/<path of the game>`), so a version that's been played starts without downloading again. The eight most recently
+played builds are kept, fewer if the device is short on space; Settings > Storage clears them without touching worlds.
+Shortly after a saved game starts, Nexus asks the site whether the file's size changed, and if so the next launch downloads the new copy.
+If a game is replaced by one of exactly the same size, players keep the old one until they clear saved games.
+This only runs on eaglercraftlaunchers.github.io, where Nexus and the games share an address.
+
 ## Hosting
 
 GitHub Pages: Settings → Pages → Deploy from a branch → `main`, `/ (root)`. No build step.
