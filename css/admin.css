@@ -66,3 +66,19 @@
   .ad-rows li{grid-template-columns:1fr}
   .ad-rows time{text-align:left}
 }
+
+/* problem reports, plays and the audit log */
+.ad-bd{margin-left:auto;min-width:22px;padding:2px 7px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;font-style:normal;font-weight:700;text-align:center}
+.ad-bd:empty{display:none}
+.ad-wide .ad-hb{grid-template-columns:minmax(0,190px) minmax(0,1fr) auto}
+.ad-rows.ad-short li{grid-template-columns:minmax(0,1fr) auto}
+.ad-rows b{font-weight:600}
+.ad-reps{list-style:none;margin:0;padding:0}
+.ad-reps li{padding:20px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.ad-reps li:first-child{border-top:0;padding-top:0}
+.ad-reps h2{margin:0 0 3px;font-size:17px;font-weight:600}
+.ad-reps p{margin:12px 0;font-size:15px;line-height:1.5;white-space:pre-wrap;max-width:80ch}
+.ad-reps small{color:var(--muted);font-size:13px}
+.ad-reps .info{display:block;white-space:pre-wrap}
+.ad-reps .btn{margin-top:14px}
+@media (max-width:980px){.ad-wide .ad-hb{grid-template-columns:minmax(0,125px) minmax(0,1fr) auto}}

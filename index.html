@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/nexus.css?v=10">
+<link rel="stylesheet" href="css/nexus.css?v=11">
 </head>
 <body>
 <!-- ================= first run: pick a name ================= -->
@@ -212,6 +212,7 @@
           <button type="button" class="pb-btn" id="pbFull"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Fullscreen</button>
           <button type="button" class="pb-btn" id="pbReload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.35-5.65M20 4v5h-5"/></svg>Reload</button>
           <button type="button" class="pb-btn" id="pbTab"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>New tab</button>
+          <button type="button" class="pb-btn" id="pbReport"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/></svg>Report</button>
           <button type="button" class="pb-btn pb-quit" id="pbQuit"><svg viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10"/></svg>Quit game</button>
         </div>
       </section>
@@ -252,12 +253,13 @@
 
 <!-- ================= popups ================= -->
 <div class="scrim" id="scrim" hidden></div>
+<script src="js/feedback.js?v=1"></script>
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="anyFile" hidden>
 
 <script src="js/versions.js?v=11"></script>
 <script src="js/skins.js?v=11"></script>
-<script type="module" src="js/account.js?v=13"></script>
+<script type="module" src="js/account.js?v=12"></script>
 <script src="js/analytics.js?v=2"></script>
 <script src="js/app.js?v=12"></script>
 <script src="js/fworlds.js?v=11"></script>

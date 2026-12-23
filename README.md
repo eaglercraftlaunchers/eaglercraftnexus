@@ -55,9 +55,15 @@ Each new account is labelled with the launcher it was made in (Firestore `signup
 
 ## Admin page
 
-`admin.html` (not in the menu) is only for the owner: someone with a document `admins/<uid>` in Firestore, the same one Feather's admin page uses. It lists the accounts used on Nexus, how many were made here or are also used on Feather, and new accounts per day. It needs no Firestore rules beyond the ones in Feather's `firestore.rules`.
+`admin.html` (not in the menu) is only for the owner: someone with a document `admins/<uid>` in Firestore, the same one Feather's admin page uses. Code: `js/admin.js`, `css/admin.css`.
 
-Chat reports, problem reports, chat bans, plays and the audit log have their sections, but Nexus doesn't save any of that yet, so they say so and link to Feather's admin page. Code: `js/admin.js`, `css/admin.css`. The rule for which launcher an account was made in is a copy of the one in Feather's `admin.html`; change both together.
+- **Accounts**: the ones used on Nexus, how many were made here or are also used on Feather, and new accounts per day. The rule for which launcher an account was made in is a copy of the one in Feather's `admin.html`; change both together.
+- **Plays**: `nexusplays/<build>`, one count per build, added to by `js/feedback.js` when a game launches.
+- **Problem reports**: `nexusreports/<id>`, sent from "Report a problem" (Settings, the bar under a game, and the crash dialog).
+- **Audit log**: deletes made here, in the `audit` collection shared with Feather, marked `app: "nexus"`.
+- **Chat reports** and **Chat bans** are empty because Nexus has no chat yet.
+
+The Firestore rules for all of this are in Feather's `firestore.rules`.
 
 ## Analytics
 

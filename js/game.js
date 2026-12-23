@@ -8,6 +8,7 @@
 (function () {
   const {$, esc, load, save, mb, toast, notify, openModal, closeModal, S, buildOf, ICON} = window.N;
   let dl = null;          /* {ctl, v, b} while downloading */
+  let lastErr = null;     /* {id, text}: the last game's first error, for "Report a problem" */
   let cur = null;         /* {v, b, url, frame, started, log: []} while playing */
 
   const CRASH = /eag26 fatal|main thread has exited|Game Crashed|---- Minecraft Crash Report|ReportedException|out of memory|RuntimeError: unreachable|CompileError|LinkError/i;
@@ -89,15 +90,17 @@
     if (newTab) {
       const w = window.open("about:blank", "_blank");
       await syncProfile();
-      remember(v, b);
+      remember(v, b); count(v, b);
       if (w) w.location.href = url; else location.href = url;
       return;
     }
     if (location.hash !== "#home") location.hash = "#home";
     const [ok] = await Promise.all([download(b, v), syncProfile()]);
     if (!ok) { toast("Download cancelled"); return; }
+    count(v, b);
     mount(v, b, url);
   }
+  const count = (v, b) => { if (window.NFeedback) NFeedback.countPlay(v, b); };
 
   function mount(v, b, url) {
     const box = $("#playBox");
@@ -127,8 +130,8 @@
     const line = (lvl, args) => {
       let s; try { s = Array.from(args).map(a => a instanceof Error ? (a.stack || a.message) : typeof a === "object" ? JSON.stringify(a) : String(a)).join(" "); } catch (e) { s = String(args[0]); }
       c.log.push(`[${new Date().toLocaleTimeString()}] [${lvl}] ${s}`); if (c.log.length > 400) c.log.splice(0, c.log.length - 400);
-      if (!c.firstErr && lvl !== "log" && ERR.test(s) && !NOT_ERR.test(s)) c.firstErr = s.split("\n")[0].slice(0, 200);
-      if (!c.crashed && CRASH.test(s)) { c.crashed = true; c.cause = s.split("\n")[0].slice(0, 200); setTimeout(() => crashDialog(c), 300); }
+      if (!c.firstErr && lvl !== "log" && ERR.test(s) && !NOT_ERR.test(s)) { c.firstErr = s.split("\n")[0].slice(0, 200); lastErr = {id: c.v.id, text: c.firstErr}; }
+      if (!c.crashed && CRASH.test(s)) { c.crashed = true; c.cause = s.split("\n")[0].slice(0, 200); lastErr = {id: c.v.id, text: c.cause}; setTimeout(() => crashDialog(c), 300); }
     };
     try {
       for (const lvl of ["log", "info", "warn", "error"]) {
@@ -168,12 +171,14 @@
       <div class="acts">
         <button class="btn big" id="crRe"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/></svg>Relaunch Game</button>
         <div><button class="btn" id="crCopy">${ICON.copy}Copy Crash Log</button><button class="btn" id="crOpen">${ICON.open}Open Crash Log</button></div>
+        <button class="btn" id="crReport">Report this crash</button>
         ${c.v.builds.length > 1 ? `<button class="btn" id="crAlt">Try the ${esc(c.v.builds.find(x => x !== c.b).label)} build instead</button>` : ""}
       </div>
       <p class="foot">If this keeps happening, try a different version or the other build, or lower Render Distance in the game's Video Settings.</p></div>`);
     $("#crRe", box).onclick = () => { closeModal(); launch(c.v.id, c.b.label); };
     $("#crCopy", box).onclick = () => { navigator.clipboard?.writeText(log()); toast("Crash log copied"); };
     $("#crOpen", box).onclick = () => { const u = URL.createObjectURL(new Blob([log()], {type: "text/plain"})); window.open(u, "_blank"); };
+    $("#crReport", box).onclick = () => NFeedback.open({id: c.v.id, kind: "Crashes or freezes"});
     const alt = $("#crAlt", box); if (alt) alt.onclick = () => { const nb = c.v.builds.find(x => x !== c.b); S.setVset(c.v.id, {build: nb.label}); closeModal(); launch(c.v.id, nb.label); };
   }
 
@@ -190,6 +195,7 @@
   $("#pbFull").onclick = () => { const el = $("#playBox"); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).then(() => { try { cur.frame.contentWindow.focus(); } catch (e) {} }).catch(() => toast("Fullscreen isn't available here")); };
   $("#pbReload").onclick = () => { if (!cur) return; const {v, b, url} = cur; addPlaytime(); mount(v, b, url); };
   $("#pbTab").onclick = () => { if (!cur) return; const u = cur.url; quit(); window.open(u, "_blank"); };
+  $("#pbReport").onclick = () => NFeedback.open();
   $("#pbQuit").onclick = () => quit();
   /* keys pressed on the play bar go back to the game */
   addEventListener("keydown", e => { if (cur && location.hash === "#play" && document.activeElement !== cur.frame && !e.target.closest("input,textarea,select,#scrim")) { try { cur.frame.contentWindow.focus(); } catch (err) {} } });
@@ -199,6 +205,7 @@
     cancel: () => { if (dl) dl.ctl.abort(); },
     running: () => !!cur,
     downloading: () => !!dl,
+    lastError: () => lastErr,
     current: () => cur ? {id: cur.v.id, build: cur.b.label} : null
   };
 })();

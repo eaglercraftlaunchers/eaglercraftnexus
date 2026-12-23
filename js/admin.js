@@ -4,11 +4,14 @@
    The database's rules (firestore.rules in the featherlauncher repo) decide what can be read, so anyone else
    who opens this page gets nothing, whatever this file does.
 
-   Only what Nexus really keeps is shown, and today that's accounts:
+   Only what Nexus really keeps is shown:
    - users/<uid>: {app, feather, nexus, email} are marks both launchers write (js/account.js); its date is when the account was made
    - signups/<uid> = {app, via, t}: the launcher the account was made in, and how
    Accounts are shared with FeatherLauncher. The ones never used on Nexus are left out here, they're on Feather's page.
-   Chat reports, problem reports, chat bans, plays and the audit log hold only Feather's data, so those sections say so.
+   - nexusplays/<build> = {n, v, b} and nexusreports/<id>: play counts and problem reports (js/feedback.js)
+   - audit/<id> = {by, byName, act, target, note, t, app: "nexus"}: deletes made here, written in the same commit as the
+     delete, so the log can't miss one. The log is shared with Feather, whose own entries have no app.
+   Nexus has no chat, so Chat reports and Chat bans say so.
    ============================================================ */
 (function () {
   const $ = s => document.querySelector(s);
@@ -28,6 +31,8 @@
     return r.json();
   }
   const val = f => !f ? undefined : "timestampValue" in f ? Date.parse(f.timestampValue) : "integerValue" in f ? +f.integerValue : f.stringValue;
+  const toRow = d => { const o = {id: d.name.split("/").pop(), made: Date.parse(d.createTime)}; for (const k in d.fields || {}) o[k] = val(d.fields[k]); return o; };
+  const runQuery = async q => ((await call(DOCS + ":runQuery", {structuredQuery: q})) || []).filter(r => r.document).map(r => toRow(r.document));
   /* every document of a collection, 1,000 at a time; with fields, only those are downloaded */
   async function listAll(col, fields) {
     const out = []; let last = "";
@@ -37,7 +42,7 @@
         orderBy: [{field: {fieldPath: "__name__"}, direction: "ASCENDING"}],
         startAt: last ? {values: [{referenceValue: last}], before: false} : undefined, limit: 1000}});
       const docs = (res || []).filter(r => r.document).map(r => r.document);
-      for (const d of docs) { const o = {id: d.name.split("/").pop(), made: Date.parse(d.createTime)}; for (const k in d.fields || {}) o[k] = val(d.fields[k]); out.push(o); }
+      out.push(...docs.map(toRow));
       if (docs.length < 1000) return out;
       last = docs[docs.length - 1].name;
     }
@@ -65,6 +70,29 @@
     })).filter(a => a.onNexus || a.app === "unsure").sort((a, b) => b.joined - a.joined);
   }
 
+  /* ---------- plays, problem reports and the audit log ----------
+     null means the rules for them aren't published yet; the rest of the page still works */
+  let plays = null, reports = null, audit = null;
+  const optional = p => p.catch(e => { if (!e.denied) throw e; return null; });
+  async function loadRest() {
+    [plays, reports, audit] = await Promise.all([
+      optional(runQuery({from: [{collectionId: "nexusplays"}], orderBy: [{field: {fieldPath: "n"}, direction: "DESCENDING"}], limit: 500})),
+      optional(runQuery({from: [{collectionId: "nexusreports"}], orderBy: [{field: {fieldPath: "t"}, direction: "DESCENDING"}], limit: 200})),
+      /* sorted here: filtering and sorting in Firestore would need an index made by hand */
+      optional(runQuery({from: [{collectionId: "audit"}], where: {fieldFilter: {field: {fieldPath: "app"}, op: "EQUAL", value: {stringValue: "nexus"}}}}).then(l => l.sort((a, b) => b.t - a.t)))
+    ]);
+    const n = reports ? reports.length : 0; $("#adProb").textContent = n >= 200 ? "200+" : n || "";
+  }
+  const verName = p => p.v === "launcher" ? "Nexus itself" : "Eaglercraft " + p.v + (p.b ? " " + p.b : "");
+  const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), n => (n % 36).toString(36)).join("");
+  async function deleteReport(id) {
+    const r = reports.find(x => x.id === id), u = acct().user, str = (x, n) => ({stringValue: String(x || "").slice(0, n)});
+    await call(DOCS + ":commit", {writes: [{delete: `${DOCS}/nexusreports/${id}`},
+      {update: {name: `${DOCS}/audit/${rid()}`, fields: {by: str(u.uid, 128), byName: str(u.name || u.email || "Admin", 40), act: str("delete", 10),
+        target: str("Nexus problem report: " + r.kind, 80), note: str(verName(r), 200), app: str("nexus", 10)}},
+        updateTransforms: [{fieldPath: "t", setToServerValue: "REQUEST_TIME"}], currentDocument: {exists: false}}]});
+  }
+
   /* ---------- pages ---------- */
   let accounts = null, filter = "nexus", query = "", tab = "";
   const FILTERS = {
@@ -82,6 +110,12 @@
     ${APP[a.app] || a.via ? `<small>Made${APP[a.app] ? " in " + APP[a.app] : ""}${VIA[a.via] ? " with " + VIA[a.via] : ""}</small>` : ""}</span><time>${esc(when(a.joined))}</time></li>`;
   const rows = list => `<ul class="ad-rows">${list.map(row).join("")}</ul>`;
 
+  const RULES = `<p class="ad-note" style="margin:0">Firebase isn't set up for this yet. Publish the newest <b>firestore.rules</b> from the featherlauncher repository (Firestore Database &gt; Rules), then reload.</p>`;
+  const hbars = list => { const top = Math.max(1, ...list.map(x => x[1])); return list.map(x => `<div class="ad-hb"><span>${esc(x[0])}</span><i style="width:${(x[1] / top * 100).toFixed(1)}%"></i><b>${num(x[1])}</b></div>`).join(""); };
+  const playBars = n => !plays ? RULES : plays.length ? `<div class="ad-wide">${hbars(plays.slice(0, n).map(p => [verName(p), p.n]))}</div>` : `<p class="ad-note" style="margin:0">No plays counted yet.</p>`;
+  const totalPlays = () => plays.reduce((a, p) => a + p.n, 0);
+  const auditRows = list => `<ul class="ad-rows">${list.map(a => `<li><span class="who"><b>${esc(a.byName || "Admin")}</b> ${a.act === "delete" ? "deleted" : esc(a.act)} ${esc(String(a.target || "").replace(/^Nexus problem report: /, "a problem report: "))}</span><span>${esc(a.note)}</span><time>${esc(when(a.t))}</time></li>`).join("")}</ul>`;
+
   function overview() {
     const on = pick("nexus"), made = pick("made"), both = pick("both"), unsure = pick("unsure"), wk = Date.now() - 7 * DAY;
     /* new accounts per day, by this computer's calendar days */
@@ -89,18 +123,20 @@
     const key = t => new Date(t).toDateString(), per = days.map(d => on.filter(a => key(a.joined) === d.toDateString()).length), top = Math.max(1, ...per);
     const day = d => d.toLocaleDateString([], {month: "short", day: "numeric"});
     const ways = [["Google", on.filter(a => a.via === "google").length], ["Email", on.filter(a => a.via === "email").length], ["Not saved", on.filter(a => !VIA[a.via]).length]].filter(w => w[1]);
-    const most = Math.max(1, ...ways.map(w => w[1]));
     return title("OVERVIEW") + `<div class="ad-tiles">${tile("Nexus accounts", on.length, num(on.filter(a => a.joined >= wk).length) + " new in the last 7 days")}
       ${tile("Made in Nexus", made.length, "Signed up here first")}${tile("Also on Feather", both.length, "Same account on both")}
-      ${unsure.length ? tile("Not sure", unsure.length, "Not in the Nexus count") : ""}</div>
+      ${unsure.length ? tile("Not sure", unsure.length, "Not in the Nexus count") : ""}
+      ${plays ? tile("Plays", totalPlays(), "Games launched") : ""}${reports ? tile("Problem reports", reports.length, num(reports.filter(r => r.t >= wk).length) + " in the last 7 days") : ""}</div>
       <div class="ad-two"><section class="ad-card"><div class="ad-h"><h2>New on Nexus per day</h2></div>
         <div class="ad-bars" role="img" aria-label="${esc(days.map((d, i) => day(d) + ": " + per[i]).join(", "))}">${per.map((n, i) => `<span title="${esc(day(days[i]))}: ${n}">${n || ""}<i style="height:${(n / top * 85).toFixed(1)}%"></i></span>`).join("")}</div>
         <div class="ad-bx"><span>${esc(day(days[0]))}</span><span>Today</span></div></section>
       <section class="ad-card"><div class="ad-h"><h2>How they signed up</h2></div>
-        ${ways.map(w => `<div class="ad-hb"><span>${w[0]}</span><i style="width:${(w[1] / most * 100).toFixed(1)}%"></i><b>${num(w[1])}</b></div>`).join("") || `<p class="ad-note" style="margin:0">No accounts yet.</p>`}</section></div>
+        ${hbars(ways) || `<p class="ad-note" style="margin:0">No accounts yet.</p>`}</section></div>
+      <div class="ad-two"><section class="ad-card"><div class="ad-h"><h2>Most played</h2><button type="button" class="btn" data-go="plays">See all plays</button></div>${playBars(6)}</section>
+      <section class="ad-card"><div class="ad-h"><h2>Newest problem reports</h2><button type="button" class="btn" data-go="problems">Read reports</button></div>
+        ${!reports ? RULES : reports.length ? `<ul class="ad-rows ad-short">${reports.slice(0, 4).map(r => `<li><span class="who">${esc(r.kind)}<small>${esc(verName(r))}</small></span><time>${esc(when(r.t))}</time></li>`).join("")}</ul>` : `<p class="ad-note" style="margin:0">No problem reports.</p>`}</section></div>
       <section class="ad-card"><div class="ad-h"><h2>Newest on Nexus</h2><button type="button" class="btn" data-go="accounts">See all accounts</button></div>
-        ${on.length ? rows(on.slice(0, 5)) : `<p class="ad-note" style="margin:0">No accounts yet.</p>`}</section>
-      <p class="ad-note">Nexus only saves accounts so far. Reports, bans, plays and the audit log are saved by Feather Launcher, on <a href="${FEATHER_ADMIN}" target="_blank" rel="noopener" style="text-decoration:underline">its admin page</a>.</p>`;
+        ${on.length ? rows(on.slice(0, 5)) : `<p class="ad-note" style="margin:0">No accounts yet.</p>`}</section>`;
   }
 
   function accountsPage() {
@@ -116,15 +152,22 @@
       : `<p class="ad-note">${q ? "No account matches that." : "No accounts here yet."}</p>`;
   }
 
+  const problemsPage = () => title("PROBLEM REPORTS") + `<section class="ad-card">${!reports ? RULES : reports.length ? `<ul class="ad-reps">${reports.map(r => `<li>
+      <h2>${esc(r.kind)}</h2><small>${esc(verName(r))} · ${esc(when(r.t))}</small><p>${esc(r.text)}</p>${r.info ? `<small class="info">${esc(r.info)}</small>` : ""}
+      <button type="button" class="btn btn-red" data-del="${esc(r.id)}">Delete</button></li>`).join("")}</ul>` : `<p class="ad-note" style="margin:0">No problem reports. The ones players send from Nexus show up here.</p>`}</section>`;
+  const playsPage = () => title("PLAYS") + `<section class="ad-card">${plays && plays.length ? `<div class="ad-h"><h2>${num(totalPlays())} plays</h2></div>` : ""}${playBars(500)}</section>
+      <p class="ad-note">Each version counts once per browser tab, starting when this was added to Nexus. Only games launched from Nexus are here. Feather counts its own.</p>`;
+  const auditPage = () => title("AUDIT LOG") + `<section class="ad-card">${!audit ? RULES : audit.length ? auditRows(audit) : `<p class="ad-note" style="margin:0">No admin actions yet. Problem reports you delete here are logged.</p>`}</section>`;
+
   /* sections with nothing from Nexus behind them */
   const none = (name, head, text, hash) => () => title(name) + `<div class="empty"><b>${head}</b><span>${text}</span><a class="btn" href="${FEATHER_ADMIN}#${hash}" target="_blank" rel="noopener">Open Feather's admin page</a></div>`;
   const PAGES = {
     overview, accounts: accountsPage,
     chat: none("CHAT REPORTS", "No chat on Nexus yet", "Players can't send messages in Nexus, so there's nothing to report. Reports from Feather's chat are on Feather's admin page.", "chat"),
-    problems: none("PROBLEM REPORTS", "Nexus doesn't collect these yet", "Nexus has no way for players to report a problem. Reports sent from Feather are on Feather's admin page.", "problems"),
+    problems: problemsPage,
     bans: none("CHAT BANS", "No chat on Nexus yet", "There's no Nexus chat to ban anyone from. Bans from Feather's chat are on Feather's admin page.", "bans"),
-    plays: none("PLAYS", "Nexus doesn't count plays yet", "Feather's play counts are on Feather's admin page. They don't include games launched from Nexus.", "plays"),
-    audit: none("AUDIT LOG", "Nothing to log yet", "This page only shows information, so there are no admin actions to record. Bans and deletes made on Feather's admin page are logged there.", "audit")
+    plays: playsPage,
+    audit: auditPage
   };
   function show(t) {
     tab = PAGES[t] ? t : "overview";
@@ -150,7 +193,7 @@
       const ok = await call(`${DOCS}/admins/${a.user.uid}`);
       if (me !== run) return;
       if (!ok) return gate("This page is only for the launcher's owner", `You're signed in as ${esc(a.user.email || a.user.name || "another account")}. If you're the owner, use the same Google account as on Feather's admin page.`, SIGN_IN("Use another Google account"));
-      const list = await loadAccounts();
+      const [list] = await Promise.all([loadAccounts(), loadRest()]);
       if (me !== run) return;
       accounts = list; shownFor = a.user.uid; $("#adNav").hidden = false; show(location.hash.slice(1));
     } catch (e) {
@@ -168,6 +211,11 @@
       filter = b.dataset.filter;
       document.querySelectorAll("[data-filter]").forEach(x => x.setAttribute("aria-pressed", x === b));
       paintList();
+    } else if (b.dataset.del) {
+      if (!confirm("Delete this report for good?")) return;
+      b.disabled = true;
+      try { await deleteReport(b.dataset.del); await loadRest(); show(tab); }
+      catch (err) { console.warn("[admin]", err); b.disabled = false; b.textContent = "Couldn't delete. Try again"; }
     } else if (b.id === "adRetry") location.reload();
     else if (b.id === "adIn") {
       b.disabled = true;
