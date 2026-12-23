@@ -16,7 +16,7 @@
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
   const root = new URL(".", location.href).href;
-  const page = v => ({page_location: root + (v === "home" ? "" : v), page_title: "Nexus: " + v[0].toUpperCase() + v.slice(1)});
+  const page = v => ({page_location: root + (v === "home" ? "" : v), page_title: v === "home" ? document.title : "Nexus: " + v[0].toUpperCase() + v.slice(1)});
 
   let last = "", ready = false;
   addEventListener("nexus:view", e => {
@@ -26,7 +26,9 @@
     if (!ready) {
       ready = true;
       gtag("js", new Date());
-      gtag("config", GA_ID, Object.assign({send_page_view: false}, page(v)));
+      gtag("config", GA_ID);
+      gtag("set", page(v));
+      return;  /* Google's script counts the first view itself, even with send_page_view: false (it ignores the page's own config) */
     }
     gtag("set", page(v));  /* so automatic events (time on page, clicks) use the clean address too */
     gtag("event", "page_view", page(v));
