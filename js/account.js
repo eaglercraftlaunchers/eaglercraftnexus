@@ -66,16 +66,23 @@ async function start() {
     } finally { clearTimeout(t); }
   }
   const getCloud = async uid => { const d = await api("GET", uid); if (!d || !d.fields) return null;
-    return {settings: d.fields.settings ? d.fields.settings.stringValue : "{}", updated: +(d.fields.updated && (d.fields.updated.integerValue || d.fields.updated.doubleValue) || 0), nexus: !!d.fields.nexus}; };
+    return {settings: d.fields.settings ? d.fields.settings.stringValue : "{}", updated: +(d.fields.updated && (d.fields.updated.integerValue || d.fields.updated.doubleValue) || 0), nexus: !!d.fields.nexus, email: d.fields.email ? d.fields.email.stringValue : ""}; };
   /* updateMask: only these fields change, so FeatherLauncher's "feather" mark on the same document stays */
   const putCloud = (uid, settings, updated) => api("PATCH", uid, {fields: {settings: {stringValue: settings}, updated: {integerValue: String(updated)}}}, "?updateMask.fieldPaths=settings&updateMask.fieldPaths=updated");
 
-  /* users/<uid>.nexus = when this account was first used on Nexus (FeatherLauncher writes .feather the same way), so Feather's
-     admin.html can tell which accounts are used on both. Written whenever it's missing. */
-  /* users/<uid>.app = the launcher this account was first used in, written only when the account has no document yet.
-     Feather's admin.html counts it when there's no signups label (recordSignup below). */
-  const markNexus = (uid, first) => api("PATCH", uid, {fields: Object.assign({nexus: {integerValue: String(Date.now())}}, first ? {app: {stringValue: "nexus"}} : {})},
-    "?updateMask.fieldPaths=nexus" + (first ? "&updateMask.fieldPaths=app" : "")).catch(e => console.warn("[account] nexus mark", e));
+  /* What Feather's admin.html needs to know about an account, kept on users/<uid>, which only its owner and the admin can read:
+     - nexus: when it was first used here (Feather saves its own, so an account used on both shows as one)
+     - app: the launcher it was first used in, only when the account has no document yet
+     - email: so the admin can tell accounts apart
+     Only what's missing or changed is written. */
+  const mark = (user, cloud) => {
+    const f = {};
+    if (!cloud || !cloud.nexus) f.nexus = {integerValue: String(Date.now())};
+    if (!cloud) f.app = {stringValue: "nexus"};
+    if (user.email && (!cloud || cloud.email !== user.email)) f.email = {stringValue: user.email};
+    const q = Object.keys(f).map(k => "updateMask.fieldPaths=" + k).join("&");
+    return q && api("PATCH", user.uid, {fields: f}, "?" + q).catch(e => console.warn("[account] marks", e));
+  };
 
   const mine = k => typeof k === "string" && k.startsWith(PREFIX);
   const local = () => { const o = {}; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (mine(k)) o[k] = ls.getItem(k); } return o; };
@@ -99,7 +106,7 @@ async function start() {
   /* fresh: just signed in here, so the account's saved name and skin win over this browser's */
   async function sync(user, fresh) {
     const cloud = await getCloud(user.uid);
-    if (!cloud || !cloud.nexus) markNexus(user.uid, !cloud);
+    mark(user, cloud);
     const other = ls.getItem(UID) !== user.uid;
     raw.set.call(ls, UID, user.uid);
     if (!cloud) return push();
