@@ -598,7 +598,7 @@
   const SI = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
   const STABS = [["game", "Game", SI('<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/>')], ["account", "Account", SI('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>')],
     ["privacy", "Privacy", SI('<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/>')], ["storage", "Storage", SI('<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>')],
-    ["import", "Import", SI('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')], ["notifications", "Notifications", SI('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/>')], ["about", "About", SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>')]];
+    ["import", "Import", SI('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')], ["notifications", "Notifications", SI('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/>')], ["report", "Report a problem", SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/>')], ["about", "About", SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>')]];
   async function appSettings(tab) {
     tab = tab || "game";
     const box = openModal(`<div class="modal"><button class="modal-x" data-close>${ICON.x}</button>
@@ -608,6 +608,7 @@
     const body = $("#asBody", box);
     const row = (ico, t, s, right, extra) => `<div class="mrow" style="align-items:flex-start"><span class="ico">${ico}</span><span class="t"><b>${t}</b><small>${s}</small>${extra || ""}</span>${right || ""}</div>`;
     const show = async t => {
+      if (t === "report") { NFeedback.open(); return; }
       $$(".mnav [data-t]", box).forEach(b => b.classList.toggle("on", b.dataset.t === t));
       const st = S.settings;
       const H = (a, b, c) => `<div class="stor-h"><h2><b>${a}</b>${b}</h2><small>${c || ""}</small></div>`;
@@ -633,7 +634,7 @@
         if ($("#asOut", body)) $("#asOut", body).onclick = async () => { if (confirm("Sign out? Your username and skin stay saved in your account, and this browser goes back to a blank profile.")) { await a.signOut(); } };
       } else if (t === "privacy") {
         body.innerHTML = H("Privacy", "", "") + `<div class="mlist" style="flex:none">` +
-          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your friends list, screenshots and other settings stay in this browser. Friends' faces are loaded from minotar.net and the server list from Feather Launcher's site. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it.", "") +
+          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your friends list, screenshots and other settings stay in this browser. Friends' faces are loaded from minotar.net and the server list from Feather Launcher's site. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") +
           row(ICON.trash, "Clear friends list", "Removes every friend you've added on this device.", `<button class="btn btn-red" id="asFr">Clear</button>`) + `</div>`;
         $("#asFr", body).onclick = () => { if (confirm("Remove all friends?")) { save("nexus.friends", []); paintFriends(); toast("Friends list cleared"); } };
       } else if (t === "storage") {
@@ -651,8 +652,9 @@
           <div class="stor-leg">${parts.map(p => `<span><em style="background:${p[2]}"></em>${p[0]} (${mb(p[1])})</span>`).join("")}<span><em style="background:#2b2630"></em>Free (${((quota - used) / 1073741824).toFixed(1)} GB)</span></div></div>
           <div class="mlist" style="flex:none;margin-top:18px">` +
           row(ICON.trash, "Clear the gallery", "Deletes every screenshot you added to the Gallery.", `<button class="btn btn-red" id="asGal">Clear</button>`) +
-          row(ICON.folder, "Game files", "Versions you've played are kept by the browser so they start faster. Your browser's “Clear site data” removes them, along with worlds.", "") + `</div>`;
+          row(ICON.folder, "Saved game files", "Versions you've played are kept here so they start without downloading again. Clearing them doesn't touch your worlds or settings.", `<button class="btn btn-red" id="asGames">Clear</button>`) + `</div>`;
         $("#asGal", body).onclick = async () => { if (confirm("Delete every screenshot in the Gallery?")) { await NGallery.clear(); show("storage"); toast("Gallery cleared"); } };
+        $("#asGames", body).onclick = async () => { await NGames.clear(); show("storage"); toast("Saved game files cleared"); };
       } else if (t === "import") {
         body.innerHTML = H("Import", "", "FROM FEATHER LAUNCHER") + `<div class="mlist" style="flex:none;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
           <p style="margin:0">Bring your stuff over from Feather Launcher. A small Feather window opens for a moment, then you pick what to import.</p>

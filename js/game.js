@@ -2,12 +2,14 @@
    EAGLERCRAFT NEXUS: launching and running a game.
    NGame.launch(id, build, {join}) writes the Locker profile into the game's storage, downloads the game page with
    the green DOWNLOADING bar on Home, then runs it in the Play view (or a new tab, if that's switched on).
+   The download is kept (js/games.js), so a version that's been played starts without downloading again.
    While a game runs, its console is watched (it's on the same address as Nexus) so a crash opens the crash dialog,
    and screenshots it saves (F2) are copied into the Gallery.
    ============================================================ */
 (function () {
   const {$, esc, load, save, mb, toast, notify, openModal, closeModal, S, buildOf, ICON} = window.N;
   let dl = null;          /* {ctl, v, b} while downloading */
+  let lastErr = null;     /* {id, text}: the last game's first error, for "Report a problem" */
   let cur = null;         /* {v, b, url, frame, started, log: []} while playing */
 
   const CRASH = /eag26 fatal|main thread has exited|Game Crashed|---- Minecraft Crash Report|ReportedException|out of memory|RuntimeError: unreachable|CompileError|LinkError/i;
@@ -47,31 +49,32 @@
     if (!on) { N.paintLaunch(); return; }
     $("#dlBar").style.width = "0%"; $("#dlFile").textContent = `Fetching ${v.id} game files…`; $("#dlAmt").textContent = "";
   }
+  /* gets the game ready and returns the address to open it from, or null if it was cancelled */
   async function download(b, v) {
     const ctl = new AbortController(); dl = {ctl, v, b};
-    showDl(true, v);
     try {
-      const r = await fetch(b.url, {signal: ctl.signal});
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const total = b.size || +r.headers.get("content-length") || 0;
-      const name = b.url.split("/").slice(-2).join("/");
-      $("#dlFile").textContent = "Fetching " + name;
-      if (r.body && r.body.getReader) {
-        const rd = r.body.getReader(); let got = 0, last = 0;
-        for (;;) {
-          const {done, value} = await rd.read(); if (done) break;
-          got += value.length;
-          if (Date.now() - last > 120) { last = Date.now(); $("#dlBar").style.width = (total ? Math.min(99, got / total * 100) : 50) + "%"; $("#dlAmt").textContent = mb(got) + (total ? " / " + mb(Math.max(total, got)) : ""); }
-        }
-      } else await r.arrayBuffer();
+      const keep = await NGames.ready(), have = keep && await NGames.saved(b.url);
+      if (ctl.signal.aborted) return null;
+      if (have && !NGames.stale(b.url)) return NGames.local(b.url);
+      showDl(true, v);
+      /* games can't be saved here: open the game itself. Downloading it first would only make it download twice. */
+      if (!keep) return b.url;
+      const total = b.size || 0; let last = 0;
+      $("#dlFile").textContent = "Fetching " + b.url.split("/").slice(-2).join("/");
+      try {
+        await NGames.fetchInto(b.url, total, ctl.signal, got => {
+          if (Date.now() - last < 120) return;
+          last = Date.now(); $("#dlBar").style.width = (total ? Math.min(99, got / total * 100) : 50) + "%"; $("#dlAmt").textContent = mb(got) + (total ? " / " + mb(Math.max(total, got)) : "");
+        });
+      } catch (e) {
+        if (ctl.signal.aborted) return null;
+        /* offline, blocked or no space: use the older saved copy if there is one, or let the browser try */
+        console.warn("[nexus] download", e);
+        return have ? NGames.local(b.url) : b.url;
+      }
       $("#dlBar").style.width = "100%";
       chime();
-      return true;
-    } catch (e) {
-      if (e.name === "AbortError") return false;
-      /* offline or blocked: the browser may still have the game cached, so try to start it anyway */
-      console.warn("[nexus] download", e);
-      return true;
+      return NGames.local(b.url);
     } finally { dl = null; showDl(false); }
   }
 
@@ -84,20 +87,24 @@
     S.sel = {id: v.id, build: b.label};
     if (cur) quit(true);
     const vs = S.vset(v.id), join = opt.join || vs.join || "";
-    const url = b.url + (join ? "?joinServer=" + encodeURIComponent(join) : "");
+    const query = join ? "?joinServer=" + encodeURIComponent(join) : "";
     const newTab = vs.newTab == null ? S.settings.newTab : vs.newTab;
     if (newTab) {
       const w = window.open("about:blank", "_blank");
-      await syncProfile();
-      remember(v, b);
+      const [keep] = await Promise.all([NGames.ready(), syncProfile()]);
+      const url = (keep ? NGames.local(b.url) : b.url) + query;
+      if (keep) NGames.played(b.url);
+      remember(v, b); count(v, b);
       if (w) w.location.href = url; else location.href = url;
       return;
     }
     if (location.hash !== "#home") location.hash = "#home";
-    const [ok] = await Promise.all([download(b, v), syncProfile()]);
-    if (!ok) { toast("Download cancelled"); return; }
-    mount(v, b, url);
+    const [from] = await Promise.all([download(b, v), syncProfile()]);
+    if (!from) { toast("Download cancelled"); return; }
+    count(v, b);
+    mount(v, b, from + query);
   }
+  const count = (v, b) => { if (window.NFeedback) NFeedback.countPlay(v, b); };
 
   function mount(v, b, url) {
     const box = $("#playBox");
@@ -113,7 +120,10 @@
     $("#topGame").textContent = "Playing " + v.name;
     N.paintMe();
     f.addEventListener("load", () => {
-      setTimeout(() => $("#playLoad")?.classList.add("gone"), 400);
+      /* faded out, then removed: left in place it would keep animating over the game */
+      const cover = $("#playLoad");
+      if (cover) { setTimeout(() => cover.classList.add("gone"), 400); setTimeout(() => cover.remove(), 1000); }
+      if (url.startsWith(NGames.local(b.url))) { NGames.played(b.url); setTimeout(NGames.check, 20000, b.url); }
       watch(f);
       try { f.contentWindow.focus(); } catch (e) { f.focus(); }
     });
@@ -127,8 +137,8 @@
     const line = (lvl, args) => {
       let s; try { s = Array.from(args).map(a => a instanceof Error ? (a.stack || a.message) : typeof a === "object" ? JSON.stringify(a) : String(a)).join(" "); } catch (e) { s = String(args[0]); }
       c.log.push(`[${new Date().toLocaleTimeString()}] [${lvl}] ${s}`); if (c.log.length > 400) c.log.splice(0, c.log.length - 400);
-      if (!c.firstErr && lvl !== "log" && ERR.test(s) && !NOT_ERR.test(s)) c.firstErr = s.split("\n")[0].slice(0, 200);
-      if (!c.crashed && CRASH.test(s)) { c.crashed = true; c.cause = s.split("\n")[0].slice(0, 200); setTimeout(() => crashDialog(c), 300); }
+      if (!c.firstErr && lvl !== "log" && ERR.test(s) && !NOT_ERR.test(s)) { c.firstErr = s.split("\n")[0].slice(0, 200); lastErr = {id: c.v.id, text: c.firstErr}; }
+      if (!c.crashed && CRASH.test(s)) { c.crashed = true; c.cause = s.split("\n")[0].slice(0, 200); lastErr = {id: c.v.id, text: c.cause}; setTimeout(() => crashDialog(c), 300); }
     };
     try {
       for (const lvl of ["log", "info", "warn", "error"]) {
@@ -168,12 +178,14 @@
       <div class="acts">
         <button class="btn big" id="crRe"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/></svg>Relaunch Game</button>
         <div><button class="btn" id="crCopy">${ICON.copy}Copy Crash Log</button><button class="btn" id="crOpen">${ICON.open}Open Crash Log</button></div>
+        <button class="btn" id="crReport">Report this crash</button>
         ${c.v.builds.length > 1 ? `<button class="btn" id="crAlt">Try the ${esc(c.v.builds.find(x => x !== c.b).label)} build instead</button>` : ""}
       </div>
       <p class="foot">If this keeps happening, try a different version or the other build, or lower Render Distance in the game's Video Settings.</p></div>`);
     $("#crRe", box).onclick = () => { closeModal(); launch(c.v.id, c.b.label); };
     $("#crCopy", box).onclick = () => { navigator.clipboard?.writeText(log()); toast("Crash log copied"); };
     $("#crOpen", box).onclick = () => { const u = URL.createObjectURL(new Blob([log()], {type: "text/plain"})); window.open(u, "_blank"); };
+    $("#crReport", box).onclick = () => NFeedback.open({id: c.v.id, kind: "Crashes or freezes"});
     const alt = $("#crAlt", box); if (alt) alt.onclick = () => { const nb = c.v.builds.find(x => x !== c.b); S.setVset(c.v.id, {build: nb.label}); closeModal(); launch(c.v.id, nb.label); };
   }
 
@@ -190,6 +202,7 @@
   $("#pbFull").onclick = () => { const el = $("#playBox"); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).then(() => { try { cur.frame.contentWindow.focus(); } catch (e) {} }).catch(() => toast("Fullscreen isn't available here")); };
   $("#pbReload").onclick = () => { if (!cur) return; const {v, b, url} = cur; addPlaytime(); mount(v, b, url); };
   $("#pbTab").onclick = () => { if (!cur) return; const u = cur.url; quit(); window.open(u, "_blank"); };
+  $("#pbReport").onclick = () => NFeedback.open();
   $("#pbQuit").onclick = () => quit();
   /* keys pressed on the play bar go back to the game */
   addEventListener("keydown", e => { if (cur && location.hash === "#play" && document.activeElement !== cur.frame && !e.target.closest("input,textarea,select,#scrim")) { try { cur.frame.contentWindow.focus(); } catch (err) {} } });
@@ -199,6 +212,7 @@
     cancel: () => { if (dl) dl.ctl.abort(); },
     running: () => !!cur,
     downloading: () => !!dl,
+    lastError: () => lastErr,
     current: () => cur ? {id: cur.v.id, build: cur.b.label} : null
   };
 })();

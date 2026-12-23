@@ -8,7 +8,7 @@
    account (Firestore users/<uid>, the same document Feather uses) and comes back on any device
    that signs in to the same account.
 
-   window.NX_ACCOUNT: {enabled, ready, user, signUp(email, pw), signIn(email, pw), google(), reset(email), signOut()}.
+   window.NX_ACCOUNT: {enabled, ready, user, signUp(email, pw), signIn(email, pw), google(), reset(email), signOut(), token()}.
    Every change fires "nexus:account" on window.
    ============================================================ */
 const CFG = {
@@ -70,7 +70,7 @@ async function start() {
   /* updateMask: only these fields change, so FeatherLauncher's "feather" mark on the same document stays */
   const putCloud = (uid, settings, updated) => api("PATCH", uid, {fields: {settings: {stringValue: settings}, updated: {integerValue: String(updated)}}}, "?updateMask.fieldPaths=settings&updateMask.fieldPaths=updated");
 
-  /* What Feather's admin.html needs to know about an account, kept on users/<uid>, which only its owner and the admin can read:
+  /* What admin.html (here and in Feather) needs to know about an account, kept on users/<uid>, which only its owner and the admin can read:
      - nexus: when it was first used here (Feather saves its own, so an account used on both shows as one)
      - app: the launcher it was first used in, only when the account has no document yet
      - email: so the admin can tell accounts apart
@@ -151,6 +151,8 @@ async function start() {
   acct.signUp = async (email, pw) => { fresh = true; try { await A.createUserWithEmailAndPassword(auth, email.trim(), pw); } catch (e) { fresh = false; throw nice(e); } };
   acct.signIn = async (email, pw) => { fresh = true; try { await A.signInWithEmailAndPassword(auth, email.trim(), pw); } catch (e) { fresh = false; throw nice(e); } };
   acct.google = async () => { fresh = true; try { await A.signInWithPopup(auth, google()); } catch (e) { fresh = false; throw nice(e); } };
+  /* the signed-in user's Firebase token, for js/admin.js */
+  acct.token = () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(null);
   /* Has this account been used on FeatherLauncher? js/import.js asks, to offer "Moving over from FeatherLauncher?"
      only to those players. Yes when FeatherLauncher has marked the account (users/<uid>.feather, written by Feather's
      js/account.js whenever it's signed in), or when the account was made in Feather (signups/<uid>.app, above). */
