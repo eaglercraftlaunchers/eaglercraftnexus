@@ -200,7 +200,7 @@
       const fresh = localStorage.getItem(t.ns + ".p") === null;
       let prof = null; try { prof = await readProfile(t.ns); } catch (e) {}
       /* 1.21.11 without a profile yet: start one, or it picks a random name */
-      if (!prof && fresh) prof = {root: newRoot(user), gz: t.gz};
+      if (!prof && fresh) prof = {root: newRoot(user, t.counted), gz: t.gz};
       if (!prof) continue;
       prof.root.v.set("username", {t: 8, v: user});
       let bytes = writeNBT(prof.root);
