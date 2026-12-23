@@ -28,6 +28,7 @@ A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4**, set y
 | 1.16.5 | JS | featherlauncher-versions2 |
 | 1.14.4, 1.13.2 | WASM | featherlauncher-versions1 |
 | 1.12.2, 1.8.8 | WASM, JS | featherlauncher |
+| 1.9.4 | WASM, JS | featherlauncher-versions1 / -versions2 |
 
 The list lives in `js/versions.js`. Custom clients go in `CLIENTS` there (coming later).
 
@@ -37,7 +38,7 @@ Eaglercraft keeps its profile in the browser's `localStorage`, which is separate
 
 | Syncs name + skin | Not yet (set them inside the game) |
 |---|---|
-| 1.8.8, 1.12.2, 1.13.2, 1.21.11, 26.2, 26.3, 26.4 | 1.14.4, 1.15.2, 1.16.5, 1.19.4, 1.20.6, 26.1.2 |
+| 1.8.8, 1.9.4, 1.12.2, 1.13.2, 1.21.11, 26.2, 26.3, 26.4 | 1.14.4, 1.15.2, 1.16.5, 1.19.4, 1.20.6, 26.1.2 |
 
 The "not yet" builds are community ports that keep the profile in their own in-browser file system instead of `localStorage`, so each needs its own small patch (like Feather Launcher's `scripts/add-profile-sync-114.py`).
 

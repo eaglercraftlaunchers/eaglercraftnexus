@@ -52,6 +52,10 @@
     {id: "1.12", label: "1.12", items: [
       v("1.12.2", "Eaglercraft 1.12.2", "1-12-2", [b("WASM", FL + "1.12.2-wasm/index.html", 23308600), b("JS", FL + "1.12.2-js/index.html", 44291911)])
     ]},
+    {id: "1.9", label: "1.9", items: [
+      /* WASM keeps its own profile ("_net_norshare_eaglercraft_1.9.4_"); JS shares 1.8.8's ("_eaglercraftX"). Both checked in the game. */
+      v("1.9.4", "EaglercraftX 1.9.4", "1-9-4", [b("WASM", V1 + "1.9.4-wasm/index.html", 14065886), b("JS", V2 + "1.9.4/index.html", 17838920)])
+    ]},
     {id: "1.8", label: "1.8", items: [
       v("1.8.8", "EaglercraftX 1.8.8", "1-8-8", [b("WASM", FL + "1.8.8-wasm/index.html", 17066382), b("JS", FL + "1.8.8-js/index.html", 36243461)], {tag: "Popular"})
     ]}
