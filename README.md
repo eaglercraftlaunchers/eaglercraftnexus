@@ -53,6 +53,10 @@ Email sign-up needs **Email/Password** turned on in the Firebase console (Authen
 
 Each new account is labelled with the launcher it was made in (Firestore `signups/<uid>`, written by `recordSignup` in `js/account.js`; Feather has the same function). The counts are on the Accounts section of Feather's `admin.html`, and the rules are in Feather's `firestore.rules`.
 
+## Analytics
+
+`js/analytics.js` sends page views to Nexus's own Google Analytics property (not Feather's). The property's `G-` measurement ID is `GA_ID` in that file. Each view (Home, Versions, Locker...) counts as a page. In the property, turn off **Page changes based on browser history events** (Data streams → Enhanced measurement → Page views), otherwise views are counted twice.
+
 ## Hosting
 
 GitHub Pages: Settings → Pages → Deploy from a branch → `main`, `/ (root)`. No build step.
