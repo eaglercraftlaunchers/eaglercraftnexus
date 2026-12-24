@@ -12,7 +12,7 @@ A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4**, set y
 - **Relay**: text messages between friends, laid out like Discord's direct messages. See Friends and messages below.
 - **Servers**: top Eaglercraft servers with one-click Join.
 - **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
-- **Crash dialog**: if a game crashes, Nexus shows the cause and lets you copy or open the log, relaunch, or try the other build.
+- **Crash dialog**: if a game crashes, Nexus shows the cause and lets you relaunch, copy or open the log, or report it with the Support link.
 - **Settings**: game options, account, privacy, storage usage and notifications.
 
 ## Versions
@@ -68,7 +68,7 @@ Each new account is labelled with the launcher it was made in (Firestore `signup
 
 - **Accounts**: the ones used on Nexus, how many were made here or are also used on Feather, and new accounts per day. The rule for which launcher an account was made in is a copy of the one in Feather's `admin.html`; change both together.
 - **Plays**: `nexusplays/<build>`, one count per build, added to by `js/feedback.js` when a game launches.
-- **Problem reports**: `nexusreports/<id>`, sent from "Report a problem" (Settings, the bar under a game, and the crash dialog).
+- **Problem reports**: `nexusreports/<id>`, sent from "Report a problem" (Settings, the bar under a game, and the Support link in the crash dialog).
 - **Audit log**: deletes made here, in the `audit` collection shared with Feather, marked `app: "nexus"`.
 - **Chat reports** and **Chat bans**: reports about Relay messages (`nexuschatreports`) and who can't send messages (`nexusbans`). Separate from Feather's.
 

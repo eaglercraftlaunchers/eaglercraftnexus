@@ -554,18 +554,23 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rp p{margin:0;line-height:1.45}
 .rp-go{display:flex;justify-content:flex-end}
 
-/* crash dialog */
-.crash{position:relative;width:min(600px,100%);border-radius:16px;background:#0c0c0c;border:1px solid var(--line2);overflow:hidden;text-align:center;padding:0 40px 30px}
-.crash-art{height:190px;margin:0 -40px 20px;background:radial-gradient(ellipse at 50% 60%,rgba(220,40,40,.35),transparent 60%),linear-gradient(180deg,#161616,#0c0c0c);display:grid;place-items:center}
-.crash-art svg{width:130px;height:130px;stroke:none}
-.crash h2{font-size:38px;font-weight:800;margin:0 0 8px}
-.crash p{color:#b9b4be;font-size:16px;margin:0 0 26px;line-height:1.35}
-.crash h4{margin:0 0 8px;font-size:16px}
-.crash .cause{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 10px;border-radius:7px;background:#141414;border:1px solid var(--line2);font-size:13px;color:#d8d4dc;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crash .acts{display:flex;flex-direction:column;align-items:center;gap:12px;margin:28px 0 30px}
-.crash .acts div{display:flex;gap:12px}
-.crash .big{height:44px;font-size:16px;padding:0 20px}
-.crash .foot{font-size:12.5px;color:var(--muted)} .crash .foot a{text-decoration:underline}
+/* crash dialog: the picture is sharp down to a red line behind the flower, then goes on blurred and dark under it.
+   Its EHX block sits between the flower and the title, and the ceiling lantern is right of the flower. */
+.crash{position:relative;width:min(600px,100%);max-height:100%;overflow:hidden auto;isolation:isolate;border-radius:16px;background:#0b0a0b;border:1px solid var(--line2);text-align:center;padding:64px 20px 44px}
+.crash::before,.crash::after{content:"";position:absolute;z-index:-1;top:0;left:-10px;right:-10px;background:var(--shade),url(../images/crash-bg.webp) calc(50% - 6px) -8px/620px auto no-repeat #0b0a0b}
+.crash::before{--shade:radial-gradient(ellipse 130px 46px at 50% 216px,rgba(11,10,11,0) 35%,rgba(11,10,11,.62)),linear-gradient(180deg,rgba(11,10,11,.1) 240px,#0b0a0b 400px);height:410px;filter:blur(1.5px)}
+.crash::after{--shade:linear-gradient(180deg,rgba(11,10,11,.3),rgba(11,10,11,.3));height:123px;border-bottom:1px solid rgba(255,60,60,.4)}
+.crash-icon{display:block;width:118px;height:118px;margin:0 auto 60px;filter:drop-shadow(0 0 14px rgba(255,30,30,.3))}
+.crash h2{font-size:clamp(20px,7.2vw,44px);line-height:1.15;font-weight:700;margin:0 0 6px}
+.crash p{max-width:400px;text-wrap:balance;margin:0 auto 30px;color:var(--muted);font-size:16px;line-height:1.25}
+.crash h4{margin:0 0 7px;font-size:16px;font-weight:600}
+.crash .cause{display:inline-block;max-width:min(400px,100%);padding:4px 9px;border-radius:6px;background:#141314;border:1px solid var(--line2);font-size:13px;color:#c9c5cd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crash .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:30px 0 52px}
+.crash .acts .btn{height:32px;padding:0 12px;font-size:13px;white-space:nowrap}
+.crash .acts .big{height:40px;padding:0 18px;font-size:16px}
+.crash .acts i{flex-basis:100%}
+.crash .foot{margin:0 auto;font-size:13px} .crash .foot button{color:inherit;font-size:inherit;text-decoration:underline;cursor:pointer} .crash .foot button:hover{color:var(--text)}
+@media (max-width:530px){.crash .modal-x{right:6px;top:10px} .crash .acts{column-gap:8px} .crash .acts .btn:not(.big){padding:0 9px}}
 
 /* notifications panel */
 .notif{position:fixed;left:170px;top:200px;z-index:55;width:380px;max-height:60vh;overflow:auto;background:#0e0e0e;border:1px solid var(--line2);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);padding:10px}
