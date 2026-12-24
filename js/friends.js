@@ -4,7 +4,7 @@
    firestore.rules in the featherlauncher repo.
 
    - nexusnames/<username in lowercase> = {uid}: who has that username. One account each, first come first served.
-   - nexusprofiles/<uid> = {name, face, friends}: friends are the uids this person added. Someone can read it only if
+   - nexusprofiles/<uid> = {name, face, friends, bio, pronouns}: friends are the uids this person added. Someone can read it only if
      its owner added them. Two people are friends once each has added the other; until then it's a request.
    - nexusinbox/<uid> = {unread, sent, hidden}: who sent a message that isn't read yet, the usernames of requests sent,
      and people whose requests stay hidden (declined, unfriended or blocked). Only its owner reads it.
@@ -47,7 +47,7 @@
   const val = f => !f ? undefined : "stringValue" in f ? f.stringValue : "timestampValue" in f ? Date.parse(f.timestampValue)
     : "arrayValue" in f ? (f.arrayValue.values || []).map(val) : "mapValue" in f ? fields(f.mapValue) : undefined;
   const fields = d => { const o = {}; for (const k in d && d.fields || {}) o[k] = val(d.fields[k]); return o; };
-  const row = d => Object.assign(fields(d), {id: d.name.split("/").pop()});
+  const row = d => Object.assign(fields(d), {id: d.name.split("/").pop(), made: Date.parse(d.createTime)});
   const query = async (parent, q) => ((await call(parent + ":runQuery", "POST", {structuredQuery: q})) || []).filter(r => r.document).map(r => row(r.document));
   /* one entry of a map in my inbox: set it, or delete it with value null */
   const inboxWrite = (uid, entries) => {
@@ -57,7 +57,7 @@
   };
 
   /* ---------- state ---------- */
-  const F = window.NFriends = {state: "off", why: "", name: "", face: "", friends: [], requests: [], sent: [], unread: 0, MAX};
+  const F = window.NFriends = {state: "off", why: "", name: "", face: "", bio: "", pronouns: "", friends: [], requests: [], sent: [], unread: 0, MAX, BIO: 190, PRONOUNS: 40};
   let me = null, inbox = {}, them = [], last = new Map(), loadedAt = 0, loading = null, timer = 0, run = 0, openId = "";
   const tell = () => window.dispatchEvent(new Event("nexus:friends"));
   const set = (state, why) => { F.state = state; F.why = why || ""; tell(); };
@@ -65,8 +65,8 @@
   function build() {
     const mine = new Set(me.friends || []), hidden = inbox.hidden || {}, sent = inbox.sent || {}, unread = inbox.unread || {};
     const nicks = read(NICKS, {}), pins = read(PINS, []), added = new Set(them.map(p => p.id));
-    F.name = me.name; F.face = me.face || "";
-    F.friends = them.filter(p => mine.has(p.id)).map(p => ({id: p.id, name: p.name, face: p.face, nick: nicks[p.id] || "", pinned: pins.includes(p.id),
+    F.name = me.name; F.face = me.face || ""; F.bio = me.bio || ""; F.pronouns = me.pronouns || "";
+    F.friends = them.filter(p => mine.has(p.id)).map(p => ({id: p.id, name: p.name, face: p.face, made: p.made, bio: clean(p.bio || ""), pronouns: clean(p.pronouns || ""), nick: nicks[p.id] || "", pinned: pins.includes(p.id),
       last: last.get(p.id) || null, unread: !!unread[p.id] && openId !== p.id})).sort((a, b) => a.name.localeCompare(b.name));
     F.requests = them.filter(p => !mine.has(p.id) && !hidden[p.id]).map(p => ({id: p.id, name: p.name, face: p.face}));
     F.sent = [...mine].filter(id => !added.has(id) && sent[id]).map(id => ({id, name: sent[id]}));
@@ -158,7 +158,7 @@
   });
 
   /* wait for the account's own username to arrive before using the one in this browser */
-  function reset() { run++; clearTimeout(timer); me = null; inbox = {}; them = []; last = new Map(); loading = null; loadedAt = 0; F.name = ""; F.friends = []; F.requests = []; F.sent = []; F.unread = 0; }
+  function reset() { run++; clearTimeout(timer); me = null; inbox = {}; them = []; last = new Map(); loading = null; loadedAt = 0; F.name = F.face = F.bio = F.pronouns = ""; F.friends = []; F.requests = []; F.sent = []; F.unread = 0; }
   let who = "";
   addEventListener("nexus:account", () => { const id = user() ? user().uid : ""; if (id === who) return; who = id; reset(); set(id ? "loading" : "off"); });
   addEventListener("nexus:synced", () => { if (user()) refresh(); });
@@ -194,6 +194,15 @@
   F.nick = (id, n) => { const all = read(NICKS, {}); if (n) all[id] = n; else delete all[id]; write(NICKS, all); build(); tell(); };
   F.pin = id => { const l = read(PINS, []); write(PINS, l.includes(id) ? l.filter(x => x !== id) : l.concat(id)); build(); tell(); };
   F.refresh = refresh;
+  /* bio and pronouns, shown on this player's profile to the friends they added. Gives back true when the filter changed something. */
+  F.saveAbout = async (bio, pronouns) => {
+    if (F.state !== "ready") throw nice("Friends aren't ready yet. Try again in a moment.");
+    const b = clean(bio.trim().replace(/\n{3,}/g, "\n\n")).slice(0, F.BIO), p = clean(pronouns.replace(/\s+/g, " ").trim()).slice(0, F.PRONOUNS);
+    try { await commit([{update: {name: doc("nexusprofiles", user().uid), fields: {bio: str(b), pronouns: str(p)}}, updateMask: {fieldPaths: ["bio", "pronouns"]}, currentDocument: {exists: true}}]); }
+    catch (e) { throw e.denied ? nice("Bios aren't switched on yet. Try again a bit later.") : e; }
+    me.bio = b; me.pronouns = p; build(); tell();
+    return b !== bio.trim() || p !== pronouns.trim();
+  };
   /* before a new username is saved. Only a name someone else has (or a rude one) stops it: with Firebase out of reach
      the name still works for playing, and it's tried again on the next visit. */
   F.rename = async name => {
@@ -210,6 +219,17 @@
     const list = await query(`${ROOT}/nexuschats/${cidFor(user().uid, friend)}`, q);
     return after ? list : list.reverse();
   }
+  /* when the first message of a chat was sent, for the profile next to it (1 read a visit); 0 when there isn't one */
+  const firsts = new Map();
+  F.firstAt = async friend => {
+    const cid = cidFor(user().uid, friend);
+    if (!firsts.has(cid)) {
+      const m = (await query(`${ROOT}/nexuschats/${cid}`, {from: [{collectionId: "msgs"}], orderBy: [{field: {fieldPath: "t"}, direction: "ASCENDING"}], limit: 1}))[0];
+      if (!m) return 0;
+      firsts.set(cid, m.t);
+    }
+    return firsts.get(cid);
+  };
   function markRead(friend) {
     if (!(inbox.unread || {})[friend]) return;
     delete inbox.unread[friend]; build(); tell();
@@ -273,9 +293,11 @@
   /* tell the launcher's owner about someone's messages. The flag lets the owner read that one chat to check. */
   F.report = async (f, reason, more, recent) => {
     const uid = user().uid, cid = cidFor(uid, f.id), msg = m => ({mapValue: {fields: {by: str(m.by), text: str(m.text), t: {integerValue: String(m.t)}}}});
+    /* their bio and pronouns go along, since those can be the problem too */
+    const about = [f.pronouns && "Pronouns: " + f.pronouns, f.bio && "Bio: " + f.bio].filter(Boolean).map(text => ({by: "reported", text, t: Date.now()}));
     await commit([
       {update: {name: doc("nexuschatreports", rid()), fields: {by: str(uid), byName: str(me.name), about: str(f.id), aboutName: str(f.name), cid: str(cid),
-        reason: str(reason), note: str(more.slice(0, 500)), msgs: {arrayValue: {values: recent.map(msg)}}, status: str("open")}}, currentDocument: {exists: false}, updateTransforms: [now("t")]},
+        reason: str(reason), note: str(more.slice(0, 500)), msgs: {arrayValue: {values: recent.concat(about).map(msg)}}, status: str("open")}}, currentDocument: {exists: false}, updateTransforms: [now("t")]},
       {update: {name: doc("nexusflags", cid), fields: {}}, updateMask: {fieldPaths: []}, updateTransforms: [now("t")]}
     ]);
   };

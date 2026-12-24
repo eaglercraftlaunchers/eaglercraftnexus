@@ -1,8 +1,8 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: Relay, the friends chat page (#relay, #relay/<chat id>).
    Laid out like Discord's direct messages: friends on the left, and the open chat as rows with the sender's face, name
-   and time. Messages the same person sends close together share one row's name. On phones the list and the chat are
-   separate screens.
+   and time. Messages the same person sends close together share one row's name. The friend's profile is beside the chat; the button at the top hides it. On phones
+   the list, the chat and the profile are separate screens.
 
    This file only draws the page; friends and messages come from js/friends.js (window.NFriends).
    ============================================================ */
@@ -12,6 +12,8 @@
   const MAX = NFriends.MAX, GROUP = 7 * 60000, CHATS = () => NFriends.friends;   /* GROUP: messages closer together than this go under one name */
   const EMOJI = "😀 😂 🤣 😊 😍 😎 🤔 😭 😡 😱 🥳 😴 👍 👎 👋 🙏 👏 💪 🔥 ✨ 💯 ❤️ 💜 💀 🎮 ⚔️ 🏹 ⛏️ 💎 🧱 🐔 🏆".split(" ");
   const I = {
+    who: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     more: '<svg viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g></svg>',
     back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
     smile: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c.8 1.3 2 2 3.5 2s2.7-.7 3.5-2M9 9.5v.5M15 9.5v.5"/></svg>',
@@ -46,13 +48,14 @@
   }
 
   /* ---------- the open chat ---------- */
-  function close() { if (chat && chat.h) chat.h.close(); chat = null; }
+  function close() { if (chat && chat.h) chat.h.close(); chat = null; paintProfile(); }
   function openChat(f) {
     close();
     const c = chat = {id: f.id, f, h: null, msgs: null, pending: [], bad: ""};
     $("#rlChat").innerHTML = `
       <div class="rl-head"><a class="rl-back" href="#relay" aria-label="Back to chats">${I.back}</a><span class="rl-who"></span>
-        <button type="button" class="rl-more" aria-haspopup="true" aria-label="More options">${I.more}</button></div>
+        <button type="button" class="rl-more rl-pbtn">${I.who}</button>
+        <button type="button" class="rl-more rl-dots" aria-haspopup="true" aria-label="More options">${I.more}</button></div>
       <div class="rl-msgs" role="log" aria-label="Messages with ${esc(title(f))}"></div>
       <form class="rl-in">
         <textarea rows="1" maxlength="${MAX}" placeholder="Message @${esc(title(f))}" aria-label="Message ${esc(title(f))}"></textarea>
@@ -75,9 +78,11 @@
     emo.onclick = () => showEmos(emos.hidden);
     emos.onclick = e => { const b = e.target.closest("button"); if (!b || ta.value.length + b.textContent.length > MAX) return; ta.setRangeText(b.textContent, ta.selectionStart, ta.selectionEnd, "end"); typed(); ta.focus(); };
     $(".rl-msgs").onclick = e => { const b = e.target.closest("[data-retry]"); if (!b) return; const p = c.pending.find(x => x.id === b.dataset.retry); if (p) { c.pending = c.pending.filter(x => x !== p); send(c, p.text); } };
-    c.h = NFriends.open(f.id, list => { if (chat !== c) return; c.msgs = list; c.bad = ""; paintMsgs(); }, () => { if (chat === c && !c.msgs) { c.bad = "Messages couldn't load. Check your internet."; paintMsgs(); } });
+    c.h = NFriends.open(f.id, list => { if (chat !== c) return; c.msgs = list; c.bad = ""; paintMsgs(); paintProfile(); }, () => { if (chat === c && !c.msgs) { c.bad = "Messages couldn't load. Check your internet."; paintMsgs(); } });
     if (matchMedia("(hover:hover)").matches) ta.focus({preventScroll: true});
-    $("#rlChat .rl-more").onclick = e => menu(e.currentTarget, c);
+    $("#rlChat .rl-dots").onclick = e => menu(e.currentTarget, c);
+    $("#rlChat .rl-pbtn").onclick = () => showProfile(!profileOn());
+    popped = false; paintProfile();
   }
   function send(c, text) {
     const p = {id: "p" + Math.random().toString(36).slice(2), text, mine: true, t: Date.now(), wait: true};
@@ -85,7 +90,7 @@
     c.h.send(text).then(() => { c.pending = c.pending.filter(x => x !== p); }, e => { p.wait = false; p.fail = e && e.nice ? e.message : "Not sent"; }).then(() => { if (chat === c) paintMsgs(true); });
   }
   /* report or block, from the ••• button */
-  const REASONS = ["Bullying or mean messages", "Swearing or rude messages", "Asking for personal info", "Spam", "Something else"];
+  const REASONS = ["Bullying or mean messages", "Swearing or rude messages", "Asking for personal info", "Rude name, bio or pronouns", "Spam", "Something else"];
   function menu(btn, c) {
     const old = $(".rl-menu"); if (old) { old.remove(); return; }
     const p = document.createElement("div"); p.className = "pop rl-menu"; p.dataset.temp = "1";
@@ -109,6 +114,41 @@
       catch (err) { console.warn("[relay] report", err); b.disabled = false; N.toast("Couldn't send the report. Try again."); }
     };
   }
+
+  /* ---------- the friend's profile ----------
+     Beside the chat on computers, where hiding it is remembered. On phones it's a screen of its own, opened by the button. */
+  const HIDE = "nexus.relayProfileHidden", phone = matchMedia("(max-width:980px)");
+  let popped = false;
+  const profileOn = () => phone.matches ? popped : !N.load(HIDE, false);
+  function showProfile(on) { if (phone.matches) popped = on; else N.save(HIDE, !on); paintProfile(); }
+  phone.addEventListener("change", () => { popped = false; paintProfile(); });
+  function paintProfile() {
+    const c = chat, on = !!c && profileOn(), box = $("#rlProf"), btn = $("#rlChat .rl-pbtn");
+    box.hidden = !on;
+    $(".view-relay").classList.toggle("has-prof", on);
+    if (btn) { const t = on ? "Hide profile" : "Show profile"; btn.title = t; btn.setAttribute("aria-label", t); btn.setAttribute("aria-expanded", on); btn.classList.toggle("on", on); }
+    if (!on) { box.innerHTML = ""; box.dataset.h = ""; return; }
+    const f = c.f;
+    if (c.first === undefined && c.msgs && c.msgs.length) {
+      c.first = 0;
+      NFriends.firstAt(c.id).then(t => { c.first = t; if (chat === c) paintProfile(); }, e => console.warn("[relay] first message", e));
+    }
+    const fact = (label, t) => t ? `<dt>${label}</dt><dd>${esc(new Date(t).toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}))}</dd>` : "";
+    const facts = fact("On Nexus chat since", f.made) + fact("First message", c.first);
+    const h = `<div class="rp-top"></div><button type="button" class="rl-more rp-x" data-p="close" aria-label="Close profile">${I.x}</button>${face(f)}
+      <h2>${esc(title(f))}</h2>${f.nick ? `<p class="rp-name">${esc(f.name)}</p>` : ""}${f.pronouns ? `<p class="rp-name">${esc(f.pronouns)}</p>` : ""}${f.pinned ? '<p class="rp-best">★ Best friend</p>' : ""}
+      ${f.bio || facts ? `<dl>${f.bio ? `<dt>About me</dt><dd class="rp-bio">${esc(f.bio)}</dd>` : ""}${facts}</dl>` : ""}
+      <div class="rp-acts"><button type="button" class="btn" data-p="nick">${f.nick ? "Change nickname" : "Set nickname"}</button>
+      <button type="button" class="btn" data-p="best">${f.pinned ? "Remove best friend" : "Add best friend"}</button></div>`;
+    if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+  }
+  $("#rlProf").onclick = e => {
+    const b = e.target.closest("[data-p]"), f = chat && chat.f; if (!b || !f) return;
+    if (b.dataset.p === "close") { showProfile(false); const o = $("#rlChat .rl-pbtn"); if (o) o.focus(); }
+    if (b.dataset.p === "best") NFriends.pin(f.id);
+    if (b.dataset.p === "nick") N.askNick(f);
+  };
+
   function paintHead(f) {
     const h = face(f) + `<span><b>${esc(title(f))}</b>${f.nick ? `<small>${esc(f.name)}</small>` : ""}</span>`, box = $("#rlChat .rl-who");
     if (box && box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
@@ -142,7 +182,7 @@
       close();
       $("#rlChat").innerHTML = `<div class="rl-start">${I.chat}<b>Your messages</b><span>Pick a friend to open your chat with them.</span></div>`;
     } else if (!chat || chat.id !== id) openChat(f);
-    else { chat.f = f; paintHead(f); }
+    else { chat.f = f; paintHead(f); paintProfile(); }
     paintList(all);
   }
   /* signed out, or friends aren't ready: app.js shows its own note in the chat side */

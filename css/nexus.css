@@ -432,8 +432,27 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rl-report textarea{width:100%;resize:vertical;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:10px 12px;font:15px var(--font)}
 .rl-report .btn-red{align-self:flex-end}
 .add-pop .fr-find .btn{height:42px} .add-req{max-height:40vh;overflow:auto;padding:0 10px}
-/* messages and the message box share one centred column, 960px at most, so lines stay readable on wide screens */
-.rl-msgs{flex:1;min-height:0;overflow:auto;padding:16px max(16px,calc((100% - 960px) / 2)) 20px}
+.rl-pbtn.on{color:var(--acc)}
+/* the friend's profile, on the right */
+.rl-prof{position:relative;width:340px;flex:none;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding-bottom:24px}
+.rp-top{height:120px;background:linear-gradient(135deg,#8f45dc,#3d1f6b)}
+.rp-x{display:none}
+.view-relay .rl-prof .av{width:92px;height:92px;margin:-50px 0 0 16px;border:6px solid var(--panel);border-radius:50%;background:var(--panel)}
+.rl-prof h2{margin:10px 20px 0;font-size:24px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.rp-name,.rp-best{margin:4px 20px 0;font-size:15px;color:var(--mid)} .rp-best{color:var(--gold)}
+.rl-prof dl{margin:18px 16px 0;padding:14px 16px;border-radius:10px;background:var(--panel3)}
+.rl-prof dt{font-size:13px;font-weight:600;color:var(--text)} .rl-prof dd{margin:3px 0 0;font-size:15px;color:var(--mid)} .rl-prof dd+dt{margin-top:14px}
+.rp-acts{display:flex;flex-direction:column;gap:8px;margin:16px 16px 0} .rp-acts .btn{justify-content:center;width:100%}
+.rl-prof .rp-bio{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+/* bio and pronouns in Settings > Account */
+.about{flex:none;margin-top:18px;padding:20px 22px;display:flex;flex-direction:column;gap:8px}
+.about h3{margin:0;font-size:19px;font-weight:600} .about p{margin:0 0 6px;line-height:1.45}
+.about label{font-weight:600;font-size:15px;margin-top:6px}
+.about input,.about textarea{width:100%;background:#161616;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;outline:0;color:var(--text);font:15px/1.4 var(--font);resize:vertical}
+.about input:focus,.about textarea:focus{border-color:var(--acc-line)}
+.about div{display:flex;align-items:center;justify-content:space-between;gap:12px} .about .btn:disabled{opacity:.5;cursor:default}
+/* chats start at the left edge, next to the friends list; long messages wrap at 960px so they stay readable on wide screens */
+.rl-msgs{flex:1;min-height:0;overflow:auto;padding:16px 4px 20px}
 .rl-top{padding:16px 16px 8px}
 .rl-top .av{width:80px;height:80px;margin-bottom:12px}
 .rl-top b{display:block;font-size:30px;font-weight:700;overflow-wrap:anywhere} .rl-top span:not(.av){font-size:18px;color:var(--mid)}
@@ -447,12 +466,12 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rl-m>time{width:40px;flex:none;text-align:right;white-space:nowrap;font-size:10.5px;line-height:23px;color:var(--muted);opacity:0} .rl-m:hover>time{opacity:1}
 .rl-m>div{flex:1;min-width:0}
 .rl-m b{font-size:16px;font-weight:600;margin-right:8px} .rl-m small{font-size:12px;color:var(--muted)}
-.rl-m p{margin:0;font-size:16px;line-height:23px;color:#dcd9e0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rl-m p{max-width:960px;margin:0;font-size:16px;line-height:23px;color:#dcd9e0;white-space:pre-wrap;overflow-wrap:anywhere}
 .rl-m p.big{font-size:44px;line-height:1.1}
 .rl-m.wait p{opacity:.5} .rl-m.bad p{color:#ff8e8e}
 .rl-fail{display:block;color:#ff8e8e;font-size:12.5px;margin:2px 16px 6px 72px;text-align:left}
 .rl-fail:hover{text-decoration:underline}
-.rl-in{position:relative;margin:0 max(16px,calc((100% - 960px) / 2)) 22px;display:flex;align-items:flex-end;gap:4px;padding:7px 8px 7px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--panel3)}
+.rl-in{position:relative;margin:0 16px 22px;display:flex;align-items:flex-end;gap:4px;padding:7px 8px 7px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--panel3)}
 .rl-in:focus-within{border-color:#3a3341}
 .rl-in textarea{flex:1;min-width:0;background:none;border:0;outline:0;resize:none;color:var(--text);font:16px/22px var(--font);padding:9px 4px;height:40px}
 .rl-in>button{min-width:40px;height:40px;display:grid;place-items:center;border-radius:8px;color:var(--mid)} .rl-in>button svg{width:25px;height:25px}
@@ -633,6 +652,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   /* phones: the list and the open chat take turns */
   .view-relay .rl-list{width:100%;border-right:0} .view-relay .rl-chat{display:none}
   .view-relay.has-chat .rl-list{display:none} .view-relay.has-chat .rl-chat{display:flex} .rl-back{display:grid}
+  .view-relay.has-prof .rl-chat{display:none} .rl-prof{width:100%;border-left:0} .rp-x{display:grid;position:absolute;right:12px;top:12px;background:rgba(0,0,0,.45)}
   .rl-title{margin-top:24px} .rl-head{padding:0 14px} .rl-msgs{padding:8px 0 14px} .rl-in{margin:0 12px 12px} .rl-m{gap:12px;padding:1px 14px} .rl-fail{margin-left:66px}
   .modal{flex-direction:column} .mnav{width:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:14px} .mnav button{width:auto} .mnav hr,.mnav-ver small{display:none} .mnav-ver{margin:0 10px 0 0}
   .login{inset:0;border-radius:0} .login-l{width:100%;padding:24px 20px} .login-r{display:none}

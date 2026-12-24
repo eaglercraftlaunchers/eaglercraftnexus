@@ -60,6 +60,7 @@ Each new account is labelled with the launcher it was made in (Firestore `signup
 
 - People add each other by **username**. A username belongs to one account: the first signed-in player to use it on Nexus gets it (`nexusnames/<name in lowercase>`), and changing your username frees the old one. Someone whose name is already taken can still play with it, but has to pick another before using friends. Players without an account aren't checked.
 - Only people who added each other can message. Messages are text only, up to 300 characters, and go through `js/chatfilter.js` (the same file as Feather's).
+- The open chat has the friend's **profile** beside it: face, username, nickname, pronouns and bio (Settings > Account, saved on `nexusprofiles/<uid>`, 40 and 190 characters at most), when they first used Nexus chat, and the date of the first message.
 - The rules are in Feather's `firestore.rules`. Until they're published, Nexus says friends aren't switched on yet.
 
 ## Admin page
