@@ -111,8 +111,14 @@ async function start() {
     raw.set.call(ls, UID, user.uid);
     if (!cloud) return push();
     let s = {}; try { s = JSON.parse(cloud.settings || "{}"); } catch (e) {}
-    /* an account that has never saved a name keeps the one picked on this device */
-    if (fresh && !s["eag.name"] && ls.getItem("eag.name")) return push();
+    /* an account that has never saved a name takes the one picked on this device. Everything else already on the
+       account (a skin, Feather's settings) stays; this device only fills in what's missing. */
+    if (fresh && !s["eag.name"] && ls.getItem("eag.name")) {
+      const diff = apply(Object.assign(local(), s, {"eag.name": ls.getItem("eag.name")}));
+      raw.set.call(ls, DIRTY, "1"); await push();
+      if (diff) { location.reload(); return "reload"; }
+      return;
+    }
     if (ls.getItem(DIRTY) && !other && !fresh) return push();
     if (fresh || other || +cloud.updated > +(ls.getItem(STAMP) || 0)) {
       raw.set.call(ls, STAMP, String(cloud.updated || 0)); raw.del.call(ls, DIRTY);
