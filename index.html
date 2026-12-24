@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/nexus.css?v=15">
+<link rel="stylesheet" href="css/nexus.css?v=16">
 </head>
 <body>
 <!-- ================= first run: pick a name ================= -->
@@ -61,12 +61,9 @@
   <div class="main">
     <header class="top">
       <span class="top-brand"><img src="images/logo-sm.webp" alt="">Eaglercraft <b>Nexus</b></span>
-      <span class="top-sep"></span>
-      <span class="top-build">Build <b>1.0.0</b></span>
-      <span class="top-sep"></span>
+      <span class="top-build">Build 1.0.0</span>
       <span class="top-net" id="topNet"><i></i><b>Online</b></span>
       <span class="top-game" id="topGame" hidden></span>
-      <button type="button" class="top-fr" id="frOpen" aria-controls="side" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.5-3.4 2.7-5.2 6-5.2s5.5 1.8 6 5.2M15.5 5.4a3.3 3.3 0 0 1 0 6.2M17.5 14.7c2 .6 3.2 2.2 3.5 4.8"/></svg>Friends<em class="dot" id="frDot" hidden></em></button>
     </header>
     <div class="offline-bar" id="offBar" hidden>
       <span><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M3 3l18 18"/></svg>Nexus is running in <b>offline mode</b>. Versions you haven't played yet can't download.</span>
@@ -78,6 +75,7 @@
       <section class="view view-home" data-view="home">
         <div class="home-bg"></div>
         <div class="home-in">
+          <button type="button" class="home-fr" id="frOpen" aria-controls="side" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.5-3.4 2.7-5.2 6-5.2s5.5 1.8 6 5.2M15.5 5.4a3.3 3.3 0 0 1 0 6.2M17.5 14.7c2 .6 3.2 2.2 3.5 4.8"/></svg>Friends<i class="fr-on" id="frOn" hidden></i><em class="dot" id="frDot" hidden></em></button>
           <div class="hello">
             <span>Good to see you,</span>
             <button class="hello-me" id="helloMe" type="button" aria-haspopup="true"><canvas width="8" height="8" class="head" id="helloHead"></canvas><b id="helloName"></b><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -108,16 +106,15 @@
               <div class="profiles" id="profiles"></div>
               <div class="dots" id="profDots"></div>
             </div>
-            <i class="home-vsep"></i>
             <div class="home-col">
-              <h3 class="cap">SERVERS</h3>
+              <h3 class="cap">SERVERS <span id="partCount"></span></h3>
               <div class="partners" id="partners"></div>
               <div class="dots" id="partDots"></div>
             </div>
           </div>
 
-          <h3 class="cap news-cap">NEWS FEED</h3>
-          <div class="news-wrap"><div class="news" id="news"></div><div class="news-bar" id="newsBar" aria-hidden="true"><i></i></div></div>
+          <h3 class="cap news-cap">NEWS FEED &amp; DISCOVERY</h3>
+          <div class="news" id="news"></div>
         </div>
       </section>
 
@@ -229,7 +226,7 @@
   <!-- ================= right column ================= -->
   <aside class="side" id="side">
     <div class="winctl" aria-hidden="true"></div>
-    <!-- friends (home): hidden until the Friends button in the top bar opens it -->
+    <!-- friends (home): hidden until the Friends button on Home opens it -->
     <div class="side-pane" data-side="home">
       <div class="fr-head">
         <div class="fr-tabs"><button type="button" class="on" data-ft="friends">Friends</button><i></i><button type="button" data-ft="requests">Requests<em class="dot dot-s" id="reqDot" hidden></em></button><button type="button" class="fr-x" id="frClose" title="Close friends" aria-label="Close friends"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -264,7 +261,7 @@
 <script src="js/analytics.js?v=2"></script>
 <script src="js/chatfilter.js?v=1"></script>
 <script src="js/friends.js?v=3"></script>
-<script src="js/app.js?v=19"></script>
+<script src="js/app.js?v=20"></script>
 <script src="js/relay.js?v=2"></script>
 <script src="js/fworlds.js?v=16"></script>
 <script src="js/import.js?v=16"></script>

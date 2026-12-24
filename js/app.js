@@ -17,7 +17,10 @@
       if (s >= n) { const k = Math.floor(s / n); return `${k} ${u}${k > 1 ? "s" : ""} ago`; }
     return "just now";
   };
+  /* the same, short: "2m ago" */
+  const agoShort = t => ago(t).replace(/^(\d+) (month|.)\w* /, (m, n, u) => n + (u === "month" ? "mo" : u) + " ");
   const ICON = {
+    rack: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg>',
     gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>',
     down: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
     up: '<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>',
@@ -317,7 +320,6 @@
   }
   $("#frOpen").onclick = () => openFriends(true);
   $("#frClose").onclick = () => openFriends(false);
-  $("#side").addEventListener("transitionend", e => { if (e.propertyName === "width") newsBar(); });
 
   /* the purple highlight behind the current page's sidebar button slides to the new one */
   function moveRailHl(instant) {
@@ -355,7 +357,7 @@
     const hrs = st.total / 3600000;
     $("#helloStats").innerHTML = (lv ? `Last played: <b>${esc(lv.name)}</b> · ${ago(st.last.at)}` : "Last played: <b>nothing yet</b>") +
       `<br>Total playtime: <b>${hrs >= 1 ? Math.floor(hrs).toLocaleString() + "h" : Math.round(st.total / 60000) + "m"}</b>`;
-    paintLaunch(); paintProfiles(); paintPartners(); paintNews(); paintFriends();
+    paintLaunch(); paintProfiles(); paintNews(); paintPartners(); paintFriends();
   }
   function paintLaunch() {
     if (window.NGame && NGame.downloading()) return;
@@ -380,7 +382,7 @@
     if (fresh) rec = [{id: "1.8.8", build: "WASM"}, {id: "26.4"}].filter(r => findVersion(r.id));
     const pages = Math.max(1, Math.ceil(rec.length / 2)); profPage = Math.min(profPage, pages - 1);
     const items = rec.slice(profPage * 2, profPage * 2 + 2);
-    $("#profiles").innerHTML = items.length ? items.map(r => { const v = findVersion(r.id); return `<button class="prof" data-id="${esc(r.id)}" data-b="${esc(r.build)}" title="Launch ${esc(v.name)}"><img src="${esc(v.img)}" alt=""><span><b>${esc(v.name.replace(/^Eaglercraft[X]? /, "Eaglercraft "))}</b><small>${esc(verLabel(v, buildOf(v, r.build)))}${r.at ? " · " + esc(ago(r.at)) : ""}</small></span></button>`; }).join("")
+    $("#profiles").innerHTML = items.length ? items.map(r => { const v = findVersion(r.id); return `<button class="prof" data-id="${esc(r.id)}" data-b="${esc(r.build)}" title="Launch ${esc(v.name)}"><img src="${esc(v.img)}" alt=""><span><b>${esc(v.name.replace(/^Eaglercraft[X]? /, "Eaglercraft "))}</b><small>${esc(buildOf(v, r.build).label || v.id)}${r.at ? " · " + esc(agoShort(r.at)) : ""}</small></span></button>`; }).join("")
       : `<div class="prof empty">Versions you play show up here</div><div class="prof empty" style="opacity:.5">&nbsp;</div>`;
     $("#profDots").innerHTML = pages > 1 ? Array.from({length: pages}, (_, i) => `<button class="${i === profPage ? "on" : ""}" data-i="${i}" aria-label="Page ${i + 1}"></button>`).join("") : "";
   }
@@ -396,15 +398,22 @@
     }
     return servers = [];
   }
+  const serverIcon = s => s.icon ? `<img src="${esc(s.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICON.rack;
+  /* an icon that doesn't load becomes the plain server icon */
+  const iconFallback = box => $$("img", box).forEach(i => i.onerror = () => { i.outerHTML = ICON.rack; });
   async function paintPartners() {
-    const list = (await getServers()).slice(0, 16);
-    const pages = Math.max(1, Math.ceil(list.length / 8)); partPage = Math.min(partPage, pages - 1);
-    $("#partners").innerHTML = list.slice(partPage * 8, partPage * 8 + 8).map(s =>
-      `<button class="partner" data-addr="${esc(s.address)}" title="${esc(s.name)} · ${esc(s.players || 0)} playing · click to join">${s.icon ? `<img src="${esc(s.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span>${esc(s.name[0] || "?")}</span>`}</button>`).join("");
-    $("#partDots").innerHTML = pages > 1 ? Array.from({length: pages}, (_, i) => `<button class="${i === partPage ? "on" : ""}" data-i="${i}"></button>`).join("") : "";
-    $$("#partners img").forEach(i => i.onerror = () => { i.replaceWith(Object.assign(document.createElement("span"), {textContent: (i.closest("[title]").title[0] || "?")})); });
+    const all = await getServers(), list = all.slice(0, 16);
+    const pages = Math.max(1, Math.ceil(list.length / 4)); partPage = Math.min(partPage, pages - 1);
+    $("#partCount").textContent = all.length ? `(${all.length} ONLINE)` : "";
+    $("#partners").innerHTML = list.slice(partPage * 4, partPage * 4 + 4).map(s =>
+      `<button type="button" class="partner" data-addr="${esc(s.address)}" data-name="${esc(s.name)}" title="Join ${esc(s.name)}"><span class="ic">${serverIcon(s)}</span><span class="tx"><b>${esc(s.name)}</b><small><i></i>${Number(s.players || 0).toLocaleString()} online</small></span></button>`).join("") ||
+      `<p class="partner-none">Couldn't load the servers. Check your internet.</p>`;
+    $("#partDots").innerHTML = pages > 1 ? Array.from({length: pages}, (_, i) => `<button class="${i === partPage ? "on" : ""}" data-i="${i}" aria-label="Page ${i + 1}"></button>`).join("") : "";
+    iconFallback($("#partners"));
+    const foot = $("#nwServers");
+    if (foot && all.length) { foot.innerHTML = all.slice(0, 3).map(s => `<span class="ic">${serverIcon(s)}</span>`).join("") + `<small><i></i>${all.reduce((n, s) => n + (+s.players || 0), 0).toLocaleString()} playing</small>`; iconFallback(foot); }
   }
-  $("#partners").onclick = e => { const b = e.target.closest("[data-addr]"); if (b) joinServer(b.dataset.addr, b.title.split(" · ")[0]); };
+  $("#partners").onclick = e => { const b = e.target.closest("[data-addr]"); if (b) joinServer(b.dataset.addr, b.dataset.name); };
   $("#partDots").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { partPage = +b.dataset.i; paintPartners(); } };
 
   /* joining a server: pick the version, then launch with it */
@@ -422,53 +431,31 @@
   }
 
   /* news feed: original Nexus artwork, drawn with CSS/SVG */
-  /* the news feed's own short scroll bar (drawn by Nexus so it always shows, like the reference) */
-  function newsBar() {
-    const n = $("#news"), bar = $("#newsBar"); if (!n || !bar) return;
-    const h = bar.clientHeight, view = n.clientHeight, all = n.scrollHeight;
-    bar.hidden = all <= view + 2;
-    if (bar.hidden) return;
-    const th = Math.max(40, h * view / all), top = (h - th) * n.scrollTop / Math.max(1, all - view);
-    bar.firstChild.style.height = th + "px"; bar.firstChild.style.transform = "translateY(" + top + "px)";
-  }
-  $("#news").addEventListener("scroll", newsBar, {passive: true});
-  addEventListener("resize", newsBar);
-  addEventListener("nexus:view", e => { if (e.detail === "home") requestAnimationFrame(newsBar); });
   function paintNews() {
     if ($("#news").childElementCount) return;
-    const logo = '<img src="images/logo-sm.webp" alt="" style="width:26px;height:26px">';
     $("#news").innerHTML = `
-      <a class="card" href="#" data-news="changelog">
-        <div class="card-art" style="background:linear-gradient(105deg,#1a1620 0 46%,#111014 46%)">
-          <img src="images/logo.webp" alt="" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);height:90%">
-          <div style="position:absolute;left:52%;top:50%;transform:translateY(-50%)">
-            <div style="display:flex;align-items:center;gap:10px">${logo}<b style="font-size:26px;letter-spacing:.04em">CHANGELOG</b></div>
-            <div style="font-size:10px;color:#8a8491;margin:2px 0 10px 36px">&gt; build 1.0.0</div>
-            <div style="font-size:14px;color:#cfcad4;line-height:1.35">- Eaglercraft 1.8.8 to 26.4<br>- Locker skins in every version<br>- Crash detection &amp; gallery</div>
-            <span style="display:inline-block;margin-top:12px;border:1px solid #5b5561;padding:2px 12px;font-size:11px;letter-spacing:.06em">READ MORE</span>
-          </div>
-        </div><span class="open">${ICON.open}</span></a>
-      <a class="card" href="#versions" data-news="v264">
-        <div class="card-art" style="background:linear-gradient(rgba(10,8,12,.35),rgba(10,8,12,.55)),url(images/versions/26-4.webp) center 30%/cover"></div>
-        <span class="tag green">NEW VERSION!</span>
-        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-shadow:0 2px 8px #000">
-          <b style="font-size:13px">Newest Eaglercraft version!</b>
-          <span style="font-size:64px;font-weight:900;color:#8be08a;-webkit-text-stroke:3px #1d3b1c;letter-spacing:2px;line-height:1.05;padding:0 14px;background:#1d3b1c;border-radius:6px">26.4</span>
-          <b style="font-size:22px;display:flex;align-items:center;gap:8px;margin-top:6px">Ready in ${logo} Nexus</b>
-        </div><span class="open">${ICON.open}</span></a>
-      <a class="card" href="#servers" data-news="servers">
-        <div class="card-art" style="background:radial-gradient(ellipse at 50% 120%,rgba(196,85,44,.45),transparent 60%),repeating-linear-gradient(90deg,#141116 0 22px,#17131a 22px 44px)"></div>
-        <span class="tag orange">TOP SERVERS</span>
-        <div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b style="font-size:44px;font-weight:900;letter-spacing:.04em;color:#e9b089;line-height:1">JOIN A<br>SERVER</b><div style="font-size:13px;color:#cfa98e;margin-top:8px">The busiest Eaglercraft servers, one click away</div></div></div>
+      <a class="card nw-log" href="#" data-news="changelog">
+        <img class="nw-logo" src="images/logo.webp" alt="">
+        <div class="nw-tx"><b class="nw-h">CHANGELOG</b><small>v1.0.0</small>
+          <ul><li>1.8.8 to 26.4 update</li><li>Locker skins support</li><li>Crash detection &amp; gallery</li></ul>
+          <span class="nw-btn">READ MORE</span></div>
         <span class="open">${ICON.open}</span></a>
-      <a class="card" href="#clients" data-news="clients">
-        <div class="card-art" style="background:radial-gradient(ellipse at 50% 30%,rgba(229,72,77,.25),transparent 60%),#121014"></div>
+      <a class="card nw-ver" href="#versions" data-news="v264">
+        <span class="tag green">NEW VERSION!</span>
+        <span class="nw-a">Newest Eaglercraft version:</span>
+        <b class="nw-n">26.4</b>
+        <span class="nw-r">Ready in <img src="images/logo-sm.webp" alt=""> Nexus</span>
+        <span class="nw-new">NEW!</span>
+        <span class="open">${ICON.open}</span></a>
+      <a class="card nw-sv" href="#servers" data-news="servers">
+        <span class="tag orange">TOP SERVERS</span>
+        <b class="nw-h">JOIN A SERVER</b><span class="nw-s">Browse &amp; discover community worlds</span>
+        <span class="nw-foot"><span id="nwServers"></span><b>BROWSE</b></span></a>
+      <a class="card nw-md" href="#clients" data-news="clients">
         <span class="tag red">COMING SOON</span>
-        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:34px">
-          ${["PVP", "MODDED", "FPS"].map((t, i) => `<div style="width:92px;height:118px;border-radius:10px;border:1px solid #3a2a30;background:#19141a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;${i === 1 ? "transform:translateY(-10px);border-color:#5a2d33" : ""}"><svg viewBox="0 0 24 24" style="width:34px;height:34px;color:#e5484d">${["<path d='M5 19 19 5M14 5h5v5M5 14l5 5'/>", "<path d='M12 3l8 4.5v9L12 21l-8-4.5v-9z'/><path d='M12 12l8-4.5M12 12v9M12 12 4 7.5'/>", "<path d='M4 18a8 8 0 1 1 16 0'/><path d='M12 18l4-6'/>"][i]}</svg><small style="font-size:11px;letter-spacing:.08em;color:#bdb8c2">${t}</small></div>`).join("")}
-        </div>
-        <div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;font-weight:900;font-size:26px;letter-spacing:.08em;color:#4b2a30">CUSTOM CLIENTS</div>
-        <span class="open">${ICON.open}</span></a>`;
+        <b class="nw-h">MODS &amp; ADDONS</b>
+        <span class="nw-tiles">${["<path d='M12 3l8 4.5v9L12 21l-8-4.5v-9z'/><path d='M12 12l8-4.5M12 12v9M12 12 4 7.5'/>", "<path d='M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z'/>", "<path d='M5 19 19 5M14 5h5v5M5 14l5 5'/>"].map(p => `<i><svg viewBox="0 0 24 24">${p}</svg></i>`).join("")}</span>
+        <span class="nw-s">Releasing soon</span></a>`;
     $("#news [data-news=changelog]").onclick = e => { e.preventDefault(); openModal(`<div class="up-pop" style="width:min(560px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
       <h2 style="margin:0;font-size:26px">Nexus 1.0.0</h2>
       <ul style="margin:0;padding-left:18px;line-height:1.7;color:#cfcad4">
@@ -487,6 +474,7 @@
   function paintFriends() {
     const box = $("#frList"); if (!box) return;
     const F = NFriends, wait = friendsNote("Friends");
+    $("#frOn").hidden = !!wait || !navigator.onLine; /* green on the Friends button: signed in and connected */
     $(".fr-find").hidden = !!wait; $("#reqDot").hidden = !!wait || !F.requests.length;
     if (wait) { box.innerHTML = wait; return; }
     if (frTab === "requests") {
@@ -890,7 +878,7 @@
     document.documentElement.classList.toggle("app-wco", on);
     let left = false;
     if (on && wco && wco.getTitlebarAreaRect) { const r = wco.getTitlebarAreaRect(); left = r.x > 0;
-      /* keeps the Friends button clear of Windows' own buttons at the top right */
+      /* keeps the top bar clear of Windows' own buttons at the top right */
       $("#win").style.setProperty("--sysbtns", Math.max(0, innerWidth - r.x - r.width) / (parseFloat(document.documentElement.style.zoom) || 1) + "px"); }
     /* Full screen everywhere: on the website and in the installed app it hides the browser's or Chrome's app bar
        (the Mac's green button keeps that bar, a page's own full screen doesn't). Close only with the title bar
