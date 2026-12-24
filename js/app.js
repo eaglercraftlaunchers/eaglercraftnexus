@@ -724,10 +724,10 @@
         $("#asGal", body).onclick = async () => { if (confirm("Delete every screenshot in the Gallery?")) { await NGallery.clear(); show("storage"); toast("Gallery cleared"); } };
         $("#asGames", body).onclick = async () => { await NGames.clear(); show("storage"); toast("Saved game files cleared"); };
       } else if (t === "import") {
-        body.innerHTML = H("Import", "", "FROM FEATHER LAUNCHER") + `<div class="mlist" style="flex:none;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
-          <p style="margin:0">Bring your stuff over from Feather Launcher. A small Feather window opens for a moment, then you pick what to import.</p>
+        body.innerHTML = H("Import", "", "FROM FEATHERLAUNCHER.PAGES.DEV") + `<div class="mlist" style="flex:none;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+          <p style="margin:0">Bring your stuff over from <b>featherlauncher.pages.dev</b>. A small window from that site opens for a moment, then you pick what to import.</p>
           ${window.NImport ? NImport.WHAT_HTML : ""}
-          <div><button class="btn btn-acc" id="asImp">Import from Feather</button></div></div>`;
+          <div><button class="btn btn-acc" id="asImp">Import from featherlauncher.pages.dev</button></div></div>`;
         $("#asImp", body).onclick = () => window.NImport && NImport.start();
       } else if (t === "notifications") {
         body.innerHTML = H("Notifications", "", "") + `<div class="mlist" style="flex:none">` +
