@@ -84,9 +84,10 @@
     drawHead($("#pbHead"), mySkin());
     $("#pbMe").textContent = S.name || "Player";
   }
-  /* a friend's face from minotar.net; if it can't load, Steve's face instead */
+  /* a friend's face (js/friends.js); if there isn't one, Steve's instead */
   window.N_headFail = img => { const c = document.createElement("canvas"); c.className = img.className; img.replaceWith(c); drawHead(c, "images/skins/steve.png"); };
-  const headUrl = name => "https://minotar.net/helm/" + encodeURIComponent(name) + "/64.png";
+  /* this player's own face as a tiny picture, for their friends */
+  window.N_face = async () => { const c = document.createElement("canvas"); await drawHead(c, mySkin()); return c.toDataURL("image/png"); };
 
   /* ---------- username ---------- */
   const cleanName = s => (s || "").trim();
@@ -98,6 +99,8 @@
   }
   async function setName(n) {
     const err = nameError(n); if (err) { toast(err); return false; }
+    /* signed in, a username can belong to one account only (js/friends.js) */
+    if (signedIn()) try { await NFriends.rename(n); } catch (e) { toast(e.message); return false; }
     S.name = n;
     /* every game profile on this address follows the new name (js/skins.js) */
     try { await FSkins.ready; await FSkins.syncNames(true); const rec = FSkins.saved(); if (rec) await FSkins.syncAll(rec); } catch (e) { console.warn(e); }
@@ -177,10 +180,29 @@
   }
   /* what Friends and Relay show to someone who isn't signed in */
   const LOCK_ICON = '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
-  const lockNote = what => `<div class="side-note lock-note">${LOCK_ICON}Sign in to use ${what}<small>${what === "Relay" ? "Chat with your friends once you have a Nexus account." : "Add friends and see who's online once you have a Nexus account."}</small>
+  const lockNote = what => `<div class="side-note lock-note">${LOCK_ICON}Sign in to use ${what}<small>${what === "Relay" ? "Chat with your friends once you have a Nexus account." : "Add friends and chat with them once you have a Nexus account."}</small>
     <span class="lock-btns"><button type="button" class="btn btn-acc" data-auth="in">Sign in</button><button type="button" class="btn" data-auth="up">Create account</button></span></div>`;
   document.addEventListener("click", e => { const b = e.target.closest(".lock-note [data-auth]"); if (b) authModal(b.dataset.auth); });
   addEventListener("nexus:account", () => { paintFriends(); if (location.hash.startsWith("#relay")) paintRelay(); });
+  /* friends, requests or messages changed */
+  let toldName = "";
+  addEventListener("nexus:friends", () => {
+    paintFriends(); if (location.hash.startsWith("#relay")) paintRelay();
+    $("#rlDot").hidden = !NFriends.unread && !NFriends.requests.length;
+    if (NFriends.why && NFriends.why !== toldName && S.name) { toldName = NFriends.why; toast(NFriends.why); }
+  });
+  /* what Friends and Relay show while friends can't be used; "" when they can */
+  function friendsNote(what) {
+    if (!signedIn()) return ACC() && !ACC().ready ? note("Loading…") : lockNote(what);
+    const st = NFriends.state;
+    if (st === "ready") return "";
+    if (st === "name") return note("Pick your username", NFriends.why, `<button type="button" class="btn btn-acc" data-rename>Pick a username</button>`);
+    if (st === "setup") return note("Friends aren't switched on yet", "Try again a bit later.");
+    if (st === "error") return note("Friends couldn't load", "Check your internet, or turn off your ad blocker for this site.", `<button type="button" class="btn" data-refriend>Try again</button>`);
+    return note("Loading…");
+  }
+  const note = (t, small, btn) => `<div class="side-note lock-note">${esc(t)}${small ? `<small>${esc(small)}</small>` : ""}${btn ? `<span class="lock-btns">${btn}</span>` : ""}</div>`;
+  document.addEventListener("click", e => { if (e.target.closest("[data-rename]")) renameDialog(); if (e.target.closest("[data-refriend]")) NFriends.refresh(); });
 
   /* ---------- first run: pick a username, then create an account, sign in, or skip ---------- */
   function firstRun() {
@@ -411,92 +433,104 @@
   }
 
   /* ================= FRIENDS =================
-     There's no Nexus friends service yet, so friends are kept on this device: you can add players, see their
-     skins, and copy their names. Their online status needs the service, so everyone shows as offline. */
+     The panel on the Home page. js/friends.js keeps the friends; people add each other by username. */
   let frTab = "friends";
-  const friends = () => load("nexus.friends", []);
+  const faceImg = f => `<span class="av"><img src="${esc(f.face || "data:,")}" alt="" onerror="N_headFail(this)"></span>`;
   function paintFriends() {
     const box = $("#frList"); if (!box) return;
-    /* friends only work with an account */
-    $(".fr-find").hidden = !signedIn();
-    if (!signedIn()) { box.innerHTML = lockNote("Friends"); return; }
-    if (!navigator.onLine) {
-      box.innerHTML = `<div class="side-note"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/><path d="M15 15l6 6M21 15l-6 6"/></svg>Unable to connect to<br>Nexus Friends Service</div>` + friendRows(friends(), true);
+    const F = NFriends, wait = friendsNote("Friends");
+    $(".fr-find").hidden = !!wait; $("#reqDot").hidden = !!wait || !F.requests.length;
+    if (wait) { box.innerHTML = wait; return; }
+    if (frTab === "requests") {
+      box.innerHTML = F.requests.map(f => `<div class="fr" data-id="${esc(f.id)}">${faceImg(f)}<span class="who"><b>${esc(f.name)}</b><small>Wants to be friends</small></span>
+        <button type="button" class="btn btn-acc" data-fr="accept">Accept</button><button type="button" class="msg" data-fr="decline" title="Decline" aria-label="Decline ${esc(f.name)}">${ICON.x}</button></div>`).join("") +
+        (F.sent.length ? `<p class="fr-sec">Sent</p>` + F.sent.map(f => `<div class="fr off" data-id="${esc(f.id)}"><span class="who"><b>${esc(f.name)}</b><small>Waiting for them to accept</small></span><button type="button" class="btn" data-fr="cancel">Cancel</button></div>`).join("") : "") ||
+        `<div class="side-note" style="margin-top:60px">No friend requests<small>When someone adds your username, they show up here.</small></div>`;
       return;
     }
-    if (frTab === "requests") { box.innerHTML = `<div class="side-note" style="margin-top:60px">No friend requests<small>Requests arrive once the Nexus Friends Service is live.</small></div>`; return; }
     const q = ($("#frSearch").value || "").trim().toLowerCase();
-    const list = friends().filter(f => !q || f.name.toLowerCase().includes(q) || (f.nick || "").toLowerCase().includes(q));
-    const best = list.filter(f => f.best), rest = list.filter(f => !f.best);
-    box.innerHTML = (list.length || !q ? "" : `<p class="muted" style="font-size:14px">No friend called “${esc(q)}”. Press <b>+</b> to add them.</p>`) +
-      (friends().length ? "" : `<div class="side-note" style="margin-top:40px"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3-5.5 6.5-5.5 1.6 0 3 .4 4 1.1M18 14v6M15 17h6"/></svg>No friends yet<small>Type a player's name above and press the add button.</small></div>`) +
+    const list = F.friends.filter(f => !q || f.name.toLowerCase().includes(q) || f.nick.toLowerCase().includes(q));
+    const best = list.filter(f => f.pinned), rest = list.filter(f => !f.pinned);
+    box.innerHTML = (list.length || !q ? "" : `<p class="muted" style="font-size:14px">No friend called “${esc(q)}”. Press the add button to send them a request.</p>`) +
+      (F.friends.length || q ? "" : `<div class="side-note" style="margin-top:40px"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3-5.5 6.5-5.5 1.6 0 3 .4 4 1.1M18 14v6M15 17h6"/></svg>No friends yet<small>Type a player's username above and press the add button. Yours is <b>${esc(F.name)}</b>.</small></div>`) +
       (best.length ? `<p class="fr-sec"><b>${best.length}</b> Best friends</p>` + friendRows(best) : "") +
-      (rest.length ? `<p class="fr-sec"><b>${rest.length}</b> Offline</p>` + friendRows(rest) : "");
+      (rest.length ? `<p class="fr-sec"><b>${rest.length}</b> ${best.length ? "Other friends" : "Friends"}</p>` + friendRows(rest) : "");
   }
-  function friendRows(list, off) {
-    return list.map(f => `<div class="fr off" data-name="${esc(f.name)}"><span class="av"><img src="${esc(headUrl(f.name))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="N_headFail(this)"><i></i></span>
-      <span class="who"><b>${esc(f.nick || f.name)}</b><small>${f.nick ? esc(f.name) + " · " : ""}Added ${esc(ago(f.added))}</small></span>
-      <button type="button" class="msg" data-chat="${esc(f.name)}" title="Message">${ICON.chat}</button></div>`).join("");
+  function friendRows(list) {
+    return list.map(f => `<div class="fr" data-id="${esc(f.id)}">${faceImg(f)}
+      <span class="who"><b>${esc(f.nick || f.name)}</b><small>${f.unread ? "New message" : f.nick ? esc(f.name) : ""}</small></span>
+      <button type="button" class="msg" data-fr="chat" title="Message" aria-label="Message ${esc(f.name)}">${ICON.chat}${f.unread ? '<em class="dot"></em>' : ""}</button>
+      <button type="button" class="msg" data-fr="more" title="More" aria-label="More for ${esc(f.name)}" aria-haspopup="true">${ICON.down}</button></div>`).join("");
   }
-  $$(".fr-tabs button").forEach(b => b.onclick = () => { frTab = b.dataset.ft; $$(".fr-tabs button").forEach(x => x.classList.toggle("on", x === b)); paintFriends(); });
-  $("#frSearch").oninput = paintFriends;
-  const addFriend = () => {
-    const n = ($("#frSearch").value || "").trim();
-    if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) { toast("Type a player name (3-16 letters, numbers or _) to add them"); $("#frSearch").focus(); return; }
-    const list = friends();
-    if (list.some(f => f.name.toLowerCase() === n.toLowerCase())) { toast(n + " is already your friend"); return; }
-    list.push({name: n, added: Date.now()}); save("nexus.friends", list);
-    $("#frSearch").value = ""; paintFriends(); toast("Added " + n);
+  const frTabTo = t => { frTab = t; $$(".fr-tabs button").forEach(x => x.classList.toggle("on", x.dataset.ft === t)); paintFriends(); };
+  $$(".fr-tabs button").forEach(b => b.onclick = () => { frTabTo(b.dataset.ft); if (frTab === "requests" && signedIn()) NFriends.refresh(); });
+  $("#frSearch").oninput = () => { if (frTab !== "friends") frTabTo("friends"); else paintFriends(); };
+  /* sends a request to a username; true when it worked */
+  async function addFriend(name) {
+    const n = name.trim();
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) { toast("Type a username (3-16 letters, numbers or _) to add them"); return false; }
+    try { toast(await NFriends.add(n) === "friends" ? `You and ${n} are now friends` : "Request sent to " + n); return true; }
+    catch (e) { if (!e.nice) console.warn("[friends] add", e); toast(e.nice ? e.message : "Couldn't add them. Check your internet and try again."); return false; }
+  }
+  $("#frAdd").onclick = async () => { const b = $("#frAdd"), i = $("#frSearch"); if (b.disabled) return; b.disabled = true; if (await addFriend(i.value)) { i.value = ""; paintFriends(); } else i.focus(); b.disabled = false; };
+  $("#frSearch").onkeydown = e => { if (e.key === "Enter") $("#frAdd").click(); };
+  $("#frList").onclick = async e => {
+    const b = e.target.closest("[data-fr]"), row = e.target.closest(".fr[data-id]"); if (!b || !row) return;
+    const id = row.dataset.id, a = b.dataset.fr, F = NFriends, f = F.friends.concat(F.requests, F.sent).find(x => x.id === id); if (!f) return;
+    if (a === "chat") { location.hash = "#relay/" + id; return; }
+    if (a === "more") { const r = b.getBoundingClientRect(); friendMenu(f, r.left, r.bottom + 6); return; }
+    b.disabled = true;
+    try { if (a === "accept") { await F.accept(f); toast(`You and ${f.name} are now friends`); } else await F.remove(f); if (a === "accept") F.refresh(); }
+    catch (err) { console.warn("[friends]", err); b.disabled = false; toast("That didn't work. Check your internet and try again."); }
   };
-  $("#frAdd").onclick = () => signedIn() ? addFriend() : authModal("in");
-  $("#frSearch").onkeydown = e => { if (e.key === "Enter") addFriend(); };
-  $("#frList").onclick = e => { const c = e.target.closest("[data-chat]"); if (c) { location.hash = "#relay/" + c.dataset.chat; } };
   $("#frList").oncontextmenu = e => {
-    const row = e.target.closest(".fr[data-name]"); if (!row) return;
-    e.preventDefault(); closePops();
-    const f = friends().find(x => x.name === row.dataset.name); if (!f) return;
+    const row = e.target.closest(".fr[data-id]"), f = row && NFriends.friends.find(x => x.id === row.dataset.id); if (!f) return;
+    e.preventDefault(); friendMenu(f, e.clientX, e.clientY);
+  };
+  function friendMenu(f, x, y) {
+    closePops();
     const p = document.createElement("div"); p.className = "pop"; p.dataset.temp = "1";
-    p.innerHTML = `<button data-a="join" class="g" disabled style="opacity:.5">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg>'}Join Server</button><hr>
-      <button data-a="msg">${ICON.chat}Send Message</button><hr>
-      <button data-a="best" class="y"><svg viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L4 9.6 9.6 9z"/></svg>${f.best ? "Remove Best Friend" : "Add Best Friend"}</button>
+    p.innerHTML = `<button data-a="msg">${ICON.chat}Send Message</button><hr>
+      <button data-a="best" class="y"><svg viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L4 9.6 9.6 9z"/></svg>${f.pinned ? "Remove Best Friend" : "Add Best Friend"}</button>
       <button data-a="nick"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.6-2 3-2s2.4.5 3 2M14 10h4M14 13h3"/></svg>Set Nickname</button>
-      <button data-a="copy">${ICON.copy}Copy IGN</button><hr>
+      <button data-a="copy">${ICON.copy}Copy Username</button><hr>
       <button data-a="del" class="r"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3-5.5 6.5-5.5M15 17h6"/></svg>Unfriend</button>`;
     document.body.appendChild(p);
-    p.style.left = Math.min(e.clientX, innerWidth - 240) + "px"; p.style.top = Math.min(e.clientY, innerHeight - 330) + "px"; p.style.position = "fixed";
+    p.style.position = "fixed"; p.style.left = Math.max(8, Math.min(x, innerWidth - 240)) + "px"; p.style.top = Math.min(y, innerHeight - p.offsetHeight - 10) + "px";
     p.onclick = ev => {
-      const a = ev.target.closest("[data-a]")?.dataset.a; if (!a || a === "join") return;
-      const list = friends(), i = list.findIndex(x => x.name === f.name);
-      if (a === "msg") location.hash = "#relay/" + f.name;
-      if (a === "best") { list[i].best = !list[i].best; save("nexus.friends", list); }
-      if (a === "nick") { const n = prompt("Nickname for " + f.name + " (leave empty to remove)", f.nick || ""); if (n !== null) { list[i].nick = n.trim().slice(0, 24); save("nexus.friends", list); } }
+      const a = ev.target.closest("[data-a]")?.dataset.a; if (!a) return;
+      p.remove();
+      if (a === "msg") location.hash = "#relay/" + f.id;
+      if (a === "best") NFriends.pin(f.id);
+      if (a === "nick") { const n = prompt("Nickname for " + f.name + " (leave empty to remove). Only you see it.", f.nick); if (n !== null) NFriends.nick(f.id, n.trim().slice(0, 24)); }
       if (a === "copy") { navigator.clipboard?.writeText(f.name).catch(() => {}); toast("Copied " + f.name); }
-      if (a === "del") { list.splice(i, 1); save("nexus.friends", list); toast("Removed " + f.name); }
-      p.remove(); paintFriends();
+      if (a === "del" && confirm(`Unfriend ${f.name}? You won't be able to message each other.`)) NFriends.remove(f).then(() => toast("Removed " + f.name), () => toast("Couldn't remove them. Check your internet and try again."));
     };
-  };
+  }
 
   /* ================= RELAY =================
-     The chat layout is ready; sending needs the Nexus Friends Service, which isn't live yet. */
-  function paintRelay() {
-    if (!signedIn()) { $("#rlGroups").innerHTML = ""; $("#rlChat").innerHTML = lockNote("Relay"); return; }
-    const want = decodeURIComponent(location.hash.split("/")[1] || "");
-    const q = ($("#rlSearch").value || "").toLowerCase();
-    const list = friends().filter(f => !q || f.name.toLowerCase().includes(q));
-    const best = list.filter(f => f.best), rest = list.filter(f => !f.best);
-    const row = f => `<div class="rl-it ${f.name === want ? "on" : ""}" data-n="${esc(f.name)}"><span class="av"><img src="${esc(headUrl(f.name))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="N_headFail(this)"></span><span class="t"><b>${esc(f.nick || f.name)}</b><span>No messages yet</span></span></div>`;
-    const sec = (t, arr) => arr.length ? `<div class="rl-sec">${ICON.up.replace("<svg", '<svg style="width:14px;height:14px"')}${t}<i></i></div>` + arr.map(row).join("") : "";
-    $("#rlGroups").innerHTML = (sec("Pinned", best) + sec("Direct Messages", rest)) || `<p class="muted" style="font-size:14px;line-height:1.5">Add friends from the Home page's friends list and they'll show up here.</p>`;
-    const f = friends().find(x => x.name === want);
-    $("#rlChat").innerHTML = f ? `
-      <div class="rl-head"><span class="av"><img src="${esc(headUrl(f.name))}" alt="" referrerpolicy="no-referrer" onerror="N_headFail(this)"></span><span><b>${esc(f.nick || f.name)}</b><small>Offline</small></span></div>
-      <div class="rl-msgs"><div class="empty" style="margin:auto;padding:0">${ICON.chat.replace("<svg", '<svg style="width:52px;height:52px"')}<b>Say hi to ${esc(f.nick || f.name)}</b><span style="font-size:15px">Relay messages go live with the Nexus Friends Service. Until then, chats can't be sent.</span></div></div>
-      <div class="rl-in"><input placeholder="Type Message to ${esc(f.name)}…" disabled><button class="send" disabled title="Send"><svg viewBox="0 0 24 24"><path d="M4 12h12M12 7l5 5-5 5M20 5v14"/></svg></button></div>`
-      : `<div class="empty" style="margin:auto">${ICON.chat.replace("<svg", '<svg style="width:58px;height:58px"')}<b>Nexus Relay</b><span>Pick a friend on the left to open your chat with them.</span></div>`;
-  }
-  $("#rlSearch").oninput = paintRelay;
-  $("#rlGroups").onclick = e => { const it = e.target.closest("[data-n]"); if (it) location.hash = "#relay/" + it.dataset.n; };
-  $("#rlNew").onclick = () => { if (!signedIn()) { authModal("in"); return; } location.hash = "#home"; setTimeout(() => $("#frSearch").focus(), 50); };
+     js/relay.js draws the page */
+  function paintRelay() { const wait = friendsNote("Relay"); if (wait) NRelay.lock(wait); else NRelay.paint(); }
+  $("#rlNew").onclick = () => {
+    if (!signedIn()) { authModal("in"); return; }
+    if (NFriends.state !== "ready") return;
+    const row = (f, btn) => `<div class="fr" data-id="${esc(f.id)}">${f.face !== undefined ? faceImg(f) : ""}<span class="who"><b>${esc(f.name)}</b></span>${btn}</div>`;
+    const box = openModal(`<div class="up-pop add-pop"><button class="modal-x" data-close aria-label="Close">${ICON.x}</button><h2>Add a friend</h2>
+      <p class="muted">Type their Nexus username. Yours is <b>${esc(NFriends.name)}</b>.</p>
+      <form class="fr-find"><label class="search"><input maxlength="16" placeholder="Username" aria-label="Username" spellcheck="false" autocomplete="off"></label><button type="submit" class="btn btn-acc">Add</button></form>
+      <div class="add-req"></div></div>`);
+    const reqs = () => { $(".add-req", box).innerHTML = NFriends.requests.length ? `<p class="fr-sec">Friend requests</p>` + NFriends.requests.map(f => row(f, `<button type="button" class="btn btn-acc" data-ok>Accept</button><button type="button" class="msg" data-no aria-label="Decline ${esc(f.name)}">${ICON.x}</button>`)).join("") : ""; };
+    reqs();
+    const input = $("input", box); setTimeout(() => input.focus(), 30);
+    $("form", box).onsubmit = async e => { e.preventDefault(); const b = $("[type=submit]", box); b.disabled = true; if (await addFriend(input.value)) closeModal(); b.disabled = false; };
+    $(".add-req", box).onclick = async e => {
+      const b = e.target.closest("[data-ok],[data-no]"); if (!b) return;
+      const f = NFriends.requests.find(x => x.id === b.closest("[data-id]").dataset.id); if (!f) return;
+      b.disabled = true;
+      try { if ("ok" in b.dataset) { await NFriends.accept(f); toast(`You and ${f.name} are now friends`); } else await NFriends.remove(f); reqs(); }
+      catch (err) { console.warn("[friends]", err); b.disabled = false; toast("That didn't work. Check your internet and try again."); }
+    };
+  };
 
   /* ================= VERSIONS ================= */
   function paintVersions() {
@@ -634,9 +668,7 @@
         if ($("#asOut", body)) $("#asOut", body).onclick = async () => { if (confirm("Sign out? Your username and skin stay saved in your account, and this browser goes back to a blank profile.")) { await a.signOut(); } };
       } else if (t === "privacy") {
         body.innerHTML = H("Privacy", "", "") + `<div class="mlist" style="flex:none">` +
-          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your friends list, screenshots and other settings stay in this browser. Friends' faces are loaded from minotar.net and the server list from Feather Launcher's site. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") +
-          row(ICON.trash, "Clear friends list", "Removes every friend you've added on this device.", `<button class="btn btn-red" id="asFr">Clear</button>`) + `</div>`;
-        $("#asFr", body).onclick = () => { if (confirm("Remove all friends?")) { save("nexus.friends", []); paintFriends(); toast("Friends list cleared"); } };
+          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your friends list and your chats are saved there as well. Only your friends can see your face and messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") + `</div>`;
       } else if (t === "storage") {
         body.innerHTML = H("Nexus", " Storage", "THIS BROWSER") + `<div class="stor"><p class="muted">Measuring…</p></div>`;
         const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => ({})) : {};

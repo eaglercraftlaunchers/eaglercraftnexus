@@ -9,7 +9,7 @@ A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4**, set y
 - **Home**: the Launch button (with a download bar), your latest versions, the busiest servers, and a news feed. Friends list on the right.
 - **Versions**: every version as a card. Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch).
 - **Locker**: 3D skin preview, upload (Wide / Slim), get a Java player's skin, starter skins, favorites and history, and your username.
-- **Relay**: chat layout for friends (sending needs a friends service, not built yet).
+- **Relay**: text messages between friends, laid out like Instagram's. See Friends and messages below.
 - **Servers**: top Eaglercraft servers with one-click Join.
 - **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
 - **Crash dialog**: if a game crashes, Nexus shows the cause and lets you copy or open the log, relaunch, or try the other build.
@@ -54,6 +54,14 @@ Email sign-up needs **Email/Password** turned on in the Firebase console (Authen
 
 Each new account is labelled with the launcher it was made in (Firestore `signups/<uid>`, written by `recordSignup` in `js/account.js`; Feather has the same function). The counts are on the Accounts section of Feather's `admin.html`, and the rules are in Feather's `firestore.rules`.
 
+## Friends and messages
+
+`js/friends.js` (data), the Friends panel in `js/app.js`, and `js/relay.js` (the chat page). They use the same Firebase accounts as Feather, but Nexus's friends, chats, reports and bans are its own (`nexus...` collections in Firestore).
+
+- People add each other by **username**. A username belongs to one account: the first signed-in player to use it on Nexus gets it (`nexusnames/<name in lowercase>`), and changing your username frees the old one. Someone whose name is already taken can still play with it, but has to pick another before using friends. Players without an account aren't checked.
+- Only people who added each other can message. Messages are text only, up to 300 characters, and go through `js/chatfilter.js` (the same file as Feather's).
+- The rules are in Feather's `firestore.rules`. Until they're published, Nexus says friends aren't switched on yet.
+
 ## Admin page
 
 `admin.html` (not in the menu) is only for the owner: someone with a document `admins/<uid>` in Firestore, the same one Feather's admin page uses. Code: `js/admin.js`, `css/admin.css`.
@@ -62,7 +70,7 @@ Each new account is labelled with the launcher it was made in (Firestore `signup
 - **Plays**: `nexusplays/<build>`, one count per build, added to by `js/feedback.js` when a game launches.
 - **Problem reports**: `nexusreports/<id>`, sent from "Report a problem" (Settings, the bar under a game, and the crash dialog).
 - **Audit log**: deletes made here, in the `audit` collection shared with Feather, marked `app: "nexus"`.
-- **Chat reports** and **Chat bans** are empty because Nexus has no chat yet.
+- **Chat reports** and **Chat bans**: reports about Relay messages (`nexuschatreports`) and who can't send messages (`nexusbans`). Separate from Feather's.
 
 The Firestore rules for all of this are in Feather's `firestore.rules`.
 

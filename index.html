@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/nexus.css?v=11">
+<link rel="stylesheet" href="css/nexus.css?v=12">
 </head>
 <body>
 <!-- ================= first run: pick a name ================= -->
@@ -45,7 +45,7 @@
     </nav>
     <i class="rail-sep"></i>
     <nav class="rail-nav">
-      <a href="#relay" data-nav="relay" title="Relay"><svg viewBox="0 0 24 24"><path d="M12 3.3a8.7 8.7 0 0 0-7.7 12.7l-.9 3.7c-.2.8.5 1.5 1.3 1.3l3.7-.9A8.7 8.7 0 1 0 12 3.3z"/><path d="M8.4 10.4h7.2M8.4 13.7h4.8"/></svg></a>
+      <a href="#relay" data-nav="relay" title="Relay"><svg viewBox="0 0 24 24"><path d="M12 3.3a8.7 8.7 0 0 0-7.7 12.7l-.9 3.7c-.2.8.5 1.5 1.3 1.3l3.7-.9A8.7 8.7 0 1 0 12 3.3z"/><path d="M8.4 10.4h7.2M8.4 13.7h4.8"/></svg><em class="dot" id="rlDot" hidden></em></a>
       <a href="#versions" data-nav="versions" title="Versions"><svg viewBox="0 0 24 24"><path d="M10.8 4.6a2.6 2.6 0 0 1 2.4 0l7 3.3c1.1.5 1.1 1.9 0 2.4l-7 3.3a2.6 2.6 0 0 1-2.4 0l-7-3.3c-1.1-.5-1.1-1.9 0-2.4z"/><path d="M3.1 12.6c-.3.6 0 1.3.7 1.6l7 3.3a2.6 2.6 0 0 0 2.4 0l7-3.3c.7-.3 1-1 .7-1.6"/><path d="M3.1 16.1c-.3.6 0 1.3.7 1.6l7 3.3a2.6 2.6 0 0 0 2.4 0l7-3.3c.7-.3 1-1 .7-1.6"/></svg></a>
       <a href="#servers" data-nav="servers" title="Servers"><svg viewBox="0 0 24 24"><circle cx="10.9" cy="11.7" r="6.3"/><path d="M6.9 6.9c.4 1.3.6 2.7 1.2 3.8.5 1 1.2 1.6 1.9 1.6.9 0 1.4-.6 1.6-1.4.2-.9.7-1.6 1.6-2.1l1.5-.8"/><path d="M11.4 16.9c.2-1.2.9-2 2-2.3l2.4-.6c-.3 1.3-1.2 2.2-2.4 2.5"/><path d="M16.9 4A9.3 9.3 0 0 1 3.4 17.1"/><path d="M10.9 20.9v1.4M8.6 22.3h4.6"/></svg></a>
       <a href="#gallery" data-nav="gallery" title="Gallery"><svg viewBox="0 0 24 24"><path d="M3 6.6h3M6 3v12a4 4 0 0 0 4 4h9"/><path d="M9.6 6.6H15a4 4 0 0 1 4 4V21"/></svg></a>
@@ -171,7 +171,7 @@
       <section class="view view-relay" data-view="relay">
         <div class="rl-list">
           <h1 class="rl-title">Nexus <span>Relay</span></h1>
-          <div class="rl-search"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="rlSearch" placeholder="Search inbox…"></label><button type="button" class="sq" id="rlNew" title="New message"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></button></div>
+          <div class="rl-search"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="rlSearch" placeholder="Search"></label><button type="button" class="sq" id="rlNew" title="Add a friend" aria-label="Add a friend"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></button></div>
           <div class="rl-groups" id="rlGroups"></div>
         </div>
         <div class="rl-chat" id="rlChat"></div>
@@ -261,7 +261,10 @@
 <script src="js/skins.js?v=16"></script>
 <script type="module" src="js/account.js?v=16"></script>
 <script src="js/analytics.js?v=2"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/chatfilter.js?v=1"></script>
+<script src="js/friends.js?v=1"></script>
+<script src="js/app.js?v=17"></script>
+<script src="js/relay.js?v=1"></script>
 <script src="js/fworlds.js?v=16"></script>
 <script src="js/import.js?v=16"></script>
 <script src="js/games.js?v=1"></script>
