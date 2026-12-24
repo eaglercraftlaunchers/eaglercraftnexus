@@ -1,20 +1,21 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: Relay, the friends chat page (#relay, #relay/<chat id>).
-   Laid out like Instagram's messages: chats on the left with the newest message and an unread dot, the open chat on
-   the right with grouped bubbles. On phones the list and the chat are separate screens.
+   Laid out like Discord's direct messages: friends on the left, and the open chat as rows with the sender's face, name
+   and time. Messages the same person sends close together share one row's name. On phones the list and the chat are
+   separate screens.
 
    This file only draws the page; friends and messages come from js/friends.js (window.NFriends).
    ============================================================ */
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const MAX = NFriends.MAX, BREAK = 3600000, CHATS = () => NFriends.friends;   /* a time is shown when this long passes between messages */
+  const MAX = NFriends.MAX, GROUP = 7 * 60000, CHATS = () => NFriends.friends;   /* GROUP: messages closer together than this go under one name */
   const EMOJI = "😀 😂 🤣 😊 😍 😎 🤔 😭 😡 😱 🥳 😴 👍 👎 👋 🙏 👏 💪 🔥 ✨ 💯 ❤️ 💜 💀 🎮 ⚔️ 🏹 ⛏️ 💎 🧱 🐔 🏆".split(" ");
   const I = {
     more: '<svg viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g></svg>',
     back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
     smile: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c.8 1.3 2 2 3.5 2s2.7-.7 3.5-2M9 9.5v.5M15 9.5v.5"/></svg>',
-    heart: '<svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></svg>',
+    send: '<svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3.5 4.2c0-.8.8-1.3 1.5-1l15.2 7.8c.8.4.8 1.6 0 2L5 20.8c-.7.3-1.5-.2-1.5-1l1.4-6.3L13 12l-8.1-1.5z"/></svg>',
     chat: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M7 14.5l3.3-3.5 2.4 2 4.3-3.5-3.3 4-2.4-2z"/></svg>'
   };
   let chat = null;   /* the open one: {id, f, h, msgs, pending, bad} */
@@ -22,16 +23,13 @@
 
   const face = f => `<span class="av"><img src="${esc(f.face || "data:,")}" alt="" onerror="N_headFail(this)"></span>`;
   const title = f => f.nick || f.name;
-  const short = t => { const s = (Date.now() - t) / 1000;
-    return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : s < 604800 ? Math.floor(s / 86400) + "d" : Math.floor(s / 604800) + "w"; };
+  const clock = t => new Date(t).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  const day = t => new Date(t).toLocaleDateString([], {month: "long", day: "numeric", year: "numeric"});
   function when(t) {
-    const d = new Date(t), now = new Date(), time = d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
-    const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
-    if (days <= 0) return "Today " + time;
-    if (days === 1) return "Yesterday " + time;
-    return (days < 7 ? d.toLocaleDateString([], {weekday: "short"}) : d.toLocaleDateString([], {month: "short", day: "numeric", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric"})) + " " + time;
+    const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 86400000);
+    return (days <= 0 ? "Today at " : days === 1 ? "Yesterday at " : new Date(t).toLocaleDateString() + " ") + clock(t);
   }
-  /* one to three emoji and nothing else: shown big, without a bubble */
+  /* one to three emoji and nothing else: shown big */
   const bigEmoji = t => { const s = t.replace(/\s/g, ""); return s && [...new Intl.Segmenter().segment(s)].length <= 3 && /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f)+$/u.test(s); };
   const wanted = () => { try { return location.hash.startsWith("#relay/") ? decodeURIComponent(location.hash.slice(7)) : ""; } catch (e) { return ""; } };
 
@@ -40,13 +38,10 @@
     const q = ($("#rlSearch").value || "").trim().toLowerCase(), id = chat && chat.id;
     const list = all.filter(f => !q || f.name.toLowerCase().includes(q) || (f.nick || "").toLowerCase().includes(q))
       .sort((a, b) => !!b.pinned - !!a.pinned || (b.last ? b.last.t : 0) - (a.last ? a.last.t : 0));
-    const row = f => {
-      const l = f.last, sub = l ? `<span>${l.mine ? "You: " : ""}${esc(l.text)}</span><em>· ${short(l.t)}</em>` : `<span>No messages yet</span>`;
-      return `<a class="rl-it${f.id === id ? " on" : ""}${f.unread ? " new" : ""}" href="#relay/${encodeURIComponent(f.id)}"${f.id === id ? ' aria-current="true"' : ""}>${face(f)}
-        <span class="t"><b>${esc(title(f))}</b><small>${sub}</small></span>${f.unread ? '<i class="rl-dot" role="img" aria-label="New message"></i>' : ""}</a>`;
-    };
+    const row = f => `<a class="rl-it${f.id === id ? " on" : ""}${f.unread ? " new" : ""}" href="#relay/${encodeURIComponent(f.id)}"${f.id === id ? ' aria-current="true"' : ""}>${face(f)}
+        <b>${esc(title(f))}</b>${f.unread ? '<i class="rl-new" role="img" aria-label="New message"></i>' : ""}</a>`;
     $("#rlGroups").innerHTML =
-      (all.length ? `<h2 class="rl-sec">Messages</h2>` : "") +
+      (all.length ? `<h2 class="rl-sec">Direct Messages</h2>` : "") +
       (list.length ? list.map(row).join("") : `<p class="rl-none">${q ? `No chats found for “${esc(q)}”.` : "No friends to chat with yet. Press the + button to add someone by their username."}</p>`);
   }
 
@@ -60,10 +55,9 @@
         <button type="button" class="rl-more" aria-haspopup="true" aria-label="More options">${I.more}</button></div>
       <div class="rl-msgs" role="log" aria-label="Messages with ${esc(title(f))}"></div>
       <form class="rl-in">
+        <textarea rows="1" maxlength="${MAX}" placeholder="Message @${esc(title(f))}" aria-label="Message ${esc(title(f))}"></textarea>
         <button type="button" class="rl-emo" aria-label="Emoji" aria-expanded="false">${I.smile}</button>
-        <textarea rows="1" maxlength="${MAX}" placeholder="Message…" aria-label="Message ${esc(title(f))}"></textarea>
-        <button type="button" class="rl-heart" aria-label="Send a heart">${I.heart}</button>
-        <button type="submit" class="rl-send" hidden>Send</button>
+        <button type="submit" class="rl-send" aria-label="Send" hidden>${I.send}</button>
         <div class="rl-emos" hidden>${EMOJI.map(e => `<button type="button">${e}</button>`).join("")}</div>
       </form>`;
     paintHead(f); paintMsgs(true);
@@ -72,13 +66,12 @@
     const typed = () => {
       drafts.set(f.id, ta.value);
       ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 120) + "px";
-      const some = !!ta.value.trim(); $(".rl-send", form).hidden = !some; $(".rl-heart", form).hidden = some;
+      $(".rl-send", form).hidden = !ta.value.trim();
     };
     ta.value = drafts.get(f.id) || ""; typed();
     ta.oninput = typed;
     ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
     form.onsubmit = e => { e.preventDefault(); const t = ta.value.trim(); if (!t) return; ta.value = ""; typed(); showEmos(false); send(c, t); };
-    $(".rl-heart", form).onclick = () => send(c, "❤️");
     emo.onclick = () => showEmos(emos.hidden);
     emos.onclick = e => { const b = e.target.closest("button"); if (!b || ta.value.length + b.textContent.length > MAX) return; ta.setRangeText(b.textContent, ta.selectionStart, ta.selectionEnd, "end"); typed(); ta.focus(); };
     $(".rl-msgs").onclick = e => { const b = e.target.closest("[data-retry]"); if (!b) return; const p = c.pending.find(x => x.id === b.dataset.retry); if (p) { c.pending = c.pending.filter(x => x !== p); send(c, p.text); } };
@@ -124,15 +117,16 @@
     const box = $("#rlChat .rl-msgs"), c = chat; if (!box || !c) return;
     const stick = toEnd || box.scrollHeight - box.scrollTop - box.clientHeight < 80, f = c.f;
     const list = (c.msgs || []).concat(c.pending);
-    let out = `<div class="rl-top">${face(f)}<b>${esc(title(f))}</b>${f.nick ? `<small>${esc(f.name)}</small>` : ""}</div>`;
+    const mine = {name: NFriends.name, face: NFriends.face};
+    let out = `<div class="rl-top">${face(f)}<b>${esc(title(f))}</b>${f.nick ? `<span>${esc(f.name)}</span>` : ""}<p>This is the beginning of your messages with <strong>${esc(title(f))}</strong>.</p></div>`;
     if (c.bad) out += `<p class="rl-hint">${esc(c.bad)}</p>`;
     else if (!c.msgs) out += `<p class="rl-hint">Loading…</p>`;
     else if (!list.length) out += `<p class="rl-hint">No messages yet. Say hi!</p>`;
     list.forEach((m, i) => {
-      const a = list[i - 1], b = list[i + 1];
-      const gap = !a || m.t - a.t > BREAK, first = gap || a.mine !== m.mine, last = !b || b.mine !== m.mine || b.t - m.t > BREAK;
-      if (gap) out += `<p class="rl-day">${esc(when(m.t))}</p>`;
-      out += `<div class="rl-m${m.mine ? " me" : ""}${first ? " first" : ""}${last ? " last" : ""}${m.wait ? " wait" : ""}">${m.mine ? "" : last ? face(f) : '<span class="av"></span>'}<span class="${bigEmoji(m.text) ? "big" : "bub"}" title="${esc(when(m.t))}">${esc(m.text)}</span></div>`;
+      const a = list[i - 1], date = !a || day(a.t) !== day(m.t), first = date || a.mine !== m.mine || m.t - a.t > GROUP, by = m.mine ? mine : f;
+      if (date) out += `<p class="rl-day"><span>${esc(day(m.t))}</span></p>`;
+      out += `<div class="rl-m${first ? " first" : ""}${m.wait ? " wait" : ""}${m.fail ? " bad" : ""}">${first ? face(by) : `<time>${esc(clock(m.t))}</time>`}
+        <div>${first ? `<b>${esc(title(by))}</b><small>${esc(when(m.t))}</small>` : ""}<p${bigEmoji(m.text) ? ' class="big"' : ""}>${esc(m.text)}</p></div></div>`;
       if (m.fail) out += `<button type="button" class="rl-fail" data-retry="${m.id}">${esc(m.fail)}. Tap to try again</button>`;
     });
     box.innerHTML = out;

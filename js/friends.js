@@ -57,7 +57,7 @@
   };
 
   /* ---------- state ---------- */
-  const F = window.NFriends = {state: "off", why: "", name: "", friends: [], requests: [], sent: [], unread: 0, MAX};
+  const F = window.NFriends = {state: "off", why: "", name: "", face: "", friends: [], requests: [], sent: [], unread: 0, MAX};
   let me = null, inbox = {}, them = [], last = new Map(), loadedAt = 0, loading = null, timer = 0, run = 0, openId = "";
   const tell = () => window.dispatchEvent(new Event("nexus:friends"));
   const set = (state, why) => { F.state = state; F.why = why || ""; tell(); };
@@ -65,7 +65,7 @@
   function build() {
     const mine = new Set(me.friends || []), hidden = inbox.hidden || {}, sent = inbox.sent || {}, unread = inbox.unread || {};
     const nicks = read(NICKS, {}), pins = read(PINS, []), added = new Set(them.map(p => p.id));
-    F.name = me.name;
+    F.name = me.name; F.face = me.face || "";
     F.friends = them.filter(p => mine.has(p.id)).map(p => ({id: p.id, name: p.name, face: p.face, nick: nicks[p.id] || "", pinned: pins.includes(p.id),
       last: last.get(p.id) || null, unread: !!unread[p.id] && openId !== p.id})).sort((a, b) => a.name.localeCompare(b.name));
     F.requests = them.filter(p => !mine.has(p.id) && !hidden[p.id]).map(p => ({id: p.id, name: p.name, face: p.face}));
