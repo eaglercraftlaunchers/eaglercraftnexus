@@ -170,23 +170,21 @@
     notify("Game crash: " + c.v.name, c.cause || "The game stopped with an error.");
     const log = () => [`Eaglercraft Nexus 1.0.0 crash log`, `Version: ${c.v.name} (${c.b.label || "default"})`, `Game: ${c.url}`, `Browser: ${navigator.userAgent}`, `Time: ${new Date().toString()}`, "", ...c.log].join("\n");
     const box = openModal(`<div class="crash"><button class="modal-x" data-close>${ICON.x}</button>
-      <div class="crash-art"><img src="images/crash-icon.webp" alt=""></div>
+      <img class="crash-icon" src="images/crash-icon.webp" alt="">
       <h2>Game Crash Detected</h2>
       <p>${esc(c.v.name)} stopped with an error and can't keep running.</p>
       <h4>Suspected Cause</h4>
       <span class="cause" title="${esc(c.cause || c.firstErr || "")}">${esc(c.cause || c.firstErr || "Unknown error")}</span>
       <div class="acts">
         <button class="btn big" id="crRe"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/></svg>Relaunch Game</button>
-        <div><button class="btn" id="crCopy">${ICON.copy}Copy Crash Log</button><button class="btn" id="crOpen">${ICON.open}Open Crash Log</button></div>
-        <button class="btn" id="crReport">Report this crash</button>
-        ${c.v.builds.length > 1 ? `<button class="btn" id="crAlt">Try the ${esc(c.v.builds.find(x => x !== c.b).label)} build instead</button>` : ""}
+        <i></i>
+        <button class="btn" id="crCopy">${ICON.copy}Copy Crash Log</button><button class="btn" id="crOpen"><svg viewBox="0 0 24 24"><path d="M3 18V6a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM8 13.5h7M12.5 11l2.5 2.5-2.5 2.5"/></svg>Open Crash Log</button>
       </div>
-      <p class="foot">If this keeps happening, try a different version or the other build, or lower Render Distance in the game's Video Settings.</p></div>`);
+      <p class="foot">If this issue persists, please reach out to <button type="button" id="crReport">Support</button>.</p></div>`);
     $("#crRe", box).onclick = () => { closeModal(); launch(c.v.id, c.b.label); };
     $("#crCopy", box).onclick = () => { navigator.clipboard?.writeText(log()); toast("Crash log copied"); };
     $("#crOpen", box).onclick = () => { const u = URL.createObjectURL(new Blob([log()], {type: "text/plain"})); window.open(u, "_blank"); };
     $("#crReport", box).onclick = () => NFeedback.open({id: c.v.id, kind: "Crashes or freezes"});
-    const alt = $("#crAlt", box); if (alt) alt.onclick = () => { const nb = c.v.builds.find(x => x !== c.b); S.setVset(c.v.id, {build: nb.label}); closeModal(); launch(c.v.id, nb.label); };
   }
 
   function quit(silent) {
