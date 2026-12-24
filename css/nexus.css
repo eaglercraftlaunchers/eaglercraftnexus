@@ -62,6 +62,11 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .top-net b{color:#e9e6ec}
 .top-net.off i{background:var(--red)} .top-net.off b{color:var(--muted)}
 .top-game{margin-left:auto;color:var(--mid)}
+.top-fr{position:relative;margin-left:auto;display:flex;align-items:center;gap:9px;height:40px;padding:0 16px 0 13px;border-radius:10px;background:var(--acc-bg);border:1px solid var(--acc-line);color:var(--text);font-size:15.5px;font-weight:600;transition:background .15s}
+.top-game:not([hidden])+.top-fr{margin-left:0}
+.top-fr:hover{background:rgba(160,80,230,.3)}
+.top-fr svg{width:22px;height:22px}
+.top-fr .dot{right:-4px;top:-4px;bottom:auto}
 .offline-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--orange);color:#fff3ee;font-size:12.5px;padding:6px 44px;z-index:3}
 .offline-bar span{display:flex;align-items:center;gap:8px} .offline-bar svg{width:15px;height:15px}
 .offline-bar a{display:flex;align-items:center;gap:5px;text-decoration:underline}
@@ -87,6 +92,9 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .fr-tabs{display:flex;align-items:center;gap:22px;margin-bottom:16px}
 .fr-tabs button{font-size:28px;font-weight:600;color:#4a4550;letter-spacing:-.2px}
 .fr-tabs button.on{color:#f3f1f5}
+.fr-tabs .fr-x{margin-left:auto;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:#cfcad4}
+.fr-tabs .fr-x:hover{background:var(--panel3)}
+.fr-x svg{width:22px;height:22px}
 .fr-tabs i{width:1.5px;height:18px;background:var(--line2)}
 .fr-find{display:flex;gap:12px}
 .search{flex:1;display:flex;align-items:center;gap:9px;height:42px;padding:0 15px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
@@ -139,8 +147,9 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .hello .pop{top:56px;left:230px}
 .hello-stats{margin:68px 0 0;font-size:14.5px;color:#cfcad4;line-height:23px}
 .hello-stats b{color:#fff;font-weight:600}
-.home-row{display:flex;align-items:flex-start;gap:42px;margin-top:76px}
-.launch-wrap{width:558px;flex:none}
+/* the row and the news feed share two equal columns, so both fill the page with the friends list open or closed */
+.home-row{display:flex;align-items:flex-start;gap:42px;margin:76px 50px 0 0}
+.launch-wrap{flex:0 0 calc(50% - 21px);min-width:0}
 .launch{position:relative;border-radius:12px;background:rgba(10,10,10,.92);border:1px solid #232323;box-shadow:0 18px 50px rgba(0,0,0,.45)}
 .launch-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:128px;border-radius:11px;background:radial-gradient(ellipse 40% 95% at 0% 0%,rgba(214,140,255,.95) 0%,rgba(170,90,240,.5) 45%,transparent 100%),linear-gradient(180deg,#8f45dc 0%,#7232bf 100%);color:#f6f0fc;box-shadow:inset 0 1px 0 rgba(235,200,255,.35),0 0 0 1.5px rgba(190,120,255,.55),0 10px 40px -12px rgba(160,80,240,.55);transition:filter .15s}
 .launch-btn:hover{filter:brightness(1.07)}
@@ -159,10 +168,10 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .dl-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
 .dl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green2),#7fe08c);transition:width .2s}
 .dl-txt{display:flex;justify-content:space-between;margin-top:12px;font-size:14px;color:#e6e3e9}
-.home-col{flex:none}
+.home-col{flex:none} .home-col:has(.profiles){flex:1;min-width:0}
 .cap{white-space:nowrap}
 .cap{font-size:17px;font-weight:700;letter-spacing:.01em;margin:0 0 7px;color:#f0eef2}
-.profiles{display:flex;flex-direction:column;gap:13px;width:230px}
+.profiles{display:flex;flex-direction:column;gap:13px}
 .prof{display:flex;align-items:center;gap:13px;height:55px;padding:0 16px;border-radius:10px;background:rgba(13,13,13,.9);border:1px solid #252525;text-align:left}
 .prof:hover{border-color:#3b3442;background:rgba(21,21,21,.95)}
 .prof img{width:26px;height:26px;border-radius:5px;object-fit:cover}
@@ -180,8 +189,8 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .partner span{font-weight:800;font-size:20px;color:#cfcad4}
 .news-cap{margin-top:108px;margin-bottom:16px}
 /* only the news feed scrolls, like the reference: a short thin bar beside the cards, cards fade out at the bottom */
-.news-wrap{position:relative;flex:1;min-height:0;width:max-content}
-.news{height:100%;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding-bottom:120px;display:grid;grid-template-columns:repeat(2,557px);gap:45px 43px;scrollbar-width:none;}
+.news-wrap{position:relative;flex:1;min-height:0;margin-right:50px}
+.news{height:100%;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding-bottom:120px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:45px 42px;scrollbar-width:none;}
 .news::-webkit-scrollbar{display:none}
 .news-bar{position:absolute;top:0;right:-40px;width:3px;height:calc(100% - 210px)}
 .news-bar[hidden]{display:none}
@@ -556,8 +565,11 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .rail-nav>a,.rail-nav>button{width:42px;height:42px} .rail-nav svg{width:28px;height:28px}
   .rail-nav [data-tip]::after,.rail-nav [data-tip]:hover::after,.rail-nav [data-tip]:focus-visible::after{left:50%;top:auto;bottom:calc(100% + 12px);transform:translateX(-50%)}
   .side{display:none} .win.no-side .side{display:none}
+  /* on phones the friends list covers the page, above the bottom bar */
+  .win.fr-open .side{display:flex;position:absolute;inset:0 0 64px;width:auto;border-left:0;z-index:8;transition:none} .fr-open .winctl{display:none}
+  .fr-head{padding:22px 18px} .fr-list{padding:20px 18px} .fr-tabs button{font-size:24px} .win.no-side .top{padding-right:62px} .appctl{right:16px}
   .top{padding:0 16px} .top-brand,.top-sep:first-of-type{display:none}
-  .home-in{display:block;overflow:auto} .news-wrap{width:auto} .news{height:auto;overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none} .news-bar{display:none}
+  .home-in{display:block;overflow:auto} .home-row,.news-wrap{margin-right:0} .news{height:auto;overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none} .news-bar{display:none}
   .home-in,.view-pad{padding:28px 18px} .launch-wrap{flex-basis:100%;min-width:0} .launch-t{font-size:44px}
   .news{grid-template-columns:1fr} .vgrid{grid-template-columns:1fr} .hello,.hello-me{font-size:24px}
   .title{font-size:22px;margin-bottom:24px} .title-row{flex-wrap:wrap;gap:14px}
@@ -621,6 +633,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .appctl button{color:#dcd8e0;display:grid;place-items:center;width:30px;height:30px;border-radius:7px}
 .appctl button:hover{background:var(--hover)}
 .appctl button svg{width:20px;height:20px}
+.app-wco .win.no-side .top{padding-right:max(96px,calc(var(--sysbtns,0px) + 16px))}
 .app-wco .top,.app-wco .winctl{-webkit-app-region:drag;app-region:drag}
 .app-wco .top button,.app-wco .top a,.app-wco .top-game,.app-wco .appctl{-webkit-app-region:no-drag;app-region:no-drag}
 /* Import from Feather (js/import.js) */
