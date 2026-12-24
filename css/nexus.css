@@ -389,8 +389,9 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rl-report textarea{width:100%;resize:vertical;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:10px 12px;font:15px var(--font)}
 .rl-report .btn-red{align-self:flex-end}
 .add-pop .fr-find .btn{height:42px} .add-req{max-height:40vh;overflow:auto;padding:0 10px}
-.rl-msgs{flex:1;min-height:0;overflow:auto;padding:20px 24px 12px;display:flex;flex-direction:column}
-.rl-top{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 0 24px;margin-top:auto}
+/* messages and the message box share one centred column, 760px at most, so chats stay readable on wide screens */
+.rl-msgs{flex:1;min-height:0;overflow:auto;padding:20px max(24px,calc((100% - 760px) / 2)) 12px;display:flex;flex-direction:column}
+.rl-top{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 0 24px}
 .rl-top .av{width:96px;height:96px;margin-bottom:8px}
 .rl-top b{font-size:20px;font-weight:600} .rl-top small,.rl-hint{color:var(--muted);font-size:14px}
 .rl-hint{text-align:center;margin:0 0 20px}
@@ -407,7 +408,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rl-m .big{font-size:44px;line-height:1.15}
 .rl-m.wait{opacity:.6}
 .rl-fail{align-self:flex-end;color:#ff8e8e;font-size:12.5px;margin:4px 4px 6px}
-.rl-in{position:relative;margin:0 20px 20px;display:flex;align-items:flex-end;gap:4px;padding:5px 8px;border-radius:26px;border:1px solid #37333b}
+.rl-in{position:relative;margin:0 max(20px,calc((100% - 760px) / 2)) 20px;display:flex;align-items:flex-end;gap:4px;padding:5px 8px;border-radius:26px;border:1px solid #37333b}
 .rl-in:focus-within{border-color:#5a5261}
 .rl-in textarea{flex:1;min-width:0;background:none;border:0;outline:0;resize:none;color:var(--text);font:16px/22px var(--font);padding:9px 4px;height:40px}
 .rl-in>button{min-width:40px;height:40px;display:grid;place-items:center;border-radius:20px;color:#f3f1f5} .rl-in>button svg{width:25px;height:25px}
