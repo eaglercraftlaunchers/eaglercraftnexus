@@ -558,7 +558,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
    Its EHX block sits between the flower and the title, and the ceiling lantern is right of the flower. */
 .crash{position:relative;width:min(600px,100%);max-height:100%;overflow:hidden auto;isolation:isolate;border-radius:16px;background:#0b0a0b;border:1px solid var(--line2);text-align:center;padding:64px 20px 44px}
 .crash::before,.crash::after{content:"";position:absolute;z-index:-1;top:0;left:-10px;right:-10px;background:var(--shade),url(../images/crash-bg.webp) calc(50% - 6px) -8px/620px auto no-repeat #0b0a0b}
-.crash::before{--shade:radial-gradient(ellipse 130px 46px at 50% 216px,rgba(11,10,11,0) 35%,rgba(11,10,11,.62)),linear-gradient(180deg,rgba(11,10,11,.1) 240px,#0b0a0b 400px);height:410px;filter:blur(1.5px)}
+.crash::before{--shade:radial-gradient(ellipse 130px 46px at 50% 216px,rgba(11,10,11,.76) 35%,rgba(11,10,11,.66)),linear-gradient(180deg,rgba(11,10,11,.1) 240px,#0b0a0b 400px);height:410px;filter:blur(2.5px)}
 .crash::after{--shade:linear-gradient(180deg,rgba(11,10,11,.3),rgba(11,10,11,.3));height:123px;border-bottom:1px solid rgba(255,60,60,.4)}
 .crash-icon{display:block;width:118px;height:118px;margin:0 auto 60px;filter:drop-shadow(0 0 14px rgba(255,30,30,.3))}
 .crash h2{font-size:clamp(20px,7.2vw,44px);line-height:1.15;font-weight:700;margin:0 0 6px}
