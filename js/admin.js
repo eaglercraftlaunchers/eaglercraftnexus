@@ -11,7 +11,8 @@
    - nexusplays/<build> = {n, v, b} and nexusreports/<id>: play counts and problem reports (js/feedback.js)
    - audit/<id> = {by, byName, act, target, note, t, app: "nexus"}: deletes made here, written in the same commit as the
      delete, so the log can't miss one. The log is shared with Feather, whose own entries have no app.
-   Nexus has no chat, so Chat reports and Chat bans say so.
+   - nexuschatreports/<id>, nexusbans/<uid>: reports about Relay messages and who can't send any (js/friends.js).
+     A reported chat can be read here (nexusflags/<chat id>); the others can't. Feather's chat has its own.
    ============================================================ */
 (function () {
   const $ = s => document.querySelector(s);
@@ -30,9 +31,10 @@
     if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), {denied: r.status === 403});
     return r.json();
   }
-  const val = f => !f ? undefined : "timestampValue" in f ? Date.parse(f.timestampValue) : "integerValue" in f ? +f.integerValue : f.stringValue;
+  const val = f => !f ? undefined : "timestampValue" in f ? Date.parse(f.timestampValue) : "integerValue" in f ? +f.integerValue
+    : "arrayValue" in f ? (f.arrayValue.values || []).map(val) : "mapValue" in f ? Object.fromEntries(Object.entries(f.mapValue.fields || {}).map(([k, v]) => [k, val(v)])) : f.stringValue;
   const toRow = d => { const o = {id: d.name.split("/").pop(), made: Date.parse(d.createTime)}; for (const k in d.fields || {}) o[k] = val(d.fields[k]); return o; };
-  const runQuery = async q => ((await call(DOCS + ":runQuery", {structuredQuery: q})) || []).filter(r => r.document).map(r => toRow(r.document));
+  const runQuery = async (q, parent) => ((await call((parent || DOCS) + ":runQuery", {structuredQuery: q})) || []).filter(r => r.document).map(r => toRow(r.document));
   /* every document of a collection, 1,000 at a time; with fields, only those are downloaded */
   async function listAll(col, fields) {
     const out = []; let last = "";
@@ -72,26 +74,38 @@
 
   /* ---------- plays, problem reports and the audit log ----------
      null means the rules for them aren't published yet; the rest of the page still works */
-  let plays = null, reports = null, audit = null;
+  let plays = null, reports = null, audit = null, chats = null, bans = null;
   const optional = p => p.catch(e => { if (!e.denied) throw e; return null; });
   async function loadRest() {
-    [plays, reports, audit] = await Promise.all([
+    [plays, reports, audit, chats, bans] = await Promise.all([
       optional(runQuery({from: [{collectionId: "nexusplays"}], orderBy: [{field: {fieldPath: "n"}, direction: "DESCENDING"}], limit: 500})),
       optional(runQuery({from: [{collectionId: "nexusreports"}], orderBy: [{field: {fieldPath: "t"}, direction: "DESCENDING"}], limit: 200})),
       /* sorted here: filtering and sorting in Firestore would need an index made by hand */
-      optional(runQuery({from: [{collectionId: "audit"}], where: {fieldFilter: {field: {fieldPath: "app"}, op: "EQUAL", value: {stringValue: "nexus"}}}}).then(l => l.sort((a, b) => b.t - a.t)))
+      optional(runQuery({from: [{collectionId: "audit"}], where: {fieldFilter: {field: {fieldPath: "app"}, op: "EQUAL", value: {stringValue: "nexus"}}}}).then(l => l.sort((a, b) => b.t - a.t))),
+      optional(runQuery({from: [{collectionId: "nexuschatreports"}], orderBy: [{field: {fieldPath: "t"}, direction: "DESCENDING"}], limit: 200})),
+      optional(runQuery({from: [{collectionId: "nexusbans"}], limit: 500}).then(l => l.sort((a, b) => b.t - a.t)))
     ]);
     const n = reports ? reports.length : 0; $("#adProb").textContent = n >= 200 ? "200+" : n || "";
+    $("#adChat").textContent = chats && chats.filter(r => r.status !== "done").length || "";
   }
   const verName = p => p.v === "launcher" ? "Nexus itself" : "Eaglercraft " + p.v + (p.b ? " " + p.b : "");
   const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), n => (n % 36).toString(36)).join("");
-  async function deleteReport(id) {
-    const r = reports.find(x => x.id === id), u = acct().user, str = (x, n) => ({stringValue: String(x || "").slice(0, n)});
-    await call(DOCS + ":commit", {writes: [{delete: `${DOCS}/nexusreports/${id}`},
-      {update: {name: `${DOCS}/audit/${rid()}`, fields: {by: str(u.uid, 128), byName: str(u.name || u.email || "Admin", 40), act: str("delete", 10),
-        target: str("Nexus problem report: " + r.kind, 80), note: str(verName(r), 200), app: str("nexus", 10)}},
+  /* a change and its log entry, in one commit */
+  async function act(change, what, target, note) {
+    const u = acct().user, str = (x, n) => ({stringValue: String(x || "").slice(0, n)});
+    await call(DOCS + ":commit", {writes: [change,
+      {update: {name: `${DOCS}/audit/${rid()}`, fields: {by: str(u.uid, 128), byName: str(u.name || u.email || "Admin", 40), act: str(what, 10),
+        target: str(target, 80), note: str(note, 200), app: str("nexus", 10)}},
         updateTransforms: [{fieldPath: "t", setToServerValue: "REQUEST_TIME"}], currentDocument: {exists: false}}]});
   }
+  const deleteReport = id => { const r = reports.find(x => x.id === id); return act({delete: `${DOCS}/nexusreports/${id}`}, "delete", "Nexus problem report: " + r.kind, verName(r)); };
+  const chatRep = id => chats.find(r => r.id === id);
+  const CHAT = {
+    del: r => act({delete: `${DOCS}/nexuschatreports/${r.id}`}, "delete", "chat report on " + r.aboutName, r.reason),
+    done: r => act({update: {name: `${DOCS}/nexuschatreports/${r.id}`, fields: {status: {stringValue: "done"}}}, updateMask: {fieldPaths: ["status"]}, currentDocument: {exists: true}}, "done", "report on " + r.aboutName, r.reason),
+    ban: r => act({update: {name: `${DOCS}/nexusbans/${r.about}`, fields: {name: {stringValue: r.aboutName}, why: {stringValue: r.reason}}}, updateTransforms: [{fieldPath: "t", setToServerValue: "REQUEST_TIME"}]}, "ban", r.aboutName, r.reason),
+    unban: b => act({delete: `${DOCS}/nexusbans/${b.id}`}, "unban", b.name, b.why)
+  };
 
   /* ---------- pages ---------- */
   let accounts = null, filter = "nexus", query = "", tab = "";
@@ -114,7 +128,7 @@
   const hbars = list => { const top = Math.max(1, ...list.map(x => x[1])); return list.map(x => `<div class="ad-hb"><span>${esc(x[0])}</span><i style="width:${(x[1] / top * 100).toFixed(1)}%"></i><b>${num(x[1])}</b></div>`).join(""); };
   const playBars = n => !plays ? RULES : plays.length ? `<div class="ad-wide">${hbars(plays.slice(0, n).map(p => [verName(p), p.n]))}</div>` : `<p class="ad-note" style="margin:0">No plays counted yet.</p>`;
   const totalPlays = () => plays.reduce((a, p) => a + p.n, 0);
-  const auditRows = list => `<ul class="ad-rows">${list.map(a => `<li><span class="who"><b>${esc(a.byName || "Admin")}</b> ${a.act === "delete" ? "deleted" : esc(a.act)} ${esc(String(a.target || "").replace(/^Nexus problem report: /, "a problem report: "))}</span><span>${esc(a.note)}</span><time>${esc(when(a.t))}</time></li>`).join("")}</ul>`;
+  const auditRows = list => `<ul class="ad-rows">${list.map(a => `<li><span class="who"><b>${esc(a.byName || "Admin")}</b> ${{delete: "deleted", ban: "banned from chat:", unban: "unbanned from chat:", done: "marked done:"}[a.act] || esc(a.act)} ${esc(String(a.target || "").replace(/^Nexus problem report: /, "a problem report: "))}</span><span>${esc(a.note)}</span><time>${esc(when(a.t))}</time></li>`).join("")}</ul>`;
 
   function overview() {
     const on = pick("nexus"), made = pick("made"), both = pick("both"), unsure = pick("unsure"), wk = Date.now() - 7 * DAY;
@@ -159,13 +173,28 @@
       <p class="ad-note">Each version counts once per browser tab, starting when this was added to Nexus. Only games launched from Nexus are here. Feather counts its own.</p>`;
   const auditPage = () => title("AUDIT LOG") + `<section class="ad-card">${!audit ? RULES : audit.length ? auditRows(audit) : `<p class="ad-note" style="margin:0">No admin actions yet. Problem reports you delete here are logged.</p>`}</section>`;
 
-  /* sections with nothing from Nexus behind them */
-  const none = (name, head, text, hash) => () => title(name) + `<div class="empty"><b>${head}</b><span>${text}</span><a class="btn" href="${FEATHER_ADMIN}#${hash}" target="_blank" rel="noopener">Open Feather's admin page</a></div>`;
+  const msgsHtml = (list, head) => `<small>${esc(head)}</small>${list.length ? list.map(m => `<p class="ad-msg${m.them ? " them" : ""}"><b>${esc(m.name)}</b> ${esc(m.text)} <time>${esc(when(m.t))}</time></p>`).join("") : `<p class="ad-msg">No messages.</p>`}`;
+  const banned = uid => !!bans && bans.some(b => b.id === uid);
+  function chatPage() {
+    const list = (chats || []).filter(r => r.status !== "done").concat((chats || []).filter(r => r.status === "done"));
+    return title("CHAT REPORTS") + `<section class="ad-card">${!chats ? RULES : list.length ? `<ul class="ad-reps">${list.map(r => `<li>
+      <h2><span class="ad-tag${r.status === "done" ? "" : " nexus"}">${r.status === "done" ? "Done" : "Open"}</span>${esc(r.aboutName)}: ${esc(r.reason)}</h2>
+      <small>Reported by ${esc(r.byName)} · ${esc(when(r.t))}${banned(r.about) ? " · banned from chat" : ""}</small>${r.note ? `<p>${esc(r.note)}</p>` : ""}
+      <div class="ad-msgs">${msgsHtml((r.msgs || []).map(m => ({them: m.by === "reported", name: m.by === "reported" ? r.aboutName : r.byName, text: m.text, t: m.t})), "Messages sent with the report. Check the real chat before you ban anyone:")}</div>
+      <div class="ad-acts"><button type="button" class="btn" data-real="${esc(r.id)}">Check the real chat</button>
+      ${banned(r.about) ? `<button type="button" class="btn" data-unban="${esc(r.about)}">Unban</button>` : `<button type="button" class="btn btn-red" data-ban="${esc(r.id)}">Ban from chat</button>`}
+      ${r.status === "done" ? "" : `<button type="button" class="btn" data-done="${esc(r.id)}">Mark done</button>`}
+      <button type="button" class="btn" data-delchat="${esc(r.id)}">Delete</button></div></li>`).join("")}</ul>` : `<p class="ad-note" style="margin:0">No chat reports. When a player reports messages in Relay, they show up here.</p>`}</section>
+      <p class="ad-note">Only Nexus's chat is here. Reports from Feather's chat are on <a href="${FEATHER_ADMIN}#chat" target="_blank" rel="noopener">Feather's admin page</a>.</p>`;
+  }
+  const bansPage = () => title("CHAT BANS") + `<section class="ad-card">${!bans ? RULES : bans.length ? `<ul class="ad-reps">${bans.map(b => `<li><h2>${esc(b.name)}</h2>
+      <small>${esc(b.why)} · ${esc(when(b.t))} · ${esc(b.id)}</small><div class="ad-acts"><button type="button" class="btn" data-unban="${esc(b.id)}">Unban</button></div></li>`).join("")}</ul>` : `<p class="ad-note" style="margin:0">Nobody is banned from Nexus's chat.</p>`}</section>
+      <p class="ad-note">Banned players can still play and read their chats, but can't send messages in Nexus. Feather has its own bans.</p>`;
   const PAGES = {
     overview, accounts: accountsPage,
-    chat: none("CHAT REPORTS", "No chat on Nexus yet", "Players can't send messages in Nexus, so there's nothing to report. Reports from Feather's chat are on Feather's admin page.", "chat"),
+    chat: chatPage,
     problems: problemsPage,
-    bans: none("CHAT BANS", "No chat on Nexus yet", "There's no Nexus chat to ban anyone from. Bans from Feather's chat are on Feather's admin page.", "bans"),
+    bans: bansPage,
     plays: playsPage,
     audit: auditPage
   };
@@ -216,6 +245,19 @@
       b.disabled = true;
       try { await deleteReport(b.dataset.del); await loadRest(); show(tab); }
       catch (err) { console.warn("[admin]", err); b.disabled = false; b.textContent = "Couldn't delete. Try again"; }
+    } else if (b.dataset.real) {
+      const r = chatRep(b.dataset.real); b.disabled = true;
+      try {
+        const list = await runQuery({from: [{collectionId: "msgs"}], orderBy: [{field: {fieldPath: "t"}, direction: "DESCENDING"}], limit: 200}, `${DOCS}/nexuschats/${r.cid}`);
+        b.closest("li").querySelector(".ad-msgs").innerHTML = msgsHtml(list.reverse().map(m => ({them: m.by === r.about, name: m.by === r.about ? r.aboutName : r.byName, text: m.text, t: m.t})), "The real chat, newest 200 messages:");
+        b.remove();
+      } catch (err) { console.warn("[admin]", err); b.disabled = false; b.textContent = "Couldn't load. Try again"; }
+    } else if (b.dataset.ban || b.dataset.unban || b.dataset.done || b.dataset.delchat) {
+      const d = b.dataset, r = d.unban ? bans.find(x => x.id === d.unban) : chatRep(d.ban || d.done || d.delchat);
+      if (d.ban && !confirm(`Ban ${r.aboutName} from sending messages in Nexus?`) || d.delchat && !confirm("Delete this report for good?")) return;
+      b.disabled = true;
+      try { await CHAT[d.ban ? "ban" : d.unban ? "unban" : d.done ? "done" : "del"](r); await loadRest(); show(tab); }
+      catch (err) { console.warn("[admin]", err); b.disabled = false; b.textContent = "That didn't work. Try again"; }
     } else if (b.id === "adRetry") location.reload();
     else if (b.id === "adIn") {
       b.disabled = true;
