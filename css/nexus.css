@@ -395,8 +395,8 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rl-hint{margin:12px 16px;color:var(--muted);font-size:14px}
 .rl-day{display:flex;align-items:center;gap:8px;margin:20px 16px 4px;color:var(--muted);font-size:12px;font-weight:600}
 .rl-day::before,.rl-day::after{content:"";flex:1;height:1px;background:var(--line2)}
-.rl-m{display:flex;gap:16px;padding:2px 16px;border-radius:6px} .rl-m:hover{background:var(--panel)}
-.rl-m.first{margin-top:14px} .rl-day+.rl-m{margin-top:4px}
+.rl-m{display:flex;gap:16px;padding:4px 16px;border-radius:6px} .rl-m:hover{background:var(--panel)}
+.rl-m.first{margin-top:18px} .rl-day+.rl-m{margin-top:4px}
 .rl-m .av{margin-top:3px}
 .rl-m>time{width:40px;flex:none;text-align:right;white-space:nowrap;font-size:10.5px;line-height:23px;color:var(--muted);opacity:0} .rl-m:hover>time{opacity:1}
 .rl-m>div{flex:1;min-width:0}
@@ -576,7 +576,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   /* phones: the list and the open chat take turns */
   .view-relay .rl-list{width:100%;border-right:0} .view-relay .rl-chat{display:none}
   .view-relay.has-chat .rl-list{display:none} .view-relay.has-chat .rl-chat{display:flex} .rl-back{display:grid}
-  .rl-title{margin-top:24px} .rl-head{padding:0 14px} .rl-msgs{padding:8px 0 14px} .rl-in{margin:0 12px 12px} .rl-m{gap:12px;padding:2px 14px} .rl-fail{margin-left:66px}
+  .rl-title{margin-top:24px} .rl-head{padding:0 14px} .rl-msgs{padding:8px 0 14px} .rl-in{margin:0 12px 12px} .rl-m{gap:12px;padding:4px 14px} .rl-fail{margin-left:66px}
   .modal{flex-direction:column} .mnav{width:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:14px} .mnav button{width:auto} .mnav hr,.mnav-ver small{display:none} .mnav-ver{margin:0 10px 0 0}
   .login{inset:0;border-radius:0} .login-l{width:100%;padding:24px 20px} .login-r{display:none}
   .login-brand{gap:8px;margin-bottom:4px} .login-brand img{width:72px;height:72px} .login-brand h1{font-size:26px} .login-foot{margin-top:8px;text-align:center}
