@@ -121,6 +121,16 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .fr .msg:hover{background:var(--panel3)}
 .fr .msg{position:relative} .fr .msg .dot{right:0;top:0;bottom:auto} .fr .btn{flex:none}
 .fr.off{opacity:.75}
+/* Home's friends list is narrower than the gallery's column, with smaller heads */
+@media (min-width:981px){
+  .win.fr-open .side{width:340px}
+  .side .fr-head{padding:28px 24px 24px} .side .fr-tabs{gap:16px;margin-bottom:14px} .side .fr-tabs button{font-size:23px}
+  .side .fr-list{padding:22px 24px 20px}
+  .side .fr-find .search{min-width:0} .side .fr .btn{padding:0 11px} .side .side-note{padding:30px 0}
+}
+.side .fr{gap:13px;padding:5px 10px} .side .fr-sec{font-size:15px}
+.side .fr .av,.side .fr .av img,.side .fr .av canvas{width:34px;height:34px} .side .fr .av img,.side .fr .av canvas{border-radius:7px}
+.side .fr .who b{font-size:16.5px} .side .fr .who small{font-size:13.5px}
 .side-note{margin:auto;text-align:center;color:#4f4a55;font-weight:600;font-size:17px;padding:30px 40px;line-height:1.3}
 .side-note svg{width:96px;height:96px;stroke-width:1.2;display:block;margin:0 auto 18px;color:#38333d}
 .side-note small{display:block;font-weight:400;font-size:13.5px;color:var(--muted);margin-top:8px}
