@@ -190,7 +190,7 @@
   let toldName = "";
   addEventListener("nexus:friends", () => {
     paintFriends(); if (location.hash.startsWith("#relay")) paintRelay();
-    $("#rlDot").hidden = !NFriends.unread && !NFriends.requests.length;
+    $("#rlDot").hidden = $("#frDot").hidden = !NFriends.unread && !NFriends.requests.length;
     if (NFriends.why && NFriends.why !== toldName && S.name) { toldName = NFriends.why; toast(NFriends.why); }
   });
   /* what Friends and Relay show while friends can't be used; "" when they can */
@@ -274,7 +274,7 @@
     return s.firstElementChild;
   }
   function closeModal() { const s = $("#scrim"); s.hidden = true; s.innerHTML = ""; window.dispatchEvent(new Event("nexus:modalclose")); }
-  addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#scrim").hidden) closeModal(); closePops(); } });
+  addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#scrim").hidden) closeModal(); else if (friendsOpen && !$(".pop:not([hidden]),.notif")) openFriends(false); closePops(); } });
   function closePops() { $$(".pop").forEach(p => { if (!p.closest("#scrim")) { if (p.dataset.temp) p.remove(); else p.hidden = true; } }); const n = $(".notif"); if (n) n.remove(); }
   document.addEventListener("pointerdown", e => { if (!e.target.closest(".pop,.notif,[aria-haspopup],#bellBtn,.vc-dd")) { closePops(); $$(".vc-ddl").forEach(l => l.hidden = true); } });
 
@@ -289,9 +289,8 @@
     $$(".view").forEach(s => s.classList.toggle("on", s.dataset.view === v));
     $$(".rail-nav [data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === v));
     moveRailHl();
-    const pane = SIDE[v];
-    $("#win").classList.toggle("no-side", !pane);
-    $$(".side-pane").forEach(p => p.classList.toggle("on", p.dataset.side === pane));
+    friendsOpen = false;
+    showSide(v);
     $("#topGame").hidden = !(window.NGame && NGame.running()) || v === "play";
     if (v === "versions") paintVersions();
     if (v === "servers") paintServers();
@@ -301,6 +300,24 @@
     window.dispatchEvent(new CustomEvent("nexus:view", {detail: v}));
   }
   addEventListener("hashchange", route);
+
+  /* the right column: the gallery's filters, or on Home the friends list once the Friends button is pressed.
+     It's closed again each time Home opens. */
+  let friendsOpen = false;
+  function showSide(v) {
+    const pane = v === "home" && !friendsOpen ? "" : SIDE[v];
+    $("#win").classList.toggle("no-side", !pane);
+    $("#win").classList.toggle("fr-open", pane === "home");
+    $$(".side-pane").forEach(p => p.classList.toggle("on", p.dataset.side === pane));
+    $("#frOpen").hidden = v !== "home" || friendsOpen;
+  }
+  function openFriends(on) {
+    friendsOpen = on; showSide("home");
+    $(on ? "#frClose" : "#frOpen").focus({preventScroll: true});
+  }
+  $("#frOpen").onclick = () => openFriends(true);
+  $("#frClose").onclick = () => openFriends(false);
+  $("#side").addEventListener("transitionend", e => { if (e.propertyName === "width") newsBar(); });
 
   /* the purple highlight behind the current page's sidebar button slides to the new one */
   function moveRailHl(instant) {
@@ -464,7 +481,7 @@
   }
 
   /* ================= FRIENDS =================
-     The panel on the Home page. js/friends.js keeps the friends; people add each other by username. */
+     The panel that the Friends button on the Home page opens. js/friends.js keeps the friends; people add each other by username. */
   let frTab = "friends";
   const faceImg = f => `<span class="av"><img src="${esc(f.face || "data:,")}" alt="" onerror="N_headFail(this)"></span>`;
   function paintFriends() {
@@ -493,8 +510,8 @@
       <button type="button" class="msg" data-fr="chat" title="Message" aria-label="Message ${esc(f.name)}">${ICON.chat}${f.unread ? '<em class="dot"></em>' : ""}</button>
       <button type="button" class="msg" data-fr="more" title="More" aria-label="More for ${esc(f.name)}" aria-haspopup="true">${ICON.down}</button></div>`).join("");
   }
-  const frTabTo = t => { frTab = t; $$(".fr-tabs button").forEach(x => x.classList.toggle("on", x.dataset.ft === t)); paintFriends(); };
-  $$(".fr-tabs button").forEach(b => b.onclick = () => { frTabTo(b.dataset.ft); if (frTab === "requests" && signedIn()) NFriends.refresh(); });
+  const frTabTo = t => { frTab = t; $$(".fr-tabs [data-ft]").forEach(x => x.classList.toggle("on", x.dataset.ft === t)); paintFriends(); };
+  $$(".fr-tabs [data-ft]").forEach(b => b.onclick = () => { frTabTo(b.dataset.ft); if (frTab === "requests" && signedIn()) NFriends.refresh(); });
   $("#frSearch").oninput = () => { if (frTab !== "friends") frTabTo("friends"); else paintFriends(); };
   /* sends a request to a username; true when it worked */
   async function addFriend(name) {
@@ -872,7 +889,9 @@
     const on = WCO.matches, wco = navigator.windowControlsOverlay;
     document.documentElement.classList.toggle("app-wco", on);
     let left = false;
-    if (on && wco && wco.getTitlebarAreaRect) { const r = wco.getTitlebarAreaRect(); left = r.x > 0; }
+    if (on && wco && wco.getTitlebarAreaRect) { const r = wco.getTitlebarAreaRect(); left = r.x > 0;
+      /* keeps the Friends button clear of Windows' own buttons at the top right */
+      $("#win").style.setProperty("--sysbtns", Math.max(0, innerWidth - r.x - r.width) / (parseFloat(document.documentElement.style.zoom) || 1) + "px"); }
     /* Full screen everywhere: on the website and in the installed app it hides the browser's or Chrome's app bar
        (the Mac's green button keeps that bar, a page's own full screen doesn't). Close only with the title bar
        hidden on a Mac. With the title bar hidden on Windows, its own buttons already sit at the top right. */
