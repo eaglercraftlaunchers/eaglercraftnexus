@@ -97,11 +97,13 @@
     if (!/^[A-Za-z0-9_]+$/.test(n)) return "Use only letters, numbers and _ (no spaces).";
     return "";
   }
-  async function setName(n) {
-    const err = nameError(n); if (err) { toast(err); return false; }
+  /* say: where a problem is shown */
+  async function setName(n, say = toast) {
+    const err = nameError(n); if (err) { say(err); return false; }
     /* signed in, a username can belong to one account only (js/friends.js) */
-    if (signedIn()) try { await NFriends.rename(n); } catch (e) { toast(e.message); return false; }
+    if (signedIn()) try { await NFriends.rename(n); } catch (e) { say(e.message); return false; }
     S.name = n;
+    if (signedIn() && NFriends.state !== "ready") NFriends.refresh();
     /* every game profile on this address follows the new name (js/skins.js) */
     try { await FSkins.ready; await FSkins.syncNames(true); const rec = FSkins.saved(); if (rec) await FSkins.syncAll(rec); } catch (e) { console.warn(e); }
     paintMe(); window.dispatchEvent(new Event("nexus:profile"));
@@ -147,7 +149,7 @@
       const run = async fn => {
         const a = ACC(); if (!a) { err("Accounts couldn't load. Turn off your ad blocker for this site and reload."); return; }
         err(""); busy(true);
-        try { await fn(a); await synced(); done(a.user); }
+        try { await fn(a); await synced(); await done(a.user); }
         catch (e) { err(e.nice ? e.message : "Something went wrong. Try again."); console.warn(e); }
         finally { if (host.isConnected) busy(false); }
       };
@@ -204,35 +206,64 @@
   const note = (t, small, btn) => `<div class="side-note lock-note">${esc(t)}${small ? `<small>${esc(small)}</small>` : ""}${btn ? `<span class="lock-btns">${btn}</span>` : ""}</div>`;
   document.addEventListener("click", e => { if (e.target.closest("[data-rename]")) renameDialog(); if (e.target.closest("[data-refriend]")) NFriends.refresh(); });
 
-  /* ---------- first run: pick a username, then create an account, sign in, or skip ---------- */
+  /* ---------- first run: pick a username, then create an account, sign in, or skip ----------
+     A typed username is only saved at the end (skipped, or signed in and nobody else has it), so leaving halfway shows
+     this page again. Until then it's kept for this tab, because signing in can reload the page (js/account.js). */
+  const TYPED = "nexus.typedName";
+  const typedName = () => { try { return sessionStorage.getItem(TYPED) || ""; } catch (e) { return ""; } };
+  const keepTyped = n => { try { sessionStorage.setItem(TYPED, n); } catch (e) {} };
   function firstRun() {
     if (S.name) return;
     $("#login").hidden = false;
+    $("#loginName").value = typedName();
     const step = id => { $("#lgName").hidden = id !== "name"; $("#lgAuth").hidden = id !== "auth"; };
-    const finish = () => { $("#login").hidden = true; paintMe(); paintHome(); if (window.NImport) NImport.maybeAsk(); };
-    const named = async () => {
+    const say = (t, info) => { $("#loginErr").classList.toggle("info", !!info); $("#loginErr").textContent = t; };
+    const finish = () => { keepTyped(""); $("#login").hidden = true; paintMe(); paintHome(); if (window.NImport) NImport.maybeAsk(); };
+    const valid = () => {
       const n = cleanName($("#loginName").value), err = nameError(n);
-      if (err) { $("#loginErr").classList.remove("info"); $("#loginErr").textContent = err; $("#loginName").focus(); return false; }
-      $("#loginErr").textContent = ""; return setName(n);
+      say(err); if (err) { $("#loginName").focus(); return ""; }
+      keepTyped(n); return n;
+    };
+    /* the last step: save the username. Signed in, that fails when another account has it. */
+    let busy = false;
+    const save = async () => {
+      if (busy) return;
+      const n = valid(); if (!n) return;
+      const btns = $$("#lgName button"); busy = true; btns.forEach(b => b.disabled = true);
+      try {
+        if (await setName(n, t => say(signedIn() ? "You're signed in. " + t : t))) { finish(); toast((signedIn() ? "You're signed in. Welcome, " : "Welcome, ") + n + "!"); }
+        else $("#loginName").focus();
+      } finally { busy = false; btns.forEach(b => b.disabled = false); }
+    };
+    /* signed in, but the account has no username yet: use the one typed before, or ask for one */
+    const signedInStep = () => {
+      step("name");
+      $("#lgCreate").hidden = $("#lgSignIn").hidden = true;
+      $("#loginGo").className = "btn-white"; $("#loginGo").textContent = "Continue";
+      if (cleanName($("#loginName").value)) return save();
+      const u = ACC().user;
+      say("You're signed in" + (u && u.email ? " as " + u.email : "") + ". Now pick your username.", true);
+      $("#loginName").focus();
     };
     const toAuth = mode => {
+      if (signedIn()) return signedInStep();
       step("auth");
       authForm($("#lgAuth"), mode, {
         back: () => step("name"),
-        done: user => {
-          if (S.name) { finish(); toast(mode === "up" ? "Account created. Welcome, " + S.name + "!" : "Signed in as " + S.name); return; }
-          /* signed in to an account that has no username yet */
-          step("name"); $("#loginErr").classList.add("info"); $("#loginErr").textContent = "You're signed in" + (user && user.email ? " as " + user.email : "") + ". Now pick your username.";
-          $("#lgCreate").hidden = $("#lgSignIn").hidden = true; $("#loginGo").firstChild.textContent = "Continue ";
-        }
+        done: () => { if (!S.name) return signedInStep(); finish(); toast("Signed in as " + S.name); }
       });
     };
     /* skipping still needs a username, it just doesn't make an account */
-    $("#loginGo").onclick = async () => { if (await named()) finish(); };
-    $("#lgCreate").onclick = async () => { if (await named()) toAuth("up"); };
-    /* signing in: a typed name is kept only if the account doesn't have one already */
-    $("#lgSignIn").onclick = async () => { if ($("#loginName").value.trim()) { if (!await named()) return; } toAuth("in"); };
+    $("#loginGo").onclick = save;
+    $("#lgCreate").onclick = () => { if (valid()) toAuth("up"); };
+    /* signing in: a typed name is used only if the account doesn't have one already */
+    $("#lgSignIn").onclick = () => {
+      if (!cleanName($("#loginName").value)) { keepTyped(""); say(""); toAuth("in"); }
+      else if (valid()) toAuth("in");
+    };
     $("#loginName").onkeydown = e => { if (e.key === "Enter") $("#loginGo").click(); };
+    /* already signed in when the page opened (or reloaded after signing in) */
+    addEventListener("nexus:synced", () => { if (!S.name && signedIn() && !$("#lgName").hidden && !$("#lgCreate").hidden) signedInStep(); });
     setTimeout(() => $("#loginName").focus(), 50);
   }
 

@@ -198,8 +198,9 @@
      the name still works for playing, and it's tried again on the next visit. */
   F.rename = async name => {
     if (!user()) return;
+    if (loading) await loading;   /* it may be claiming a name too, or still finding out which one this account has */
     try { await claim(name); } catch (e) { if (e.nice) throw e; console.warn("[friends] username", e); return; }
-    if (F.state === "ready") { build(); set("ready"); } else if (F.state !== "loading") refresh();
+    if (F.state === "ready") { build(); set("ready"); }   /* otherwise setName loads friends once the name is saved */
   };
 
   /* ---------- messages ---------- */
