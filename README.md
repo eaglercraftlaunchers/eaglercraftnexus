@@ -9,7 +9,7 @@ A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4**, set y
 - **Home**: the Launch button (with a download bar), your latest versions, the busiest servers, and a news feed. The Friends button in the top bar opens the friends list on the right.
 - **Versions**: every version as a card. Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch).
 - **Locker**: 3D skin preview, upload (Wide / Slim), get a Java player's skin, starter skins, favorites and history, and your username.
-- **Relay**: text messages between friends, laid out like Instagram's. See Friends and messages below.
+- **Relay**: text messages between friends, laid out like Discord's direct messages. See Friends and messages below.
 - **Servers**: top Eaglercraft servers with one-click Join.
 - **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
 - **Crash dialog**: if a game crashes, Nexus shows the cause and lets you copy or open the log, relaunch, or try the other build.
