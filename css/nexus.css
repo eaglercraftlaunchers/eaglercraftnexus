@@ -37,6 +37,15 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rail-nav .dot{right:1px;bottom:7px}
 .rail-hl{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:11px;background:var(--acc-bg);opacity:0;pointer-events:none;transition:transform .38s cubic-bezier(.3,1.25,.4,1),opacity .2s}
 @media (prefers-reduced-motion:reduce){.rail-hl{transition:opacity .2s}}
+/* the button's name in a small bubble beside it, on hover or keyboard focus (above it on small screens, below 980px) */
+.rail-nav [data-tip]::after{content:attr(data-tip);position:absolute;left:calc(100% + 14px);top:50%;padding:7px 12px;border-radius:9px;background:var(--panel3);border:1px solid var(--line2);color:var(--text);font-size:14px;font-weight:500;line-height:1.2;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;visibility:hidden;transform:translate(-6px,-50%);pointer-events:none;transition:opacity .15s,transform .15s,visibility .15s}
+.rail-nav [data-tip]:focus-visible{z-index:20}
+.rail-nav [data-tip]:focus-visible::after{opacity:1;visibility:visible;transform:translate(0,-50%)}
+@media (hover:hover){
+  .rail-nav [data-tip]:hover{z-index:21}
+  .rail-nav [data-tip]:hover::after{opacity:1;visibility:visible;transform:translate(0,-50%)}
+}
+@media (prefers-reduced-motion:reduce){.rail-nav [data-tip]::after{transition:none}}
 .rail-fill{flex:1}
 .dot{position:absolute;right:9px;bottom:9px;width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--rail)}
 .dot-s{position:static;display:inline-block;width:6px;height:6px;margin-left:4px;vertical-align:middle;background:var(--gold);box-shadow:none}
@@ -543,6 +552,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .rail-nav{flex-direction:row;gap:0}
   .rail-nav .dot{right:3px;bottom:3px}
   .rail-nav>a,.rail-nav>button{width:42px;height:42px} .rail-nav svg{width:28px;height:28px}
+  .rail-nav [data-tip]::after,.rail-nav [data-tip]:hover::after,.rail-nav [data-tip]:focus-visible::after{left:50%;top:auto;bottom:calc(100% + 12px);transform:translateX(-50%)}
   .side{display:none} .win.no-side .side{display:none}
   .top{padding:0 16px} .top-brand,.top-sep:first-of-type{display:none}
   .home-in{display:block;overflow:auto} .news-wrap{width:auto} .news{height:auto;overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none} .news-bar{display:none}
