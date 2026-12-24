@@ -432,8 +432,8 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rl-report textarea{width:100%;resize:vertical;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:10px 12px;font:15px var(--font)}
 .rl-report .btn-red{align-self:flex-end}
 .add-pop .fr-find .btn{height:42px} .add-req{max-height:40vh;overflow:auto;padding:0 10px}
-/* messages and the message box share one centred column, 960px at most, so lines stay readable on wide screens */
-.rl-msgs{flex:1;min-height:0;overflow:auto;padding:16px max(16px,calc((100% - 960px) / 2)) 20px}
+/* chats start at the left edge, next to the friends list; long messages wrap at 960px so they stay readable on wide screens */
+.rl-msgs{flex:1;min-height:0;overflow:auto;padding:16px 4px 20px}
 .rl-top{padding:16px 16px 8px}
 .rl-top .av{width:80px;height:80px;margin-bottom:12px}
 .rl-top b{display:block;font-size:30px;font-weight:700;overflow-wrap:anywhere} .rl-top span:not(.av){font-size:18px;color:var(--mid)}
@@ -447,12 +447,12 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rl-m>time{width:40px;flex:none;text-align:right;white-space:nowrap;font-size:10.5px;line-height:23px;color:var(--muted);opacity:0} .rl-m:hover>time{opacity:1}
 .rl-m>div{flex:1;min-width:0}
 .rl-m b{font-size:16px;font-weight:600;margin-right:8px} .rl-m small{font-size:12px;color:var(--muted)}
-.rl-m p{margin:0;font-size:16px;line-height:23px;color:#dcd9e0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rl-m p{max-width:960px;margin:0;font-size:16px;line-height:23px;color:#dcd9e0;white-space:pre-wrap;overflow-wrap:anywhere}
 .rl-m p.big{font-size:44px;line-height:1.1}
 .rl-m.wait p{opacity:.5} .rl-m.bad p{color:#ff8e8e}
 .rl-fail{display:block;color:#ff8e8e;font-size:12.5px;margin:2px 16px 6px 72px;text-align:left}
 .rl-fail:hover{text-decoration:underline}
-.rl-in{position:relative;margin:0 max(16px,calc((100% - 960px) / 2)) 22px;display:flex;align-items:flex-end;gap:4px;padding:7px 8px 7px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--panel3)}
+.rl-in{position:relative;margin:0 16px 22px;display:flex;align-items:flex-end;gap:4px;padding:7px 8px 7px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--panel3)}
 .rl-in:focus-within{border-color:#3a3341}
 .rl-in textarea{flex:1;min-width:0;background:none;border:0;outline:0;resize:none;color:var(--text);font:16px/22px var(--font);padding:9px 4px;height:40px}
 .rl-in>button{min-width:40px;height:40px;display:grid;place-items:center;border-radius:8px;color:var(--mid)} .rl-in>button svg{width:25px;height:25px}
