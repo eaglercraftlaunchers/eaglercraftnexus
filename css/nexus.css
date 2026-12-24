@@ -556,10 +556,10 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 
 /* crash dialog */
 .crash{position:relative;width:min(600px,100%);border-radius:16px;background:#0c0607;border:1px solid var(--line2);max-height:100%;overflow:hidden auto;isolation:isolate;text-align:center;padding:0 40px 30px}
-/* the picture fills the dialog, moved so its EHX block sits behind "Suspected Cause"; --y is how far down that is */
-.crash{--y:376px}
-.crash::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:calc(var(--y) + 290px);background:linear-gradient(180deg,rgba(12,6,7,.15) 150px,rgba(12,6,7,.45) calc(var(--y) - 130px),rgba(12,6,7,0) calc(var(--y) - 45px),rgba(12,6,7,0) calc(var(--y) + 35px),rgba(12,6,7,.6) calc(var(--y) + 100px),#0c0607 calc(100% - 4px)),url(../images/crash-bg.webp) calc(50% - 11px) calc(var(--y) - 449px)/1180px auto no-repeat}
-@media (max-width:530px){.crash{--y:449px}}
+/* the picture fills the dialog from its top edge (so the ceiling lantern shows beside the red icon), sized so its EHX
+   block sits behind "Suspected Cause"; --y is how far down that is, --x moves the picture sideways */
+.crash{--y:374px;--x:-10px}
+.crash::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:calc(var(--y) + 290px);background:linear-gradient(180deg,rgba(12,6,7,0) 130px,rgba(12,6,7,.45) calc(var(--y) - 130px),rgba(12,6,7,0) calc(var(--y) - 45px),rgba(12,6,7,0) calc(var(--y) + 35px),rgba(12,6,7,.6) calc(var(--y) + 100px),#0c0607 calc(100% - 4px)),url(../images/crash-bg.webp) calc(50% + var(--x)) 0/calc(var(--y)*2.627) auto no-repeat}
 .crash-art{height:190px;margin:0 -40px 20px;padding-top:18px}
 .crash-art img{display:block;width:118px;height:118px;margin:auto;margin-top:0;filter:drop-shadow(0 0 16px rgba(255,30,30,.45))}
 .crash h2{font-size:38px;font-weight:800;margin:0 0 8px}
@@ -571,6 +571,11 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .crash .acts div{display:flex;gap:12px}
 .crash .big{height:44px;font-size:16px;padding:0 20px}
 .crash .foot{font-size:12.5px;color:#aaa3ac} .crash .foot a{text-decoration:underline}
+/* phones: smaller top part, and the picture moved left so the lantern still fits */
+@media (max-width:530px){
+  .crash{--y:346px;--x:-74px;padding:0 20px 26px} .crash .modal-x{right:6px;top:10px}
+  .crash-art{height:150px;margin:0 -20px 14px} .crash-art img{width:96px;height:96px} .crash h2{font-size:clamp(20px,6.9vw,34px)}
+}
 
 /* notifications panel */
 .notif{position:fixed;left:170px;top:200px;z-index:55;width:380px;max-height:60vh;overflow:auto;background:#0e0e0e;border:1px solid var(--line2);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);padding:10px}
