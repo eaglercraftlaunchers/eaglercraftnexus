@@ -523,6 +523,7 @@
     const row = e.target.closest(".fr[data-id]"), f = row && NFriends.friends.find(x => x.id === row.dataset.id); if (!f) return;
     e.preventDefault(); friendMenu(f, e.clientX, e.clientY);
   };
+  function askNick(f) { const n = prompt("Nickname for " + f.name + " (leave empty to remove). Only you see it.", f.nick); if (n !== null) NFriends.nick(f.id, n.trim().slice(0, 24)); }
   function friendMenu(f, x, y) {
     closePops();
     const p = document.createElement("div"); p.className = "pop"; p.dataset.temp = "1";
@@ -538,7 +539,7 @@
       p.remove();
       if (a === "msg") location.hash = "#relay/" + f.id;
       if (a === "best") NFriends.pin(f.id);
-      if (a === "nick") { const n = prompt("Nickname for " + f.name + " (leave empty to remove). Only you see it.", f.nick); if (n !== null) NFriends.nick(f.id, n.trim().slice(0, 24)); }
+      if (a === "nick") askNick(f);
       if (a === "copy") { navigator.clipboard?.writeText(f.name).catch(() => {}); toast("Copied " + f.name); }
       if (a === "del" && confirm(`Unfriend ${f.name}? You won't be able to message each other.`)) NFriends.remove(f).then(() => toast("Removed " + f.name), () => toast("Couldn't remove them. Check your internet and try again."));
     };
@@ -696,7 +697,25 @@
               `<span style="display:flex;gap:8px;flex:none"><button class="btn btn-acc" id="asUp">Sign up</button><button class="btn" id="asIn">Sign in</button></span>`);
         body.innerHTML = H("Account", "", u ? "SIGNED IN" : "NOT SIGNED IN") + `<div class="mlist" style="flex:none">` + acctRow +
           row('<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/></svg>', "Username", `You play as <b>${esc(S.name || "Player")}</b> in every version.`, `<button class="btn" id="asRen">Change</button>`) +
-          row('<svg viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/></svg>', "Skin", "Pick or upload your skin in the Locker. It's put into each version before it starts.", `<a class="btn" href="#locker" data-close>Open Locker</a>`) + `</div>`;
+          row('<svg viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/></svg>', "Skin", "Pick or upload your skin in the Locker. It's put into each version before it starts.", `<a class="btn" href="#locker" data-close>Open Locker</a>`) + `</div>` +
+          (u ? `<form class="mlist about" id="asAbout"><h3>Your profile</h3><p class="muted">Friends you've added see this next to your chat. Both are optional. Don't share personal info like your full name, school or address.</p>
+            <label for="asPro">Pronouns</label><input type="text" id="asPro" maxlength="${NFriends.PRONOUNS}" placeholder="Add your pronouns" autocomplete="off" value="${esc(NFriends.pronouns)}">
+            <label for="asBio">Bio</label><textarea id="asBio" rows="4" maxlength="${NFriends.BIO}" placeholder="Tell your friends about yourself">${esc(NFriends.bio)}</textarea>
+            <div><small class="muted" id="asBioN"></small><button type="submit" class="btn btn-acc">Save profile</button></div></form>` : "");
+        if (u) {
+          const f = $("#asAbout", body), bio = $("#asBio", f), pro = $("#asPro", f), b = $("[type=submit]", f), count = () => { $("#asBioN", f).textContent = `${bio.value.length} / ${NFriends.BIO}`; };
+          /* opened before the profile arrived: fill it in once it does, unless they've started typing */
+          let typed = false;
+          const fill = () => { if (!f.isConnected) { removeEventListener("nexus:friends", fill); return; } b.disabled = NFriends.state !== "ready"; if (!typed) { bio.value = NFriends.bio; pro.value = NFriends.pronouns; count(); } };
+          addEventListener("nexus:friends", fill); fill();
+          f.oninput = () => { typed = true; count(); };
+          f.onsubmit = async e => {
+            e.preventDefault(); b.disabled = true;
+            try { const changed = await NFriends.saveAbout(bio.value, pro.value); typed = false; fill(); toast(changed ? "Profile saved. Links, contact info or bad words may have been hidden." : "Profile saved"); }
+            catch (err) { if (!err.nice) console.warn("[profile]", err); toast(err.nice ? err.message : "Couldn't save your profile. Check your internet and try again."); }
+            b.disabled = NFriends.state !== "ready";
+          };
+        }
         $("#asRen", body).onclick = () => { closeModal(); renameDialog(); };
         const form = mode => authModal(mode, () => appSettings("account"));
         if ($("#asUp", body)) $("#asUp", body).onclick = () => form("up");
@@ -704,7 +723,7 @@
         if ($("#asOut", body)) $("#asOut", body).onclick = async () => { if (confirm("Sign out? Your username and skin stay saved in your account, and this browser goes back to a blank profile.")) { await a.signOut(); } };
       } else if (t === "privacy") {
         body.innerHTML = H("Privacy", "", "") + `<div class="mlist" style="flex:none">` +
-          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your friends list and your chats are saved there as well. Only your friends can see your face and messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") + `</div>`;
+          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your bio and pronouns, your friends list and your chats are saved there as well. Only friends you've added can see your profile, and only the two of you can see your messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") + `</div>`;
       } else if (t === "storage") {
         body.innerHTML = H("Nexus", " Storage", "THIS BROWSER") + `<div class="stor"><p class="muted">Measuring…</p></div>`;
         const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => ({})) : {};
@@ -858,7 +877,7 @@
   };
 
   /* ---------- shared ---------- */
-  window.N = {$, $$, esc, load, save, mb, ago, ICON, S, toast, notify, openModal, closeModal, paintMe, paintLaunch, paintHome, route, drawHead, mySkin, setName, nameError, buildOf, verLabel, paintBell, closePops, authModal};
+  window.N = {$, $$, esc, load, save, mb, ago, ICON, S, toast, notify, openModal, closeModal, paintMe, paintLaunch, paintHome, route, drawHead, mySkin, setName, nameError, buildOf, verLabel, paintBell, closePops, authModal, askNick};
 
   /* scale the whole launcher like a fixed-size desktop window (designed at 2000x1133) */
   function fit() {
