@@ -555,17 +555,19 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .rp-go{display:flex;justify-content:flex-end}
 
 /* crash dialog */
-.crash{position:relative;width:min(600px,100%);border-radius:16px;background:#0c0c0c;border:1px solid var(--line2);overflow:hidden;text-align:center;padding:0 40px 30px}
-.crash-art{height:190px;margin:0 -40px 20px;background:radial-gradient(ellipse at 50% 60%,rgba(220,40,40,.35),transparent 60%),linear-gradient(180deg,#161616,#0c0c0c);display:grid;place-items:center}
-.crash-art svg{width:130px;height:130px;stroke:none}
+.crash{position:relative;width:min(600px,100%);border-radius:16px;background:#0c0607;border:1px solid var(--line2);max-height:100%;overflow:hidden auto;isolation:isolate;text-align:center;padding:0 40px 30px}
+/* the picture fills the dialog, placed so its EHX block sits between the red icon and the title */
+.crash::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:630px;background:linear-gradient(180deg,rgba(12,6,7,0) 185px,rgba(12,6,7,.6) 235px,rgba(12,6,7,.72) 420px,#0c0607 628px),url(../images/crash-bg.webp) calc(50% - 7px) -97px/690px auto no-repeat}
+.crash-art{height:190px;margin:0 -40px 20px;padding-top:18px}
+.crash-art img{display:block;width:118px;height:118px;margin:auto;margin-top:0;filter:drop-shadow(0 0 16px rgba(255,30,30,.45))}
 .crash h2{font-size:38px;font-weight:800;margin:0 0 8px}
-.crash p{color:#b9b4be;font-size:16px;margin:0 0 26px;line-height:1.35}
+.crash p{color:#d0cad2;font-size:16px;margin:0 0 26px;line-height:1.35}
 .crash h4{margin:0 0 8px;font-size:16px}
 .crash .cause{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 10px;border-radius:7px;background:#141414;border:1px solid var(--line2);font-size:13px;color:#d8d4dc;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crash .acts{display:flex;flex-direction:column;align-items:center;gap:12px;margin:28px 0 30px}
 .crash .acts div{display:flex;gap:12px}
 .crash .big{height:44px;font-size:16px;padding:0 20px}
-.crash .foot{font-size:12.5px;color:var(--muted)} .crash .foot a{text-decoration:underline}
+.crash .foot{font-size:12.5px;color:#aaa3ac} .crash .foot a{text-decoration:underline}
 
 /* notifications panel */
 .notif{position:fixed;left:170px;top:200px;z-index:55;width:380px;max-height:60vh;overflow:auto;background:#0e0e0e;border:1px solid var(--line2);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);padding:10px}
