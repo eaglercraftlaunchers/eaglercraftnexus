@@ -2,7 +2,7 @@
   "name": "Eaglercraft Nexus",
   "short_name": "Nexus",
   "id": "./",
-  "start_url": "./",
+  "start_url": "launcher.html",
   "scope": "./",
   "display": "standalone",
   "display_override": [

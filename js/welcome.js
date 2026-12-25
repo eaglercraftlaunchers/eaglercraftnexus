@@ -1,10 +1,10 @@
 /* ============================================================
-   EAGLERCRAFT NEXUS: the page before the launcher (welcome.html).
+   EAGLERCRAFT NEXUS: the page before the launcher (index.html).
    Launching: a [data-launch="<view>"] link shows the loading screen, downloads the launcher's own files so it opens at
    once, then goes to LAUNCHER#<view>. data-open="signin" / "report" also opens that form there (openAsked in js/app.js).
    ============================================================ */
 (function () {
-  const LAUNCHER = "./";      /* the launcher's address; the links' href in welcome.html says the same */
+  const LAUNCHER = "launcher.html";     /* the launcher's address; the links' href in index.html says the same */
   const MIN = 1500, MAX = 9000;  /* how long the loading screen stays up, at least and at most (ms) */
   const $ = s => document.querySelector(s);
   const get = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
@@ -17,7 +17,7 @@
     $("#ldBar").setAttribute("aria-valuenow", Math.round(p * 100));
     if (text && $("#ldS").textContent !== text) $("#ldS").textContent = text;
   }
-  /* the files index.html asks for (styles, scripts, pictures), read from the page itself so the list is never out of date */
+  /* the files launcher.html asks for (styles, scripts, pictures), read from the page itself so the list is never out of date */
   async function launcherFiles() {
     const r = await fetch(LAUNCHER); if (!r.ok) throw new Error("HTTP " + r.status);
     const doc = new DOMParser().parseFromString(await r.text(), "text/html"), base = new URL(LAUNCHER, location.href);
