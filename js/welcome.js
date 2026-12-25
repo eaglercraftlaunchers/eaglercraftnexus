@@ -70,30 +70,5 @@
     t.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { e.preventDefault(); pick(tabs[(i + d + tabs.length) % tabs.length], true); } };
   });
 
-  /* ---------- the three busiest servers, from the list the launcher uses ---------- */
-  const RACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg>';
-  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  async function servers() {
-    for (const u of ["https://eaglercraftlaunchers.github.io/featherlauncher/data/servers.json", "data/servers.json"]) {
-      try {
-        const r = await fetch(u); if (!r.ok) continue;
-        const list = ((await r.json()).servers || []).filter(s => s.online !== false && s.name);
-        if (list.length) return list.sort((a, b) => (+b.players || 0) - (+a.players || 0)).slice(0, 3);
-      } catch (e) {}
-    }
-    return [];
-  }
-  servers().then(list => {
-    if (!list.length) { $("#servers").hidden = true; return; }
-    for (const s of list) {
-      const a = el("a", "sv"), top = el("div", "sv-top"), ic = el("span", "sv-ic"), tx = el("div");
-      a.href = LAUNCHER + "#servers"; a.dataset.launch = "servers";
-      ic.innerHTML = RACK;
-      if (/^https:\/\//.test(s.icon || "")) { const i = new Image(); i.alt = ""; i.referrerPolicy = "no-referrer"; i.onload = () => ic.replaceChildren(i); i.src = s.icon; }
-      tx.append(el("b", "", s.name), el("small", "", (+s.players || 0).toLocaleString() + " online"));
-      top.append(ic, tx); a.append(top, el("p", "", s.desc || "")); $("#svs").append(a);
-    }
-  });
-
   window.dispatchEvent(new CustomEvent("nexus:view", {detail: "welcome"}));
 })();

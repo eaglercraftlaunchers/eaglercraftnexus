@@ -68,17 +68,7 @@ h3{font-size:29px;font-weight:600;line-height:1.15;letter-spacing:-.02em}
 .tags{display:flex;flex-wrap:wrap;gap:10px;max-width:520px;list-style:none;margin-bottom:34px}
 .tags li{padding:7px 14px;border-radius:7px;background:rgba(12,9,14,.82);border:1px solid var(--line2);font-size:15px;line-height:1.4}
 
-#servers{padding-top:70px}
-.svs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:36px 0 26px}
-.sv{display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:12px;background:var(--panel);border:1px solid var(--line);transition:border-color .15s}
-.sv:hover{border-color:#6f3aa3}
-.sv-top{display:flex;align-items:center;gap:14px}
-.sv-ic{width:52px;height:52px;border-radius:9px;overflow:hidden;display:grid;place-items:center;background:#1c1720;color:var(--acc);flex:none}
-.sv-ic img{width:100%;height:100%;object-fit:cover}
-.sv b{display:block;font-size:19px;font-weight:600;line-height:1.25} .sv small{color:#6ed38a;font-size:14.5px;line-height:1.4}
-.sv p{color:var(--mid);font-size:15.5px;line-height:1.55;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
-
-.last{padding-bottom:130px} .last p{max-width:56ch;margin:18px 0 30px;color:var(--mid);font-size:18.5px}
+.last{padding-top:70px;padding-bottom:130px} .last p{max-width:56ch;margin:18px 0 30px;color:var(--mid);font-size:18.5px}
 .last .btn{min-width:290px}
 
 .foot{border-top:1px solid var(--line);padding:44px 0 50px;color:var(--muted);font-size:15px}
@@ -104,16 +94,15 @@ body.loading{overflow:hidden}
 @keyframes ldLogo{from{transform:translateY(4px)}to{transform:translateY(-6px)}}
 
 /* ---------- smaller screens ---------- */
-@media (max-width:1080px){.nav-links{display:none}.nav-get{margin-left:auto}.hero{grid-template-columns:1fr 340px}.panel{grid-template-columns:1fr;gap:30px}.svs{grid-template-columns:1fr 1fr}.svs>:nth-child(3){display:none}}
+@media (max-width:1080px){.nav-links{display:none}.nav-get{margin-left:auto}.hero{grid-template-columns:1fr 340px}.panel{grid-template-columns:1fr;gap:30px}}
 @media (max-width:760px){
   .wrap{width:calc(100% - 40px)}
   .nav-in{height:68px;gap:10px} .brand{font-size:21px} .brand img{width:42px;height:42px} .nav-get{display:none} #signIn{margin-left:auto;height:42px}
   .hero{grid-template-columns:1fr;gap:26px;padding:60px 0 46px} .hero-side p{font-size:17.5px}
   .shot{border-radius:9px}
   .sec{padding-top:90px} .tabs{gap:0;margin:26px 0} .tabs button{flex:1;justify-content:center;margin-right:0;padding:12px 2px 13px;font-size:15px;gap:7px} .tabs svg{width:17px;height:17px}
-  .cave{margin-top:80px;background-position:0 0,0 0,38% 25%} .cave-in{padding:130px 0} #servers{padding-top:40px}
-  .svs{grid-template-columns:1fr} .svs>:nth-child(3){display:flex}
-  .last{padding-bottom:110px} .last .btn{display:flex} .foot{padding-bottom:100px} .foot nav{margin-left:0}
+  .cave{margin-top:80px;background-position:0 0,0 0,38% 25%} .cave-in{padding:130px 0}
+  .last{padding-top:40px;padding-bottom:110px} .last .btn{display:flex} .foot{padding-bottom:100px} .foot nav{margin-left:0}
   .support{right:16px;bottom:16px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ld,.ld img{animation:none}}
