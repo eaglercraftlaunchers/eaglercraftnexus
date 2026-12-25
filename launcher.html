@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eaglercraft Nexus</title>
+<!-- coming from the welcome page's loading screen (js/welcome.js), the launcher fades in -->
+<style>html.fade-in body{animation:nxIn .6s ease}@keyframes nxIn{from{opacity:0}}@media (prefers-reduced-motion:reduce){html.fade-in body{animation:none}}</style>
+<script>try{if(sessionStorage.getItem("nexus.fade")){sessionStorage.removeItem("nexus.fade");document.documentElement.classList.add("fade-in")}}catch(e){}</script>
 <meta name="description" content="Eaglercraft Nexus: play Eaglercraft 1.8.8 to 26.4 in your browser, with your own username and skin in every version.">
 <meta name="theme-color" content="#0b090d">
 <link rel="icon" type="image/png" href="images/favicon.png">

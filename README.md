@@ -6,7 +6,7 @@ A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4**, set y
 
 ## Welcome page
 
-`index.html` (`css/welcome.css`, `js/welcome.js`) is the first page people see. Its **Launch Nexus** buttons show a loading screen that downloads the launcher's own files, then open the launcher (`launcher.html`). Old launcher links (`./#versions`) and the installed app skip it and go straight to the launcher. `LAUNCHER` in `js/welcome.js` is the launcher's address. The pictures are in `images/welcome/`. Sign in and Support leave `nexus.open` in `sessionStorage`, which `openAsked` in `js/app.js` reads to open that form.
+`index.html` (`css/welcome.css`, `js/welcome.js`) is the first page people see. Its **Launch Nexus** buttons show a loading screen that downloads the launcher's own files, then open the launcher (`launcher.html`). Old launcher links (`./#versions`) and the installed app skip it and go straight to the launcher. `LAUNCHER` in `js/welcome.js` is the launcher's address. The pictures are in `images/welcome/`. Sign in and Support leave `nexus.open` in `sessionStorage`, which `openAsked` in `js/app.js` reads to open that form. **Install the app** opens the browser's own install window where there is one (Chrome, Edge), and shows the steps elsewhere (`howTo` in `js/welcome.js`).
 
 ## What's inside
 
