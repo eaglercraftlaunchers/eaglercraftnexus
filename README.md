@@ -4,6 +4,10 @@ A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4**, set y
 
 **Play:** https://eaglercraftlaunchers.github.io/eaglercraftnexus/
 
+## Welcome page
+
+`welcome.html` (`css/welcome.css`, `js/welcome.js`) introduces Nexus. Its **Launch Nexus** buttons show a loading screen that downloads the launcher's own files, then open the launcher (`./`). `LAUNCHER` in `js/welcome.js` is the launcher's address. The pictures are in `images/welcome/`. The three servers come from the same list the launcher uses. Sign in and Support leave `nexus.open` in `sessionStorage`, which `openAsked` in `js/app.js` reads to open that form.
+
 ## What's inside
 
 - **Home**: the Launch button (with a download bar), your latest versions, the busiest servers, and a news feed. The Friends button at the top right opens the friends list on the right.

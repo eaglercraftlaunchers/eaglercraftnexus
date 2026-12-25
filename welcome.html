@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eaglercraft Nexus: all of Eaglercraft, one launcher</title>
+<meta name="description" content="An Eaglercraft launcher that runs in your browser. Play 1.8.8 to 26.4 with your own username and skin, chat with friends and join servers.">
+<meta name="theme-color" content="#060406">
+<link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="apple-touch-icon" href="images/app-192.png">
+<link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/welcome.css?v=1">
+</head>
+<body>
+<!-- The page people see before the launcher. Every [data-launch] link shows the loading screen, then opens the launcher
+     on that view (js/welcome.js). Without JavaScript they are plain links to the launcher. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="Eaglercraft Nexus"><img src="images/logo-sm.webp" alt="" width="52" height="52"><span>Nexus</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#launcher">The launcher</a>
+      <a href="#features">Features</a>
+      <a href="#servers">Servers</a>
+      <a href="./#relay" data-launch="relay">Friends</a>
+      <a href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">Code</a>
+    </nav>
+    <a class="btn btn-line nav-get" href="./" data-launch="home">Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="btn btn-acc" id="signIn" href="./" data-launch="home" data-open="signin">Sign in</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap" id="top">
+    <h1>All of Eaglercraft. <span>One Launcher.</span></h1>
+    <div class="hero-side">
+      <p>Play Eaglercraft 1.8.8 to 26.4 in one place. Your username, your skins and your friends, right in the browser.</p>
+      <a class="btn btn-acc btn-big" href="./" data-launch="home"><span class="btn-logo"><img src="images/logo-sm.webp" alt="" width="28" height="28"></span>Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="more" href="./#versions" data-launch="versions">Pick a version first</a>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <a class="shot shot-hero" href="./" data-launch="home" tabindex="-1" aria-hidden="true"><img src="images/welcome/home.webp" alt="" width="1850" height="979"></a>
+  </div>
+
+  <section class="wrap sec" id="launcher">
+    <h2>Your Eaglercraft launcher</h2>
+    <div class="tabs" role="tablist" aria-label="Parts of the launcher">
+      <button type="button" role="tab" id="t-locker" aria-controls="p-locker" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.4" r="3.2"/><ellipse cx="12" cy="17" rx="7.6" ry="3.4"/></svg>Your skins</button>
+      <button type="button" role="tab" id="t-versions" aria-controls="p-versions" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 4.6a2.6 2.6 0 0 1 2.4 0l7 3.3c1.1.5 1.1 1.9 0 2.4l-7 3.3a2.6 2.6 0 0 1-2.4 0l-7-3.3c-1.1-.5-1.1-1.9 0-2.4z"/><path d="M3.1 13.4c-.3.6 0 1.3.7 1.6l7 3.3a2.6 2.6 0 0 0 2.4 0l7-3.3c.7-.3 1-1 .7-1.6"/></svg>Versions</button>
+      <button type="button" role="tab" id="t-servers" aria-controls="p-servers" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg>Servers</button>
+    </div>
+    <div class="panel" role="tabpanel" id="p-locker" aria-labelledby="t-locker">
+      <div class="panel-tx"><h3>Set your skin once</h3><p>Upload a skin, grab one from a Java player, or start with a classic. Nexus puts your name and skin into most versions before they start.</p><a class="btn btn-line" href="./#locker" data-launch="locker">Open the Locker</a></div>
+      <div class="shot"><img src="images/welcome/locker.webp" alt="The Locker, with a 3D skin preview and saved skins" width="1600" height="897" loading="lazy"></div>
+    </div>
+    <div class="panel" role="tabpanel" id="p-versions" aria-labelledby="t-versions" hidden>
+      <div class="panel-tx"><h3>From 1.8.8 to 26.4</h3><p>Every version has its own card. Press Launch and it starts. The ones you play most stay saved, so they open faster next time.</p><a class="btn btn-line" href="./#versions" data-launch="versions">See the versions</a></div>
+      <div class="shot"><img src="images/welcome/versions.webp" alt="The Versions page, with a card for each Eaglercraft version" width="1600" height="897" loading="lazy"></div>
+    </div>
+    <div class="panel" role="tabpanel" id="p-servers" aria-labelledby="t-servers" hidden>
+      <div class="panel-tx"><h3>Join in one click</h3><p>See which servers are busy, pick the version you want to play on, and join without typing an address.</p><a class="btn btn-line" href="./#servers" data-launch="servers">Browse servers</a></div>
+      <div class="shot"><img src="images/welcome/servers.webp" alt="The Servers page, with player counts and Join buttons" width="1600" height="897" loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="cave" id="features">
+    <div class="wrap cave-in">
+      <h2>Everything is built in</h2>
+      <p>Nothing to install. Open Nexus, pick a username and play.</p>
+      <ul class="tags">
+        <li>3D skin locker</li><li>Friends and chat</li><li>Screenshot gallery</li><li>One-click servers</li><li>Saved games</li><li>Crash help</li>
+      </ul>
+      <a class="btn btn-acc" href="./" data-launch="home">Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </section>
+
+  <section class="wrap sec" id="servers">
+    <h2>Popular servers</h2>
+    <div class="svs" id="svs"></div>
+    <a class="more" href="./#servers" data-launch="servers">See all servers</a>
+  </section>
+
+  <section class="wrap sec last">
+    <h2>Ready to play?</h2>
+    <p>An account is optional. Make one to use friends and chat, and to keep your name and skin on every device.</p>
+    <a class="btn btn-acc btn-big" href="./" data-launch="home"><span class="btn-logo"><img src="images/logo-sm.webp" alt="" width="28" height="28"></span>Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="brand" href="#top"><img src="images/logo-sm.webp" alt="" width="52" height="52"><span>Eaglercraft Nexus</span></a>
+    <nav aria-label="Launcher pages">
+      <a href="./#versions" data-launch="versions">Versions</a>
+      <a href="./#locker" data-launch="locker">Locker</a>
+      <a href="./#servers" data-launch="servers">Servers</a>
+      <a href="./#gallery" data-launch="gallery">Gallery</a>
+      <a href="./#relay" data-launch="relay">Relay</a>
+      <a href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">Code</a>
+    </nav>
+    <p>Fan-made. Not an official Minecraft product, and not affiliated with Mojang or Microsoft.</p>
+  </div>
+</footer>
+
+<a class="support" href="./" data-launch="home" data-open="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-9l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/></svg>Support</a>
+
+<!-- ================= loading screen ================= -->
+<div class="ld" id="ld" hidden>
+  <div class="ld-in">
+    <img src="images/logo.webp" alt="" width="170" height="170">
+    <p class="ld-t">Launching Nexus</p>
+    <div class="ld-bar" role="progressbar" aria-label="Launching Nexus" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ldBar"><i></i></div>
+    <p class="ld-s" id="ldS" role="status"></p>
+  </div>
+</div>
+
+<script src="js/analytics.js?v=2"></script>
+<script src="js/welcome.js?v=1"></script>
+</body>
+</html>
