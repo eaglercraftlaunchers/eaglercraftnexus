@@ -3,271 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Eaglercraft Nexus</title>
-<meta name="description" content="Eaglercraft Nexus: play Eaglercraft 1.8.8 to 26.4 in your browser, with your own username and skin in every version.">
-<meta name="theme-color" content="#0b090d">
+<script>
+/* The launcher used to be at this address: its old links (./#versions), and the installed app, go straight to it (launcher.html) */
+if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(location.hash) || ["standalone", "window-controls-overlay"].some(m => matchMedia("(display-mode: " + m + ")").matches) || navigator.standalone)
+  location.replace("launcher.html" + location.hash);
+</script>
+<title>Eaglercraft Nexus: all of Eaglercraft, one launcher</title>
+<meta name="description" content="An Eaglercraft launcher that runs in your browser. Play 1.8.8 to 26.4 with your own username and skin, chat with friends and join servers.">
+<meta name="theme-color" content="#060406">
 <link rel="icon" type="image/png" href="images/favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/nexus.css?v=20">
+<link rel="stylesheet" href="css/welcome.css?v=2">
 </head>
 <body>
-<!-- ================= first run: pick a name ================= -->
-<div class="login" id="login" hidden>
-  <div class="login-l">
-    <div class="login-brand"><img src="images/logo.webp" alt=""><h1>Eaglercraft <b>Nexus</b></h1></div>
-    <!-- step 1: everyone picks a username; an account is optional -->
-    <div class="lg-step" id="lgName">
-      <label class="login-field"><span>Pick your username</span><input id="loginName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Steve"></label>
-      <p class="login-err" id="loginErr"></p>
-      <button class="btn-white" id="lgCreate" type="button">Create account</button>
-      <button class="btn-dark" id="lgSignIn" type="button">Sign in</button>
-      <button class="lg-skip" id="loginGo" type="button">Skip, play without an account <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    </div>
-    <!-- step 2: create an account or sign in -->
-    <div class="lg-step" id="lgAuth" hidden></div>
-    <p class="login-foot">A fan-made launcher. Not affiliated with Mojang or Microsoft. <a href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">View code</a></p>
+<!-- The page people see before the launcher. Every [data-launch] link shows the loading screen, then opens the launcher
+     on that view (js/welcome.js). Without JavaScript they are plain links to the launcher. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="Eaglercraft Nexus"><img src="images/logo-sm.webp" alt="" width="52" height="52"><span>Nexus</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#launcher">The launcher</a>
+      <a href="#features">Features</a>
+      <a href="launcher.html#relay" data-launch="relay">Friends</a>
+      <a href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">Code</a>
+    </nav>
+    <a class="btn btn-line nav-get" href="launcher.html" data-launch="home">Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="btn btn-acc" id="signIn" href="launcher.html" data-launch="home" data-open="signin">Sign in</a>
   </div>
-  <div class="login-r"><img src="images/logo.webp" alt="" class="login-mark"></div>
+</header>
+
+<main id="main">
+  <section class="hero wrap" id="top">
+    <h1>All of Eaglercraft. <span>One Launcher.</span></h1>
+    <div class="hero-side">
+      <p>Play Eaglercraft 1.8.8 to 26.4 in one place. Your username, your skins and your friends, right in the browser.</p>
+      <a class="btn btn-acc btn-big" href="launcher.html" data-launch="home"><span class="btn-logo"><img src="images/logo-sm.webp" alt="" width="28" height="28"></span>Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="more" href="launcher.html#versions" data-launch="versions">Pick a version first</a>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <a class="shot shot-hero" href="launcher.html" data-launch="home" tabindex="-1" aria-hidden="true"><img src="images/welcome/home.webp" alt="" width="1850" height="979"></a>
+  </div>
+
+  <section class="wrap sec" id="launcher">
+    <h2>Your Eaglercraft launcher</h2>
+    <div class="tabs" role="tablist" aria-label="Parts of the launcher">
+      <button type="button" role="tab" id="t-locker" aria-controls="p-locker" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.4" r="3.2"/><ellipse cx="12" cy="17" rx="7.6" ry="3.4"/></svg>Your skins</button>
+      <button type="button" role="tab" id="t-versions" aria-controls="p-versions" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 4.6a2.6 2.6 0 0 1 2.4 0l7 3.3c1.1.5 1.1 1.9 0 2.4l-7 3.3a2.6 2.6 0 0 1-2.4 0l-7-3.3c-1.1-.5-1.1-1.9 0-2.4z"/><path d="M3.1 13.4c-.3.6 0 1.3.7 1.6l7 3.3a2.6 2.6 0 0 0 2.4 0l7-3.3c.7-.3 1-1 .7-1.6"/></svg>Versions</button>
+      <button type="button" role="tab" id="t-servers" aria-controls="p-servers" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg>Servers</button>
+    </div>
+    <div class="panel" role="tabpanel" id="p-locker" aria-labelledby="t-locker">
+      <div class="panel-tx"><h3>Set your skin once</h3><p>Upload a skin, grab one from a Java player, or start with a classic. Nexus puts your name and skin into most versions before they start.</p><a class="btn btn-line" href="launcher.html#locker" data-launch="locker">Open the Locker</a></div>
+      <div class="shot"><img src="images/welcome/locker.webp" alt="The Locker, with a 3D skin preview and saved skins" width="1600" height="897" loading="lazy"></div>
+    </div>
+    <div class="panel" role="tabpanel" id="p-versions" aria-labelledby="t-versions" hidden>
+      <div class="panel-tx"><h3>From 1.8.8 to 26.4</h3><p>Every version has its own card. Press Launch and it starts. The ones you play most stay saved, so they open faster next time.</p><a class="btn btn-line" href="launcher.html#versions" data-launch="versions">See the versions</a></div>
+      <div class="shot"><img src="images/welcome/versions.webp" alt="The Versions page, with a card for each Eaglercraft version" width="1600" height="897" loading="lazy"></div>
+    </div>
+    <div class="panel" role="tabpanel" id="p-servers" aria-labelledby="t-servers" hidden>
+      <div class="panel-tx"><h3>Join in one click</h3><p>See which servers are busy, pick the version you want to play on, and join without typing an address.</p><a class="btn btn-line" href="launcher.html#servers" data-launch="servers">Browse servers</a></div>
+      <div class="shot"><img src="images/welcome/servers.webp" alt="The Servers page, with player counts and Join buttons" width="1600" height="897" loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="cave" id="features">
+    <div class="wrap cave-in">
+      <h2>Everything is built in</h2>
+      <p>Nothing to install. Open Nexus, pick a username and play.</p>
+      <ul class="tags">
+        <li>3D skin locker</li><li>Friends and chat</li><li>Screenshot gallery</li><li>One-click servers</li><li>Saved games</li><li>Crash help</li>
+      </ul>
+      <a class="btn btn-acc" href="launcher.html" data-launch="home">Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </section>
+
+  <section class="wrap sec last">
+    <h2>Ready to play?</h2>
+    <p>An account is optional. Make one to use friends and chat, and to keep your name and skin on every device.</p>
+    <a class="btn btn-acc btn-big" href="launcher.html" data-launch="home"><span class="btn-logo"><img src="images/logo-sm.webp" alt="" width="28" height="28"></span>Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="brand" href="#top"><img src="images/logo-sm.webp" alt="" width="52" height="52"><span>Eaglercraft Nexus</span></a>
+    <nav aria-label="Launcher pages">
+      <a href="launcher.html#versions" data-launch="versions">Versions</a>
+      <a href="launcher.html#locker" data-launch="locker">Locker</a>
+      <a href="launcher.html#servers" data-launch="servers">Servers</a>
+      <a href="launcher.html#gallery" data-launch="gallery">Gallery</a>
+      <a href="launcher.html#relay" data-launch="relay">Relay</a>
+      <a href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">Code</a>
+    </nav>
+    <p>Fan-made. Not an official Minecraft product, and not affiliated with Mojang or Microsoft.</p>
+  </div>
+</footer>
+
+<a class="support" href="launcher.html" data-launch="home" data-open="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-9l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/></svg>Support</a>
+
+<!-- ================= loading screen ================= -->
+<div class="ld" id="ld" hidden>
+  <div class="ld-in">
+    <img src="images/logo.webp" alt="" width="170" height="170">
+    <p class="ld-t">Launching Nexus</p>
+    <div class="ld-bar" role="progressbar" aria-label="Launching Nexus" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ldBar"><i></i></div>
+    <p class="ld-s" id="ldS" role="status"></p>
+  </div>
 </div>
 
-<div class="win" id="win">
-  <!-- ================= left rail ================= -->
-  <aside class="rail">
-    <i class="rail-hl" id="railHl" aria-hidden="true"></i>
-    <a class="rail-logo" href="#home" aria-label="Home"><img src="images/logo-sm.webp" alt=""></a>
-    <i class="rail-sep"></i>
-    <nav class="rail-nav">
-      <a href="#home" data-nav="home" aria-label="Home" data-tip="Home"><svg viewBox="0 0 24 24"><path d="M3.2 11c0-.9.4-1.7 1.1-2.3l5.8-4.6a3 3 0 0 1 3.8 0l5.8 4.6c.7.6 1.1 1.4 1.1 2.3v6.2a3.8 3.8 0 0 1-3.8 3.8H7a3.8 3.8 0 0 1-3.8-3.8z"/><path d="M10 16.6h4"/></svg></a>
-      <a href="#locker" data-nav="locker" aria-label="Locker" data-tip="Locker"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.4" r="3.2"/><ellipse cx="12" cy="17" rx="7.6" ry="3.4"/></svg></a>
-      <button type="button" data-nav="notif" id="bellBtn" aria-label="Notifications" data-tip="Notifications"><svg viewBox="0 0 24 24"><path d="M12 3.2c-3.1 0-5.4 2.5-5.4 5.6v2.2c0 1.6-.5 2.8-1.5 3.9l-.6.7c-.9 1-.2 2.6 1.2 2.6h12.6c1.4 0 2.1-1.6 1.2-2.6l-.6-.7c-1-1.1-1.5-2.3-1.5-3.9V8.8c0-3.1-2.3-5.6-5.4-5.6z"/><path d="M9 18.3c.3 1.6 1.5 2.6 3 2.6s2.7-1 3-2.6"/></svg><em class="dot" id="bellDot" hidden></em></button>
-    </nav>
-    <i class="rail-sep"></i>
-    <nav class="rail-nav">
-      <a href="#relay" data-nav="relay" aria-label="Relay" data-tip="Relay"><svg viewBox="0 0 24 24"><path d="M12 3.3a8.7 8.7 0 0 0-7.7 12.7l-.9 3.7c-.2.8.5 1.5 1.3 1.3l3.7-.9A8.7 8.7 0 1 0 12 3.3z"/><path d="M8.4 10.4h7.2M8.4 13.7h4.8"/></svg><em class="dot" id="rlDot" hidden></em></a>
-      <a href="#versions" data-nav="versions" aria-label="Versions" data-tip="Versions"><svg viewBox="0 0 24 24"><path d="M10.8 4.6a2.6 2.6 0 0 1 2.4 0l7 3.3c1.1.5 1.1 1.9 0 2.4l-7 3.3a2.6 2.6 0 0 1-2.4 0l-7-3.3c-1.1-.5-1.1-1.9 0-2.4z"/><path d="M3.1 12.6c-.3.6 0 1.3.7 1.6l7 3.3a2.6 2.6 0 0 0 2.4 0l7-3.3c.7-.3 1-1 .7-1.6"/><path d="M3.1 16.1c-.3.6 0 1.3.7 1.6l7 3.3a2.6 2.6 0 0 0 2.4 0l7-3.3c.7-.3 1-1 .7-1.6"/></svg></a>
-      <a href="#servers" data-nav="servers" aria-label="Servers" data-tip="Servers"><svg viewBox="0 0 24 24"><circle cx="10.9" cy="11.7" r="6.3"/><path d="M6.9 6.9c.4 1.3.6 2.7 1.2 3.8.5 1 1.2 1.6 1.9 1.6.9 0 1.4-.6 1.6-1.4.2-.9.7-1.6 1.6-2.1l1.5-.8"/><path d="M11.4 16.9c.2-1.2.9-2 2-2.3l2.4-.6c-.3 1.3-1.2 2.2-2.4 2.5"/><path d="M16.9 4A9.3 9.3 0 0 1 3.4 17.1"/><path d="M10.9 20.9v1.4M8.6 22.3h4.6"/></svg></a>
-      <a href="#gallery" data-nav="gallery" aria-label="Gallery" data-tip="Gallery"><svg viewBox="0 0 24 24"><path d="M3 6.6h3M6 3v12a4 4 0 0 0 4 4h9"/><path d="M9.6 6.6H15a4 4 0 0 1 4 4V21"/></svg></a>
-    </nav>
-    <div class="rail-fill"></div>
-    <nav class="rail-nav">
-      <a href="#clients" data-nav="clients" aria-label="Clients" data-tip="Clients"><svg viewBox="0 0 24 24"><path d="M2.6 3.2c1.1 0 1.9.6 2.1 1.6l1.6 8.8c.2 1 1 1.6 2 1.6h9.4c1 0 1.8-.7 2-1.6l1.2-6.2c.2-1-.6-1.9-1.6-1.9H4.9"/><circle cx="8.4" cy="19.6" r="1.3"/><circle cx="17.2" cy="19.6" r="1.3"/></svg><em class="dot"></em></a>
-      <button type="button" data-nav="settings" id="setBtn" aria-label="Settings" data-tip="Settings"><svg viewBox="0 0 24 24"><g transform="translate(12 12) scale(.88) translate(-12 -12)" stroke-width="1.7"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g></svg></button>
-    </nav>
-  </aside>
-
-  <!-- ================= main column ================= -->
-  <div class="main">
-    <header class="top">
-      <span class="top-brand"><img src="images/logo-sm.webp" alt="">Eaglercraft <b>Nexus</b></span>
-      <span class="top-build">Build 1.0.0</span>
-      <span class="top-net" id="topNet"><i></i><b>Online</b></span>
-      <span class="top-game" id="topGame" hidden></span>
-    </header>
-    <div class="offline-bar" id="offBar" hidden>
-      <span><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M3 3l18 18"/></svg>Nexus is running in <b>offline mode</b>. Versions you haven't played yet can't download.</span>
-      <a href="#" id="offHelp">Potential Solutions <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg></a>
-    </div>
-
-    <div class="views">
-      <!-- ---------- HOME ---------- -->
-      <section class="view view-home" data-view="home">
-        <div class="home-bg"></div>
-        <div class="home-in">
-          <button type="button" class="home-fr" id="frOpen" aria-controls="side" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.5-3.4 2.7-5.2 6-5.2s5.5 1.8 6 5.2M15.5 5.4a3.3 3.3 0 0 1 0 6.2M17.5 14.7c2 .6 3.2 2.2 3.5 4.8"/></svg>Friends<i class="fr-on" id="frOn" hidden></i><em class="dot" id="frDot" hidden></em></button>
-          <div class="hello">
-            <span>Good to see you,</span>
-            <button class="hello-me" id="helloMe" type="button" aria-haspopup="true"><canvas width="8" height="8" class="head" id="helloHead"></canvas><b id="helloName"></b><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-            <div class="pop" id="helloPop" hidden>
-              <button type="button" data-act="rename"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Change username</button>
-              <a href="#locker"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/></svg>Change skin</a>
-            </div>
-          </div>
-          <p class="hello-stats" id="helloStats"></p>
-
-          <div class="home-row">
-            <div class="launch-wrap">
-              <div class="launch" id="launchBox">
-                <button class="launch-btn" id="launchBtn" type="button">
-                  <span class="launch-t" id="launchT">LAUNCH</span>
-                  <span class="launch-s" id="launchS"></span>
-                </button>
-                <div class="launch-ctl" id="launchCtl" hidden><button type="button" id="launchCancel" title="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-                <a class="launch-chg" href="#versions">CHANGE VERSION <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></a>
-              </div>
-              <div class="dl" id="dl" hidden>
-                <div class="dl-bar"><i id="dlBar"></i></div>
-                <div class="dl-txt"><span id="dlFile"></span><span id="dlAmt"></span></div>
-              </div>
-            </div>
-            <div class="home-col">
-              <h3 class="cap">LATEST PROFILES</h3>
-              <div class="profiles" id="profiles"></div>
-              <div class="dots" id="profDots"></div>
-            </div>
-            <div class="home-col">
-              <h3 class="cap">SERVERS <span id="partCount"></span></h3>
-              <div class="partners" id="partners"></div>
-              <div class="dots" id="partDots"></div>
-            </div>
-          </div>
-
-          <h3 class="cap news-cap">NEWS FEED &amp; DISCOVERY</h3>
-          <div class="news" id="news"></div>
-        </div>
-      </section>
-
-      <!-- ---------- VERSIONS ---------- -->
-      <section class="view view-pad" data-view="versions">
-        <h1 class="title">CHANGE VERSION</h1>
-        <div class="vgrid" id="vgrid"></div>
-      </section>
-
-      <!-- ---------- LOCKER ---------- -->
-      <section class="view view-pad" data-view="locker">
-        <div class="title-row"><h1 class="title">LOCKER</h1>
-          <label class="lk-name"><span>Username</span><input id="lkName" maxlength="16" spellcheck="false" autocomplete="off"><button type="button" id="lkNameSave">Save</button></label>
-        </div>
-        <div class="lk-top">
-          <div class="lk-cur">
-            <h2 class="sub">CURRENT SKIN</h2>
-            <div class="lk-view" id="lkView">
-              <div class="lk-tools"><button type="button" id="lkLayer" title="Show or hide the outer layer" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 4c-2 0-4 1.5-4 4.5S6 14 8 14s2-2 2-5-1-5-2-5zM16 4c2 0 4 1.5 4 4.5S18 14 16 14s-2-2-2-5 1-5 2-5z"/></svg></button><button type="button" id="lkModel" title="Switch Wide / Slim"><svg viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/></svg></button></div>
-              <canvas id="lkCanvas"></canvas>
-              <div class="lk-bot">
-                <button type="button" id="lkSpin" title="Spin"><svg viewBox="0 0 24 24"><path d="M4 12c0-2.5 3.6-4.5 8-4.5s8 2 8 4.5-3.6 4.5-8 4.5"/><path d="m9 14 3 2.5L9 19"/></svg></button>
-                <span class="fill"></span>
-                <button type="button" id="lkDown" title="Download skin"><svg viewBox="0 0 24 24"><path d="M12 4v13M6 11l6 6 6-6"/></svg></button>
-                <button type="button" id="lkWalk" title="Walk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button>
-              </div>
-            </div>
-          </div>
-          <div class="lk-side">
-            <div class="lk-uprow">
-              <div>
-                <h2 class="sub">UPLOAD SKIN</h2>
-                <label class="lk-drop" id="lkDrop"><input type="file" id="lkFile" accept="image/png" hidden><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span><small>Drag &amp; drop file or browse</small></label>
-              </div>
-              <i class="lk-vsep"></i>
-              <div class="lk-capes">
-                <div class="sub-row"><h2 class="sub">FROM A PLAYER</h2></div>
-                <form class="lk-fetch" id="lkFetch"><input id="lkFetchName" placeholder="Java player name…" maxlength="16" spellcheck="false" autocomplete="off"><button type="submit">Get skin</button></form>
-                <div class="lk-starters" id="lkStarters"></div>
-              </div>
-            </div>
-            <p class="lk-sync" id="lkSync"></p>
-            <div class="sub-row"><h2 class="sub">FAVORITES</h2><i class="line"></i><button type="button" class="pg" data-pg="fav" data-d="-1">‹</button><button type="button" class="pg" data-pg="fav" data-d="1">›</button></div>
-            <div class="skrow" id="lkFav"></div>
-          </div>
-        </div>
-        <div class="sub-row"><h2 class="sub">LATEST</h2><i class="line"></i><button type="button" class="pg" data-pg="lat" data-d="-1">‹</button><button type="button" class="pg" data-pg="lat" data-d="1">›</button></div>
-        <div class="skrow skrow-wide" id="lkLatest"></div>
-      </section>
-
-      <!-- ---------- RELAY ---------- -->
-      <section class="view view-relay" data-view="relay">
-        <div class="rl-list">
-          <h1 class="rl-title">Nexus <span>Relay</span></h1>
-          <div class="rl-search"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="rlSearch" placeholder="Search"></label><button type="button" class="sq" id="rlNew" title="Add a friend" aria-label="Add a friend"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></button></div>
-          <div class="rl-groups" id="rlGroups"></div>
-        </div>
-        <div class="rl-chat" id="rlChat"></div>
-        <aside class="rl-prof" id="rlProf" aria-label="Friend's profile" hidden></aside>
-      </section>
-
-      <!-- ---------- SERVERS ---------- -->
-      <section class="view view-pad" data-view="servers">
-        <div class="title-row"><h1 class="title">SERVERS</h1><label class="search search-w"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="svSearch" placeholder="Find a server…"></label><span class="muted sm" id="svNote"></span></div>
-        <div class="svgrid" id="svgrid"></div>
-      </section>
-
-      <!-- ---------- GALLERY ---------- -->
-      <section class="view view-pad" data-view="gallery">
-        <div class="title-row"><h1 class="title">GALLERY</h1><label class="search search-w"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="gaSearch" placeholder="Search in gallery…"></label>
-          <span class="ga-used" id="gaUsed"></span>
-          <label class="sq" title="Add screenshots"><input type="file" id="gaFile" accept="image/*" multiple hidden><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 15v-5M9.5 12.5 12 10l2.5 2.5"/></svg></label>
-        </div>
-        <div class="gagrid" id="gagrid"></div>
-      </section>
-
-      <!-- ---------- CLIENTS ---------- -->
-      <section class="view view-pad" data-view="clients">
-        <h1 class="title">CLIENTS</h1>
-        <div class="empty">
-          <svg viewBox="0 0 24 24"><path d="M3.5 5h2.5l2.2 10.5h10.3L20.5 8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>
-          <b>Custom clients are on the way.</b>
-          <span>PvP and modded clients will show up here. Until then, every version from 1.8.8 to 26.4 is ready on the <a href="#versions">Versions</a> page.</span>
-        </div>
-      </section>
-
-      <!-- ---------- PLAYING ---------- -->
-      <section class="view view-play" data-view="play">
-        <div class="play-box" id="playBox"></div>
-        <div class="play-bar">
-          <span class="pb-who"><img id="pbImg" alt=""><span><b id="pbName"></b><small id="pbSub"></small></span></span>
-          <a class="pb-me" href="#locker" title="Change your name and skin"><canvas width="8" height="8" class="head" id="pbHead"></canvas><span><small>Playing as</small><b id="pbMe"></b></span></a>
-          <span class="fill"></span>
-          <button type="button" class="pb-btn" id="pbFull"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Fullscreen</button>
-          <button type="button" class="pb-btn" id="pbReload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.35-5.65M20 4v5h-5"/></svg>Reload</button>
-          <button type="button" class="pb-btn" id="pbTab"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>New tab</button>
-          <button type="button" class="pb-btn" id="pbReport"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/></svg>Report</button>
-          <button type="button" class="pb-btn pb-quit" id="pbQuit"><svg viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10"/></svg>Quit game</button>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <!-- Full screen on the website; Full screen and Close in the installed app on a Mac (js/app.js appMode) -->
-  <div class="appctl" id="appCtl" hidden>
-    <button type="button" id="acFull" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button type="button" id="acClose" title="Close Nexus"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-  </div>
-
-  <!-- ================= right column ================= -->
-  <aside class="side" id="side">
-    <div class="winctl" aria-hidden="true"></div>
-    <!-- friends (home): hidden until the Friends button on Home opens it -->
-    <div class="side-pane" data-side="home">
-      <div class="fr-head">
-        <div class="fr-tabs"><button type="button" class="on" data-ft="friends">Friends</button><i></i><button type="button" data-ft="requests">Requests<em class="dot dot-s" id="reqDot" hidden></em></button><button type="button" class="fr-x" id="frClose" title="Close friends" aria-label="Close friends"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-        <div class="fr-find"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="frSearch" placeholder="Find a player…" maxlength="16" spellcheck="false" autocomplete="off"></label><button type="button" class="sq" id="frAdd" title="Add friend"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3-5.5 6.5-5.5 1.6 0 3 .4 4 1.1M18 14v6M15 17h6"/></svg></button></div>
-      </div>
-      <div class="fr-list" id="frList"></div>
-    </div>
-    <!-- gallery filters -->
-    <div class="side-pane" data-side="gallery">
-      <div class="gf">
-        <h4 class="gf-h">View</h4>
-        <div class="chips" id="gfView"><button type="button" data-v="grid" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>Grid</button><button type="button" data-v="list"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>List</button><button type="button" data-v="detail"><svg viewBox="0 0 24 24"><path d="M5 7h9M5 12h14M5 17h9"/></svg>Detailed</button></div>
-        <h4 class="gf-h">Sorting</h4>
-        <div class="chips" id="gfSort"><button type="button" data-s="new" class="on">↑ Newest</button><button type="button" data-s="old">↓ Oldest</button><button type="button" data-s="size">▭ Size</button></div>
-        <h4 class="gf-h">Smart Filters</h4>
-        <details class="gf-d" open><summary>Filter by version</summary><div class="chips chips-s" id="gfVer"></div></details>
-        <details class="gf-d" open><summary>Filter by date</summary><div class="chips chips-s" id="gfDate"><button type="button" data-d="7">Last Week</button><button type="button" data-d="31">Last Month</button></div><div class="cal" id="gfCal"></div></details>
-      </div>
-    </div>
-  </aside>
-</div>
-
-<!-- ================= popups ================= -->
-<div class="scrim" id="scrim" hidden></div>
-<script src="js/feedback.js?v=1"></script>
-<div class="toast" id="toast" hidden></div>
-<input type="file" id="anyFile" hidden>
-
-<script src="js/versions.js?v=16"></script>
-<script src="js/skins.js?v=16"></script>
-<script type="module" src="js/account.js?v=17"></script>
-<script src="js/analytics.js?v=2"></script>
-<script src="js/chatfilter.js?v=1"></script>
-<script src="js/friends.js?v=4"></script>
-<script src="js/app.js?v=23"></script>
-<script src="js/relay.js?v=3"></script>
-<script src="js/fworlds.js?v=16"></script>
-<script src="js/import.js?v=16"></script>
-<script src="js/games.js?v=1"></script>
-<script src="js/game.js?v=17"></script>
-<script src="js/locker.js?v=16" defer></script>
+<script src="js/analytics.js?v=3"></script>
+<script src="js/welcome.js?v=3"></script>
 </body>
 </html>

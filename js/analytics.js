@@ -3,7 +3,7 @@
    Nexus has its own Google Analytics property, separate from Feather Launcher's. Its measurement ID is GA_ID.
    If GA_ID is empty, or on localhost, nothing is loaded and nothing is sent.
 
-   Nexus is one page that switches views with the #hash, so each view is sent as its own page, e.g. ".../versions".
+   The launcher is one page that switches views with the #hash, so each view is sent as its own page, e.g. ".../versions".
    Only the view's name is sent: the rest of the hash can hold a friend's name (#relay/<name>).
    For that reason, and so views aren't counted twice, turn off "Page changes based on browser history events" in the
    property (Admin > Data streams > the web stream > Enhanced measurement > gear > Page views > advanced settings).
@@ -16,7 +16,8 @@
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
   const root = new URL(".", location.href).href;
-  const page = v => ({page_location: root + (v === "home" ? "" : v), page_title: v === "home" ? document.title : "Nexus: " + v[0].toUpperCase() + v.slice(1)});
+  /* the welcome page (index.html) is the site's own address; the launcher's Home is ".../home" */
+  const page = v => ({page_location: root + (v === "welcome" ? "" : v), page_title: v === "home" || v === "welcome" ? document.title : "Nexus: " + v[0].toUpperCase() + v.slice(1)});
 
   let last = "", ready = false;
   addEventListener("nexus:view", e => {
