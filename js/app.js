@@ -275,8 +275,8 @@
   function openAsked() {
     const a = asked(true);
     if (a === "report") { NFeedback.open(); return true; }
-    if (a !== "signin") return false;
-    const go = () => { if (ACC() && ACC().ready) { removeEventListener("nexus:account", go); if (!signedIn() && $("#scrim").hidden) authModal("in"); } };
+    if (a !== "signin" && a !== "account") return false;
+    const go = () => { if (ACC() && ACC().ready) { removeEventListener("nexus:account", go); if (!$("#scrim").hidden) return; if (!signedIn()) authModal("in"); else if (a === "account") appSettings("account"); } };
     addEventListener("nexus:account", go); go();
     return true;
   }

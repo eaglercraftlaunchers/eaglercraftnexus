@@ -1,7 +1,7 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: the page before the launcher (index.html).
    Launching: a [data-launch="<view>"] link shows the loading screen, downloads the launcher's own files so it opens at
-   once, then goes to LAUNCHER#<view>. data-open="signin" / "report" also opens that form there (openAsked in js/app.js).
+   once, then goes to LAUNCHER#<view>. data-open="signin" / "account" / "report" also opens that there (openAsked in js/app.js).
    ============================================================ */
 (function () {
   const LAUNCHER = "launcher.html";     /* the launcher's address; the links' href in index.html says the same */
@@ -59,8 +59,18 @@
   /* back from the launcher: the page can come back exactly as it was left, loading screen included */
   addEventListener("pageshow", e => { if (e.persisted) { run++; busy = false; $("#ld").hidden = true; document.body.classList.remove("loading"); } });
 
-  /* signed in already (js/account.js): the player's name instead of "Sign in" */
-  if (get("eagsync.uid") && get("eag.name")) { const b = $("#signIn"); b.textContent = get("eag.name"); b.dataset.launch = "locker"; delete b.dataset.open; b.href = LAUNCHER + "#locker"; }
+  /* signed in, the top right shows the face of the skin picked in the Locker ("eag.skin", js/skins.js), or Steve's */
+  function paintFace() {
+    let src = ""; try { src = JSON.parse(get("eag.skin")).png; } catch (e) {}
+    const steve = "images/skins/steve.png", img = new Image();
+    img.onload = () => {
+      const g = $("#me canvas").getContext("2d");
+      g.clearRect(0, 0, 8, 8); g.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8); g.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8);
+    };
+    img.onerror = () => { img.onerror = null; img.src = steve; };
+    img.src = src || steve;
+  }
+  addEventListener("pageshow", paintFace);
 
   /* ---------- installing the app (manifest.webmanifest: its own window, opening on the launcher) ----------
      Chrome, Edge and other Chromium browsers hand over their install window ("beforeinstallprompt") when Nexus can be

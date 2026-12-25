@@ -7,6 +7,9 @@
 /* The launcher used to be at this address: its old links (./#versions), and the installed app, go straight to it (launcher.html) */
 if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(location.hash) || ["standalone", "window-controls-overlay"].some(m => matchMedia("(display-mode: " + m + ")").matches) || navigator.standalone)
   location.replace("launcher.html" + location.hash);
+/* signed in already (js/account.js): the face of their skin (#me) instead of "Sign in". Checked again on pageshow, for coming back here after signing in */
+const signedIn = () => { try { document.documentElement.classList.toggle("signed-in", !!localStorage.getItem("eagsync.uid")); } catch (e) {} };
+signedIn(); addEventListener("pageshow", signedIn);
 </script>
 <title>Eaglercraft Nexus: all of Eaglercraft, one launcher</title>
 <meta name="description" content="An Eaglercraft launcher that runs in your browser. Play 1.8.8 to 26.4 with your own username and skin, chat with friends and join servers.">
@@ -15,7 +18,7 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/welcome.css?v=6">
+<link rel="stylesheet" href="css/welcome.css?v=7">
 </head>
 <body>
 <!-- The page people see before the launcher. Every [data-launch] link shows the loading screen, then opens the launcher
@@ -33,6 +36,7 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
     </nav>
     <a class="btn btn-line nav-get" href="launcher.html" data-launch="home">Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     <a class="btn btn-acc" id="signIn" href="launcher.html" data-launch="home" data-open="signin">Sign in</a>
+    <a class="me" id="me" href="launcher.html" data-launch="home" data-open="account" aria-label="Your account (signed in)" title="Signed in"><canvas width="8" height="8"></canvas></a>
   </div>
 </header>
 
@@ -127,6 +131,6 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
 </div>
 
 <script src="js/analytics.js?v=3"></script>
-<script src="js/welcome.js?v=7"></script>
+<script src="js/welcome.js?v=8"></script>
 </body>
 </html>
