@@ -927,6 +927,8 @@
   if (navigator.windowControlsOverlay) navigator.windowControlsOverlay.addEventListener("geometrychange", appMode);
   $("#acFull").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
   $("#acClose").onclick = () => window.close();
+  /* opened as the installed app: the welcome page's install button then says so (js/welcome.js) */
+  if (WCO.matches || matchMedia("(display-mode: standalone)").matches) try { localStorage.setItem("nexus.installed", "1"); } catch (e) {}
   appMode();
 
   /* boot */

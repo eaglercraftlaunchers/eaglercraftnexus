@@ -64,12 +64,22 @@
 
   /* ---------- installing the app (manifest.webmanifest: its own window, opening on the launcher) ----------
      Chrome, Edge and other Chromium browsers hand over their install window ("beforeinstallprompt") when Nexus can be
-     installed and isn't yet. Everywhere else the button shows how to do it by hand. */
-  let ask = null;
+     installed and isn't yet, so one press installs it. Everywhere else the button shows how to do it by hand.
+     Already installed: Chrome and Edge 140+ can say so themselves (related_applications in the manifest: the app's id now,
+     and the one it had before). For older ones, INST remembers it: set here, and by the app itself (js/app.js). */
+  const INST = "nexus.installed";
+  let ask = null, asked = [], sure = false;  /* sure: the browser itself said it's installed */
   const ua = navigator.userAgent, installBtns = document.querySelectorAll("[data-install]");
   const label = (text, off) => installBtns.forEach(b => { b.querySelector("span").textContent = text; b.disabled = !!off; });
-  addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; label("Install the app"); });
-  addEventListener("appinstalled", () => { ask = null; label("App installed", true); });
+  const setInst = on => { try { if (on) localStorage.setItem(INST, "1"); else localStorage.removeItem(INST); } catch (e) {} };
+  const installed = () => label("Already installed", true);
+  addEventListener("beforeinstallprompt", e => {  /* normally only sent while it isn't installed */
+    e.preventDefault(); if (sure) return;
+    ask = e; setInst(false); label("Install the app"); asked.splice(0).forEach(f => f());
+  });
+  addEventListener("appinstalled", () => { ask = null; setInst(true); installed(); });
+  if (get(INST)) installed();
+  if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(l => { if (l.length) { sure = true; ask = null; installed(); } }).catch(() => {});
   /* Chrome can turn this tab into the app's window once it's installed: go on to the launcher there */
   ["standalone", "window-controls-overlay"].forEach(m => matchMedia("(display-mode: " + m + ")").addEventListener("change", e => { if (e.matches) location.replace(LAUNCHER); }));
 
@@ -79,9 +89,12 @@
     if (/Firefox\//.test(ua) && !android) return ["Firefox can't install Nexus from here. Open this page in Chrome or Edge and press Install the app there.", []];
     if (android) return ["Your browser can add Nexus from its menu.", ["Open the browser's menu.", "Choose Install app or Add to Home screen.", "Confirm."]];
     if (/Safari\//.test(ua) && !/Chrom(e|ium)\/|Edg\/|OPR\//.test(ua)) return ["Safari adds Nexus to your Dock. This needs macOS Sonoma or newer.", ["Open the File menu at the top of the screen.", "Choose Add to Dock.", "Click Add."]];
-    return ["If Nexus is already installed, open it from your apps. If it isn't:", ["Click the install icon at the right end of the address bar.", "Click Install."]];
+    return ["Your browser didn't offer to install Nexus. If you have it already, open it from your apps. If not:", ["Click the install icon at the right end of the address bar.", "Click Install.", "No icon there? Open this page in Chrome or Edge."]];
   }
+  /* the browser's install window can take a moment to be ready after the page opens */
+  const chromium = /Chrom(e|ium)\//.test(ua) && "onbeforeinstallprompt" in window;
   async function install() {
+    if (!ask && chromium) { label("Getting ready…", true); await Promise.race([new Promise(ok => asked.push(ok)), wait(2500)]); label("Install the app"); }
     if (ask) {
       const e = ask; ask = null;  /* each one can be used once; the browser sends another if it's turned down */
       try { await e.prompt(); await e.userChoice; return; } catch (err) { console.warn("[nexus] install", err); }
