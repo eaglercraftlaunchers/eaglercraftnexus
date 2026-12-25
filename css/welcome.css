@@ -43,6 +43,7 @@ h1,h2,h3,p,ul{margin:0;padding:0}
 .brand img{width:52px;height:52px}
 .nav-links{display:flex;gap:32px;margin-left:auto;margin-right:4px;font-size:15px;color:var(--mid)}
 .nav-links a:hover{color:#fff}
+.signed-in #signIn{display:none}
 
 /* ---------- hero ---------- */
 .hero{display:grid;grid-template-columns:1fr 380px;align-items:center;gap:40px;padding:158px 0 70px}
@@ -121,7 +122,7 @@ h1{animation:fadeUp .8s var(--ease) backwards} h1 span{animation:fadeUp .8s .1s 
 @media (max-width:1080px){.nav-links{display:none}.nav-get{margin-left:auto}.hero{grid-template-columns:1fr 340px}.panel{grid-template-columns:1fr;gap:30px}}
 @media (max-width:760px){
   .wrap{width:calc(100% - 40px)}
-  .nav-in{height:68px;gap:10px} .brand{font-size:21px} .brand img{width:42px;height:42px} .nav-get{display:none}
+  .nav-in{height:68px;gap:10px} .brand{font-size:21px} .brand img{width:42px;height:42px} .nav-get{display:none} #signIn{margin-left:auto;height:42px}
   .hero{grid-template-columns:1fr;gap:26px;padding:60px 0 46px} .hero-side p{font-size:17.5px}
   .shot{border-radius:9px}
   .sec{padding-top:90px} .tabs{gap:0;margin:26px 0} .tabs button{flex:1;justify-content:center;margin-right:0;padding:12px 2px 13px;font-size:15px;gap:7px} .tabs svg{width:17px;height:17px}

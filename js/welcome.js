@@ -1,7 +1,7 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: the page before the launcher (index.html).
    Launching: a [data-launch="<view>"] link shows the loading screen, downloads the launcher's own files so it opens at
-   once, then goes to LAUNCHER#<view>. data-open="report" also opens the problem report there (openAsked in js/app.js).
+   once, then goes to LAUNCHER#<view>. data-open="signin" / "report" also opens that form there (openAsked in js/app.js).
    ============================================================ */
 (function () {
   const LAUNCHER = "launcher.html";     /* the launcher's address; the links' href in index.html says the same */
