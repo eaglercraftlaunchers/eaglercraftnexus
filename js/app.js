@@ -217,7 +217,6 @@
   const keepTyped = n => { try { sessionStorage.setItem(TYPED, n); } catch (e) {} };
   function firstRun() {
     if (S.name) return;
-    const signIn = asked() === "signin"; if (signIn) asked(true);
     $("#login").hidden = false;
     $("#loginName").value = typedName();
     const step = id => { $("#lgName").hidden = id !== "name"; $("#lgAuth").hidden = id !== "auth"; };
@@ -268,17 +267,13 @@
     $("#loginName").onkeydown = e => { if (e.key === "Enter") $("#loginGo").click(); };
     /* already signed in when the page opened (or reloaded after signing in) */
     addEventListener("nexus:synced", () => { if (!S.name && signedIn() && !$("#lgName").hidden && !$("#lgCreate").hidden) signedInStep(); });
-    if (signIn) toAuth("in"); else setTimeout(() => $("#loginName").focus(), 50);
+    setTimeout(() => $("#loginName").focus(), 50);
   }
-  /* what the welcome page (js/welcome.js) asked to open here: "signin" or "report". Read once per ask. */
-  function asked(clear) { try { const a = sessionStorage.getItem("nexus.open") || ""; if (clear) sessionStorage.removeItem("nexus.open"); return a; } catch (e) { return ""; } }
+  /* the welcome page's Support button (js/welcome.js) asks for the problem report to open here */
   function openAsked() {
-    const a = asked(true);
-    if (a === "report") { NFeedback.open(); return true; }
-    if (a !== "signin") return false;
-    const go = () => { if (ACC() && ACC().ready) { removeEventListener("nexus:account", go); if (!signedIn() && $("#scrim").hidden) authModal("in"); } };
-    addEventListener("nexus:account", go); go();
-    return true;
+    let a = ""; try { a = sessionStorage.getItem("nexus.open"); sessionStorage.removeItem("nexus.open"); } catch (e) {}
+    if (a === "report") NFeedback.open();
+    return a === "report";
   }
 
   /* ---------- modal ---------- */
