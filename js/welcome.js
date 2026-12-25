@@ -62,6 +62,38 @@
   /* signed in already (js/account.js): the player's name instead of "Sign in" */
   if (get("eagsync.uid") && get("eag.name")) { const b = $("#signIn"); b.textContent = get("eag.name"); b.dataset.launch = "locker"; delete b.dataset.open; b.href = LAUNCHER + "#locker"; }
 
+  /* ---------- installing the app (manifest.webmanifest: its own window, opening on the launcher) ----------
+     Chrome, Edge and other Chromium browsers hand over their install window ("beforeinstallprompt") when Nexus can be
+     installed and isn't yet. Everywhere else the button shows how to do it by hand. */
+  let ask = null;
+  const ua = navigator.userAgent, installBtns = document.querySelectorAll("[data-install]");
+  const label = (text, off) => installBtns.forEach(b => { b.querySelector("span").textContent = text; b.disabled = !!off; });
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; label("Install the app"); });
+  addEventListener("appinstalled", () => { ask = null; label("App installed", true); });
+  /* Chrome can turn this tab into the app's window once it's installed: go on to the launcher there */
+  ["standalone", "window-controls-overlay"].forEach(m => matchMedia("(display-mode: " + m + ")").addEventListener("change", e => { if (e.matches) location.replace(LAUNCHER); }));
+
+  function howTo() {
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+    if (ios) return ["Add Nexus to your Home Screen, and it opens in its own window.", ["Tap the Share button in your browser.", "Choose Add to Home Screen.", "Tap Add."]];
+    if (/Firefox\//.test(ua) && !android) return ["Firefox can't install Nexus from here. Open this page in Chrome or Edge and press Install the app there.", []];
+    if (android) return ["Your browser can add Nexus from its menu.", ["Open the browser's menu.", "Choose Install app or Add to Home screen.", "Confirm."]];
+    if (/Safari\//.test(ua) && !/Chrom(e|ium)\/|Edg\/|OPR\//.test(ua)) return ["Safari adds Nexus to your Dock. This needs macOS Sonoma or newer.", ["Open the File menu at the top of the screen.", "Choose Add to Dock.", "Click Add."]];
+    return ["If Nexus is already installed, open it from your apps. If it isn't:", ["Click the install icon at the right end of the address bar.", "Click Install."]];
+  }
+  async function install() {
+    if (ask) {
+      const e = ask; ask = null;  /* each one can be used once; the browser sends another if it's turned down */
+      try { await e.prompt(); await e.userChoice; return; } catch (err) { console.warn("[nexus] install", err); }
+    }
+    const [text, steps] = howTo();
+    $("#instP").textContent = text; $("#instL").hidden = !steps.length;
+    $("#instL").replaceChildren(...steps.map(s => { const li = document.createElement("li"); li.textContent = s; return li; }));
+    $("#inst").showModal();
+  }
+  installBtns.forEach(b => b.onclick = install);
+  $("#inst").onclick = e => { if (e.target === $("#inst")) { const r = $("#inst").getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $("#inst").close(); } };
+
   /* ---------- tabs ---------- */
   const tabs = [...document.querySelectorAll("[role=tab]")];
   /* the line is 100px wide and stretched to the tab's width */
@@ -115,7 +147,7 @@
     id = at === to ? 0 : requestAnimationFrame(glide);
   }
   addEventListener("wheel", e => {
-    if (calm.matches || e.ctrlKey || e.shiftKey || e.defaultPrevented || busy || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (calm.matches || e.ctrlKey || e.shiftKey || e.defaultPrevented || busy || $("#inst").open || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     e.preventDefault();
     if (!id) { to = at = scrollY; prev = performance.now(); }
     const max = document.documentElement.scrollHeight - innerHeight;

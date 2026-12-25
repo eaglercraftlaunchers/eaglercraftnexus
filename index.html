@@ -15,7 +15,7 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/welcome.css?v=3">
+<link rel="stylesheet" href="css/welcome.css?v=4">
 </head>
 <body>
 <!-- The page people see before the launcher. Every [data-launch] link shows the loading screen, then opens the launcher
@@ -42,6 +42,7 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
     <div class="hero-side">
       <p>Play Eaglercraft 1.8.8 to 26.4 in one place. Your username, your skins and your friends, right in the browser.</p>
       <a class="btn btn-acc btn-big" href="launcher.html" data-launch="home"><span class="btn-logo"><img src="images/logo-sm.webp" alt="" width="28" height="28"></span>Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <button type="button" class="btn btn-line btn-app" data-install><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg><span>Install the app</span></button>
       <a class="more" href="launcher.html#versions" data-launch="versions">Pick a version first</a>
     </div>
   </section>
@@ -87,6 +88,7 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
     <h2>Ready to play?</h2>
     <p>An account is optional. Make one to use friends and chat, and to keep your name and skin on every device.</p>
     <a class="btn btn-acc btn-big" href="launcher.html" data-launch="home"><span class="btn-logo"><img src="images/logo-sm.webp" alt="" width="28" height="28"></span>Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <button type="button" class="btn btn-line btn-app" data-install><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg><span>Install the app</span></button>
   </section>
 </main>
 
@@ -107,6 +109,14 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
 
 <a class="support" href="launcher.html" data-launch="home" data-open="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-9l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/></svg>Support</a>
 
+<!-- ================= installing: shown when the browser can't be asked to install from a button (js/welcome.js) ================= -->
+<dialog class="inst" id="inst" aria-labelledby="instT">
+  <h2 id="instT">Install Nexus</h2>
+  <p id="instP"></p>
+  <ol id="instL"></ol>
+  <form method="dialog"><button class="btn btn-acc">Got it</button></form>
+</dialog>
+
 <!-- ================= loading screen ================= -->
 <div class="ld" id="ld" hidden>
   <div class="ld-in">
@@ -118,6 +128,6 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
 </div>
 
 <script src="js/analytics.js?v=3"></script>
-<script src="js/welcome.js?v=4"></script>
+<script src="js/welcome.js?v=5"></script>
 </body>
 </html>
