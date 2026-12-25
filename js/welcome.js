@@ -83,10 +83,15 @@
   /* Chrome can turn this tab into the app's window once it's installed: go on to the launcher there */
   ["standalone", "window-controls-overlay"].forEach(m => matchMedia("(display-mode: " + m + ")").addEventListener("change", e => { if (e.matches) location.replace(LAUNCHER); }));
 
+  /* computer browsers with no way to install a web app. Arc looks like Chrome but adds its own colours to the page; Opera says OPR. */
+  const cant = () => !/Android|iPhone|iPad|iPod/.test(ua) && (/Firefox\/|OPR\/|Opera/.test(ua) || isArc());
+  const isArc = () => !!getComputedStyle(document.documentElement).getPropertyValue("--arc-palette-title").trim();
+  /* the browser's name for that message. Browsers built on Firefox can add their own name after it, so only plain Firefox is called Firefox. */
+  const browser = () => /OPR\/|Opera/.test(ua) ? "Opera" : isArc() ? "Arc" : /Firefox\/[\d.]+$/.test(ua) && !/Seamonkey/i.test(ua) ? "Firefox" : "Your current browser";
   function howTo() {
     const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
     if (ios) return ["Add Nexus to your Home Screen, and it opens in its own window.", ["Tap the Share button in your browser.", "Choose Add to Home Screen.", "Tap Add."]];
-    if (/Firefox\//.test(ua) && !android) return ["Firefox can't install Nexus from here. Open this page in Chrome or Edge and press Install the app there.", []];
+    if (cant()) return [browser() + " doesn't support the isolated app. Open Nexus in Chrome or Edge to install it.", [], "Can't install here"];
     if (android) return ["Your browser can add Nexus from its menu.", ["Open the browser's menu.", "Choose Install app or Add to Home screen.", "Confirm."]];
     if (/Safari\//.test(ua) && !/Chrom(e|ium)\/|Edg\/|OPR\//.test(ua)) return ["Safari adds Nexus to your Dock. This needs macOS Sonoma or newer.", ["Open the File menu at the top of the screen.", "Choose Add to Dock.", "Click Add."]];
     return ["Your browser didn't offer to install Nexus. If you have it already, open it from your apps. If not:", ["Click the install icon at the right end of the address bar.", "Click Install.", "No icon there? Open this page in Chrome or Edge."]];
@@ -94,12 +99,13 @@
   /* the browser's install window can take a moment to be ready after the page opens */
   const chromium = /Chrom(e|ium)\//.test(ua) && "onbeforeinstallprompt" in window;
   async function install() {
-    if (!ask && chromium) { label("Getting ready…", true); await Promise.race([new Promise(ok => asked.push(ok)), wait(2500)]); label("Install the app"); }
+    if (!ask && chromium && !cant()) { label("Getting ready…", true); await Promise.race([new Promise(ok => asked.push(ok)), wait(2500)]); label("Install the app"); }
     if (ask) {
       const e = ask; ask = null;  /* each one can be used once; the browser sends another if it's turned down */
       try { await e.prompt(); await e.userChoice; return; } catch (err) { console.warn("[nexus] install", err); }
     }
-    const [text, steps] = howTo();
+    const [text, steps, title] = howTo();
+    $("#instT").textContent = title || "Install Nexus";
     $("#instP").textContent = text; $("#instL").hidden = !steps.length;
     $("#instL").replaceChildren(...steps.map(s => { const li = document.createElement("li"); li.textContent = s; return li; }));
     $("#inst").showModal();
