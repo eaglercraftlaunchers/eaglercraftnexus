@@ -217,11 +217,12 @@
   const keepTyped = n => { try { sessionStorage.setItem(TYPED, n); } catch (e) {} };
   function firstRun() {
     if (S.name) return;
+    const signIn = asked() === "signin"; if (signIn) asked(true);
     $("#login").hidden = false;
     $("#loginName").value = typedName();
     const step = id => { $("#lgName").hidden = id !== "name"; $("#lgAuth").hidden = id !== "auth"; };
     const say = (t, info) => { $("#loginErr").classList.toggle("info", !!info); $("#loginErr").textContent = t; };
-    const finish = () => { keepTyped(""); $("#login").hidden = true; paintMe(); paintHome(); if (window.NImport) NImport.maybeAsk(); };
+    const finish = () => { keepTyped(""); $("#login").hidden = true; paintMe(); paintHome(); if (!openAsked() && window.NImport) NImport.maybeAsk(); };
     const valid = () => {
       const n = cleanName($("#loginName").value), err = nameError(n);
       say(err); if (err) { $("#loginName").focus(); return ""; }
@@ -267,7 +268,17 @@
     $("#loginName").onkeydown = e => { if (e.key === "Enter") $("#loginGo").click(); };
     /* already signed in when the page opened (or reloaded after signing in) */
     addEventListener("nexus:synced", () => { if (!S.name && signedIn() && !$("#lgName").hidden && !$("#lgCreate").hidden) signedInStep(); });
-    setTimeout(() => $("#loginName").focus(), 50);
+    if (signIn) toAuth("in"); else setTimeout(() => $("#loginName").focus(), 50);
+  }
+  /* what the welcome page (js/welcome.js) asked to open here: "signin" or "report". Read once per ask. */
+  function asked(clear) { try { const a = sessionStorage.getItem("nexus.open") || ""; if (clear) sessionStorage.removeItem("nexus.open"); return a; } catch (e) { return ""; } }
+  function openAsked() {
+    const a = asked(true);
+    if (a === "report") { NFeedback.open(); return true; }
+    if (a !== "signin" && a !== "account") return false;
+    const go = () => { if (ACC() && ACC().ready) { removeEventListener("nexus:account", go); if (!$("#scrim").hidden) return; if (!signedIn()) authModal("in"); else if (a === "account") appSettings("account"); } };
+    addEventListener("nexus:account", go); go();
+    return true;
   }
 
   /* ---------- modal ---------- */
@@ -916,12 +927,14 @@
   if (navigator.windowControlsOverlay) navigator.windowControlsOverlay.addEventListener("geometrychange", appMode);
   $("#acFull").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
   $("#acClose").onclick = () => window.close();
+  /* opened as the installed app: the welcome page's install button then says so (js/welcome.js) */
+  if (WCO.matches || matchMedia("(display-mode: standalone)").matches) try { localStorage.setItem("nexus.installed", "1"); } catch (e) {}
   appMode();
 
   /* boot */
   document.addEventListener("DOMContentLoaded", () => {
     paintMe(); paintBell(); paintNet(); route(); firstRun();
-    if (S.name && window.NImport) NImport.maybeAsk();
+    if (S.name && !openAsked() && window.NImport) NImport.maybeAsk();
     (window.FSkins ? FSkins.ready : Promise.resolve()).then(paintMe);
   });
 })();

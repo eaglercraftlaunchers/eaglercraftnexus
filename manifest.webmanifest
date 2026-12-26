@@ -1,9 +1,21 @@
 {
   "name": "Eaglercraft Nexus",
   "short_name": "Nexus",
-  "id": "./",
-  "start_url": "./",
+  "id": "/eaglercraftnexus/",
+  "start_url": "launcher.html",
   "scope": "./",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://eaglercraftlaunchers.github.io/eaglercraftnexus/manifest.webmanifest",
+      "id": "https://eaglercraftlaunchers.github.io/eaglercraftnexus/"
+    },
+    {
+      "platform": "webapp",
+      "url": "https://eaglercraftlaunchers.github.io/eaglercraftnexus/manifest.webmanifest",
+      "id": "https://eaglercraftlaunchers.github.io/"
+    }
+  ],
   "display": "standalone",
   "display_override": [
     "window-controls-overlay",

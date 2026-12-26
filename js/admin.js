@@ -209,7 +209,7 @@
   let shownFor = null, run = 0;
   function gate(head, text, button) {
     accounts = null; $("#adNav").hidden = true;
-    $("#adMain").innerHTML = `<div class="ad-gate"><div class="empty" role="status"><b>${head}</b><span>${text}</span>${button || ""}<a class="btn" href="./">Back to Nexus</a></div></div>`;
+    $("#adMain").innerHTML = `<div class="ad-gate"><div class="empty" role="status"><b>${head}</b><span>${text}</span>${button || ""}<a class="btn" href="launcher.html">Back to Nexus</a></div></div>`;
   }
   const SIGN_IN = t => `<button type="button" class="btn btn-acc" id="adIn">${t}</button>`, RETRY = `<button type="button" class="btn btn-acc" id="adRetry">Try again</button>`;
   async function start() {
