@@ -102,10 +102,6 @@ This runs wherever Nexus and the games share an address, so everywhere but local
 
 **GitHub Pages** (the old address) still serves `main`, `/ (root)`. The game repos have to stay on GitHub Pages.
 
-### Moving from the old address
-
-Browsers keep each address's saves apart. On the old address `js/move.js` shows a "Nexus has a new address" bar once Nexus answers at the new one. **Move my stuff** opens `move.html` (`js/movein.js`) there and sends it the worlds, Locker, settings and screenshots. Nothing is deleted, nothing at the new address is replaced, and the sign-in isn't sent. The new address is `NEW` in `js/move.js`.
-
 ## Credits
 
 Fan-made. Not affiliated with Mojang or Microsoft. 3D skin viewer: [skinview3d](https://github.com/bs-community/skinview3d) (MIT, `vendor/`). Game builds: Feather Launcher's copies.

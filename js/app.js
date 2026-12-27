@@ -757,10 +757,7 @@
         body.innerHTML = H("Import", "", "FROM FEATHERLAUNCHER.PAGES.DEV") + `<div class="mlist" style="flex:none;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
           <p style="margin:0">Bring your stuff over from <b>featherlauncher.pages.dev</b>. A small window from that site opens for a moment, then you pick what to import.</p>
           ${window.NImport ? NImport.WHAT_HTML : ""}
-          <div><button class="btn btn-acc" id="asImp">Import from featherlauncher.pages.dev</button></div></div>` + (/\.github\.io$/.test(location.hostname) ? "" : `
-          <div class="mlist" style="flex:none;padding:20px 22px;display:flex;flex-direction:column;gap:14px;margin-top:14px">
-          <p style="margin:0">Played Nexus at <b>eaglercraftlaunchers.github.io</b> before? Your worlds, skins and settings from there can move here. The old address opens in a new tab and does the rest.</p>
-          <div><a class="btn" href="https://eaglercraftlaunchers.github.io/eaglercraftnexus/launcher.html?move=1" target="_blank" rel="noopener">Move from the old address</a></div></div>`);
+          <div><button class="btn btn-acc" id="asImp">Import from featherlauncher.pages.dev</button></div></div>`;
         $("#asImp", body).onclick = () => window.NImport && NImport.start();
       } else if (t === "notifications") {
         body.innerHTML = H("Notifications", "", "") + `<div class="mlist" style="flex:none">` +
