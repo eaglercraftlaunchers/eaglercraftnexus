@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png?v=2">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/nexus.css?v=30">
+<link rel="stylesheet" href="css/nexus.css?v=31">
 </head>
 <body>
 <!-- ================= first run: pick a name ================= -->
@@ -186,8 +186,9 @@
 
       <!-- ---------- SERVERS ---------- -->
       <section class="view view-pad" data-view="servers">
-        <div class="title-row"><h1 class="title">SERVERS</h1><label class="search search-w"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="svSearch" placeholder="Find a server…"></label><span class="muted sm" id="svNote"></span></div>
-        <div class="svgrid" id="svgrid"></div>
+        <div id="svList"><div class="title-row"><h1 class="title">SERVERS</h1><label class="search search-w"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="svSearch" placeholder="Find a server…"></label><span class="muted sm" id="svNote"></span></div>
+        <div class="svgrid" id="svgrid"></div></div>
+        <div class="sp" id="svPage" hidden></div>
       </section>
 
       <!-- ---------- GALLERY ---------- -->
@@ -260,7 +261,7 @@
 <script src="js/analytics.js?v=3"></script>
 <script src="js/chatfilter.js?v=1"></script>
 <script src="js/friends.js?v=4"></script>
-<script src="js/app.js?v=35"></script>
+<script src="js/app.js?v=36"></script>
 <script src="js/install.js?v=1"></script>
 <script src="js/relay.js?v=3"></script>
 <script src="js/fworlds.js?v=16"></script>
