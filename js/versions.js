@@ -77,6 +77,9 @@
     {id: "lunar", label: "Lunar", items: [c("lunar", "Lunar", "26.2", "lunar", "WASM", V1 + "lunar-26.2/index.html", 45262706)]},
     {id: "oneclient", label: "OneClient", items: [c("oneclient", "OneClient", "26.2", "oneclient", "WASM", V1 + "oneclient-26.2/index.html", 146406141, {files: ["parts/oneclient-0.txt", "parts/oneclient-1.txt", "parts/oneclient-2.txt", "parts/oneclient-3.txt", "parts/oneclient-4.txt"]})]},
     {id: "dawn", label: "Dawn", items: [c("dawn", "Dawn", "26.2", "dawn", "WASM", V1 + "dawn-26.2/index.html", 70478939)]},
+    /* EaglercraftX 1.14.4 clients save the name and the number of a built-in skin, never a custom skin, so only the name
+       can be handed over (scripts/add-profile-sync-114.py in the featherlauncher repo) */
+    {id: "eb-1.14.4", label: "EB Client", items: [c("eb-1.14.4", "EB Client 1.14.4", "1.14.4", "eb", "WASM", FL + "eb-1.14.4-wasm/index.html", 36161063, {syncs: "name"})]},
     {id: "solix", label: "SolixClient", items: [c("solix", "SolixClient", "1.14.4", "solix", "WASM", V1 + "solix-1.14.4-wasm/index.html", 38780936, {syncs: "name"})]},
     {id: "tuff", label: "Tuff Client", items: [
       c("tuff", "Tuff Client", "1.12.2", "tuff", "WASM", FL + "tuff-1.12.2-wasm/index.html", 33998416),
@@ -90,12 +93,7 @@
       c("astra-2", "Astra Client 2", "Astra 2 · 1.8.8", "astra", "WASM", FL + "astra2-1.8.8-wasm/index.html", 32772026)
     ]},
     {id: "shadow", label: "Shadow Client", items: [c("shadow", "Shadow Client", "1.8.8", "shadow", "JS", FL + "shadow-1.8.8-js/index.html", 74262213)]},
-    /* EaglercraftX 1.14.4 clients save the name and the number of a built-in skin, never a custom skin, so only the name
-       can be handed over (scripts/add-profile-sync-114.py in the featherlauncher repo). EB starts on 1.8.8 for that reason. */
-    {id: "eb", label: "EB Client", items: [
-      c("eb", "EB Client 1.8.8", "1.8.8", "eb", "WASM", FL + "eb-1.8.8-wasm/index.html", 18073755),
-      c("eb-1.14.4", "EB Client 1.14.4", "1.14.4", "eb", "WASM", FL + "eb-1.14.4-wasm/index.html", 36161063, {syncs: "name"})
-    ]}
+    {id: "eb", label: "EB Client", items: [c("eb", "EB Client 1.8.8", "1.8.8", "eb", "WASM", FL + "eb-1.8.8-wasm/index.html", 18073755)]}
   ];
   /* every version and client. ver: the Minecraft version to show; short: what to call it in a sentence; client: the
      client's name (only clients have it) */
