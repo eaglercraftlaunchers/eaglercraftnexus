@@ -3,7 +3,7 @@
    Browsers don't share a page's download with the game's frame, and won't keep files this big when the device is low on
    space, so without this a game was downloaded twice per launch. NGames downloads it once into its own cache and sw.js
    opens it from there, on every later launch too.
-   Only used where Nexus and the games share an address (eaglercraftlaunchers.github.io), so worlds and settings stay
+   Only used where Nexus and the games share an address (the live sites, not localhost; see js/versions.js), so worlds and settings stay
    where they are. Anywhere else, or if saving fails, the game opens straight from its own address.
    ============================================================ */
 (function () {

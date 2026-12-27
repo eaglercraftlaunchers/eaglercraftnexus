@@ -7,6 +7,11 @@
   "related_applications": [
     {
       "platform": "webapp",
+      "url": "https://eaglercraftnexus.pages.dev/manifest.webmanifest",
+      "id": "https://eaglercraftnexus.pages.dev/eaglercraftnexus/"
+    },
+    {
+      "platform": "webapp",
       "url": "https://eaglercraftlaunchers.github.io/eaglercraftnexus/manifest.webmanifest",
       "id": "https://eaglercraftlaunchers.github.io/eaglercraftnexus/"
     },

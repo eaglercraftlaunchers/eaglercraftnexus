@@ -360,7 +360,7 @@
   addEventListener("online", paintNet); addEventListener("offline", paintNet);
   $("#offHelp").onclick = e => { e.preventDefault(); openModal(`<div class="up-pop" style="width:min(520px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
     <h2 style="margin:0;font-size:24px">Playing offline</h2>
-    <p class="muted" style="margin:0;line-height:1.5">Versions you've launched before usually still start from your browser's cache. To download a new version, check your Wi-Fi, turn off any VPN or school filter that blocks github.io, then reload Nexus.</p></div>`); };
+    <p class="muted" style="margin:0;line-height:1.5">Versions you've launched before usually still start from your browser's cache. To download a new version, check your Wi-Fi, turn off any VPN or school filter that blocks this site, then reload Nexus.</p></div>`); };
 
   /* ================= HOME ================= */
   function paintHome() {
@@ -772,7 +772,7 @@
         $("#asNt", body).onclick = () => { save("nexus.notifs", []); paintBell(); toast("Cleared"); };
       } else {
         body.innerHTML = H("Eaglercraft", " Nexus", "BUILD 1.0.0") + `<div class="mlist" style="flex:none;padding:20px;line-height:1.6;color:#cfcad4">
-          Eaglercraft Nexus plays Eaglercraft right in your browser. The game files come from Feather Launcher's copies, so Nexus needs to be opened from <b>eaglercraftlaunchers.github.io</b> for your Locker name and skin to reach the games.
+          Eaglercraft Nexus plays Eaglercraft right in your browser. The game files are Feather Launcher's copies.
           <br><br>Fan-made. Not affiliated with Mojang or Microsoft. 3D skin viewer: skinview3d (MIT).
           <br><br><a class="btn" href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">View code on GitHub</a></div>`;
       }

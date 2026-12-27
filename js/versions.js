@@ -1,8 +1,10 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: the versions the launcher plays.
-   The game files are Feather Launcher's own copies on GitHub Pages. Nexus is meant to be served from the same
-   address (eaglercraftlaunchers.github.io/eaglercraftnexus/), so the games share its browser storage, which is how
-   the Locker's username and skin reach the game (js/skins.js).
+   The game files are Feather Launcher's own copies on GitHub Pages. They have to open from the same address as Nexus:
+   that way they share its browser storage, which is how the Locker's username and skin reach the game (js/skins.js).
+   On github.io they already do. Anywhere else (eaglercraftnexus.pages.dev) functions/[[path]].js passes them through
+   under Nexus's own address, so build every game address from GH and never write github.io in one. Opened on this
+   computer (localhost or a file) there is no such function, so the games come from github.io without the sync.
 
    VERSION_GROUPS: one card on the Versions page each. A card with more than one version gets a dropdown.
    Each version: id, name, img (card art in images/versions/), builds (label "WASM" / "JS" / "", url, size in bytes
@@ -11,7 +13,8 @@
    CLIENTS: the same, for the modded clients on the Clients page.
    ============================================================ */
 (function () {
-  const GH = "https://eaglercraftlaunchers.github.io/";
+  const LOCAL = !/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const GH = LOCAL ? "https://eaglercraftlaunchers.github.io/" : location.origin + "/";
   const FL = GH + "featherlauncher/clients/";
   const V1 = GH + "featherlauncher-versions1/";
   const V2 = GH + "featherlauncher-versions2/";
