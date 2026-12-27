@@ -40,7 +40,7 @@ The list lives in `js/versions.js`.
 
 ## Clients
 
-Picking Modded on the Versions page shows 13 modded clients (`CLIENTS` in `js/versions.js`), the most popular first. The game files are Feather Launcher's.
+Picking Modded on the Versions page shows 13 modded clients (`CLIENTS` in `js/versions.js`), the newest Minecraft version first. The game files are Feather Launcher's.
 
 | Client | Minecraft | Follows the Locker |
 |---|---|---|

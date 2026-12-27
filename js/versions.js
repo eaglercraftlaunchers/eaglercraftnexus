@@ -63,7 +63,7 @@
       v("1.8.8", "EaglercraftX 1.8.8", "1-8-8", [b("WASM", FL + "1.8.8-wasm/index.html", 17066382), b("JS", FL + "1.8.8-js/index.html", 36243461)], {tag: "Popular"})
     ]}
   ];
-  /* The modded clients: one card each, like VERSION_GROUPS, in this order (the most popular first). A client with more
+  /* The modded clients: one card each, like VERSION_GROUPS, in this order: the newest Minecraft version first, then the most popular. A client with more
      than one version gets a dropdown, and its first version is the one it starts on.
      c(id, name, version, art in images/clients/, label, url, size, extra). ids are Feather Launcher's.
      files: the game's other files, for one that isn't a single page. They're saved with it (js/games.js); size counts them. */
@@ -72,30 +72,30 @@
     return Object.assign({id, name, ver, img: "images/clients/" + img + ".webp", builds: [Object.assign(b(label, url, size), files && {files})], syncs: "full"}, more);
   };
   window.CLIENTS = [
+    {id: "dylan", label: "Dylan Client", items: [c("dylan", "Dylan Client", "26.3", "dylan", "WASM", FL + "dylan-26.3/index.html", 88345987, {note: "Needs WebGPU"})]},
+    {id: "opus", label: "Opus Client", items: [c("opus", "Opus Client", "26.2", "opus", "WASM", X + "opus-26.2/index.html", 138349219, {files: ["opus-0.bin", "opus-1.bin", "opus-2.bin"]})]},
+    {id: "lunar", label: "Lunar", items: [c("lunar", "Lunar", "26.2", "lunar", "WASM", V1 + "lunar-26.2/index.html", 45262706)]},
+    {id: "oneclient", label: "OneClient", items: [c("oneclient", "OneClient", "26.2", "oneclient", "WASM", V1 + "oneclient-26.2/index.html", 146406141, {files: ["parts/oneclient-0.txt", "parts/oneclient-1.txt", "parts/oneclient-2.txt", "parts/oneclient-3.txt", "parts/oneclient-4.txt"]})]},
+    {id: "dawn", label: "Dawn", items: [c("dawn", "Dawn", "26.2", "dawn", "WASM", V1 + "dawn-26.2/index.html", 70478939)]},
+    {id: "solix", label: "SolixClient", items: [c("solix", "SolixClient", "1.14.4", "solix", "WASM", V1 + "solix-1.14.4-wasm/index.html", 38780936, {syncs: "name"})]},
+    {id: "tuff", label: "Tuff Client", items: [
+      c("tuff", "Tuff Client", "1.12.2", "tuff", "WASM", FL + "tuff-1.12.2-wasm/index.html", 33998416),
+      c("tuff-beta", "Tuff Client Beta", "Beta · 1.12.2", "tuff", "WASM", FL + "tuff-beta-1.12.2-wasm/index.html", 30872063)
+    ]},
+    {id: "pixel", label: "Pixel Client", items: [c("pixel", "Pixel Client", "1.12.2", "pixel", "WASM", FL + "pixel-1.12.2-wasm/index.html", 26494544)]},
+    {id: "modern", label: "Modern Client", items: [c("modern", "Modern Client", "1.12.2", "modern", "WASM", FL + "modern-1.12.2-wasm/index.html", 44921378, {files: ["assets.epk", "classes.wasm", "classes.wasm-deobfuscator.wasm", "classes.wasm.teadbg", "eagruntime.js", "loader.js", "loader.wasm", "crashLogo.png", "favicon.png", "pressAnyKey.png", "splash.png"]})]},
     {id: "resent", label: "Resent Client", items: [c("resent", "Resent Client", "1.8.8", "resent", "WASM", FL + "resent-1.8.8-wasm/index.html", 16153391)]},
     {id: "astra", label: "Astra Client", items: [
       c("astra", "Astra Client", "1.8.8", "astra", "WASM", V2 + "astra-1.8.8-wasm/index.html", 50763239),
       c("astra-2", "Astra Client 2", "Astra 2 · 1.8.8", "astra", "WASM", FL + "astra2-1.8.8-wasm/index.html", 32772026)
     ]},
     {id: "shadow", label: "Shadow Client", items: [c("shadow", "Shadow Client", "1.8.8", "shadow", "JS", FL + "shadow-1.8.8-js/index.html", 74262213)]},
-    {id: "tuff", label: "Tuff Client", items: [
-      c("tuff", "Tuff Client", "1.12.2", "tuff", "WASM", FL + "tuff-1.12.2-wasm/index.html", 33998416),
-      c("tuff-beta", "Tuff Client Beta", "Beta · 1.12.2", "tuff", "WASM", FL + "tuff-beta-1.12.2-wasm/index.html", 30872063)
-    ]},
-    {id: "pixel", label: "Pixel Client", items: [c("pixel", "Pixel Client", "1.12.2", "pixel", "WASM", FL + "pixel-1.12.2-wasm/index.html", 26494544)]},
     /* EaglercraftX 1.14.4 clients save the name and the number of a built-in skin, never a custom skin, so only the name
        can be handed over (scripts/add-profile-sync-114.py in the featherlauncher repo). EB starts on 1.8.8 for that reason. */
     {id: "eb", label: "EB Client", items: [
       c("eb", "EB Client 1.8.8", "1.8.8", "eb", "WASM", FL + "eb-1.8.8-wasm/index.html", 18073755),
       c("eb-1.14.4", "EB Client 1.14.4", "1.14.4", "eb", "WASM", FL + "eb-1.14.4-wasm/index.html", 36161063, {syncs: "name"})
-    ]},
-    {id: "modern", label: "Modern Client", items: [c("modern", "Modern Client", "1.12.2", "modern", "WASM", FL + "modern-1.12.2-wasm/index.html", 44921378, {files: ["assets.epk", "classes.wasm", "classes.wasm-deobfuscator.wasm", "classes.wasm.teadbg", "eagruntime.js", "loader.js", "loader.wasm", "crashLogo.png", "favicon.png", "pressAnyKey.png", "splash.png"]})]},
-    {id: "dylan", label: "Dylan Client", items: [c("dylan", "Dylan Client", "26.3", "dylan", "WASM", FL + "dylan-26.3/index.html", 88345987, {note: "Needs WebGPU"})]},
-    {id: "opus", label: "Opus Client", items: [c("opus", "Opus Client", "26.2", "opus", "WASM", X + "opus-26.2/index.html", 138349219, {files: ["opus-0.bin", "opus-1.bin", "opus-2.bin"]})]},
-    {id: "lunar", label: "Lunar", items: [c("lunar", "Lunar", "26.2", "lunar", "WASM", V1 + "lunar-26.2/index.html", 45262706)]},
-    {id: "oneclient", label: "OneClient", items: [c("oneclient", "OneClient", "26.2", "oneclient", "WASM", V1 + "oneclient-26.2/index.html", 146406141, {files: ["parts/oneclient-0.txt", "parts/oneclient-1.txt", "parts/oneclient-2.txt", "parts/oneclient-3.txt", "parts/oneclient-4.txt"]})]},
-    {id: "dawn", label: "Dawn", items: [c("dawn", "Dawn", "26.2", "dawn", "WASM", V1 + "dawn-26.2/index.html", 70478939)]},
-    {id: "solix", label: "SolixClient", items: [c("solix", "SolixClient", "1.14.4", "solix", "WASM", V1 + "solix-1.14.4-wasm/index.html", 38780936, {syncs: "name"})]}
+    ]}
   ];
   /* every version and client. ver: the Minecraft version to show; short: what to call it in a sentence; client: the
      client's name (only clients have it) */
