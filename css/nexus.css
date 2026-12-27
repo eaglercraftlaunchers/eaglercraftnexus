@@ -402,6 +402,8 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .up-f input[type=text]{height:42px;background:#131313;border:1px solid var(--line2);border-radius:8px;padding:0 12px;font-size:17px;outline:0}
 .up-f .rr{display:flex;align-items:center;gap:22px;margin-top:4px}
 .up-f .btn-green{margin-left:auto;height:44px;padding:0 30px;font-size:19px;font-weight:600}
+/* phones: the skin upload popup stacks, so its Save button stays on the screen */
+@media (max-width:640px){.up-skin{min-width:0;flex-direction:column;gap:14px;padding:28px 20px 22px} .up-skin .up-prev{width:100%;height:130px} .up-skin .up-prev canvas{height:110px} .up-skin .up-f{flex:none;min-width:0} .up-skin input[type=text]{width:100%;min-width:0} .up-skin .rr{flex-wrap:wrap;gap:14px 18px}}
 
 /* ---------- relay (js/relay.js): laid out like Discord's direct messages ---------- */
 .view-relay.on{display:flex}
@@ -648,6 +650,9 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .home-in,.view-pad{padding:28px 18px}
   .news{grid-template-columns:1fr} .vgrid{grid-template-columns:1fr} .hello,.hello-me{font-size:24px}
   .title{font-size:22px;margin-bottom:24px} .title-row{flex-wrap:wrap;gap:14px}
+  /* the preview sits above the upload box and skins; swiping up or down on it scrolls the page, sideways turns the skin */
+  .lk-top{flex-direction:column;gap:28px;margin-bottom:40px} .lk-side{flex:none;width:100%} .lk-view{height:340px} .lk-view canvas{touch-action:pan-y!important}
+  .lk-name{min-width:0} .lk-name input{min-width:0;flex:0 1 190px}
   .lk-cur{width:100%} .lk-uprow{flex-direction:column} .lk-vsep{display:none} .skrow,.skrow-wide{grid-template-columns:repeat(2,minmax(0,1fr))}
   .gagrid{grid-template-columns:1fr} 
   /* phones: the list and the open chat take turns */
