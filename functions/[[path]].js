@@ -31,6 +31,8 @@ export async function onRequest({request}) {
 
   const out = new Headers();
   for (const h of KEEP) { const v = r.headers.get(h); if (v) out.set(h, v); }
+  /* Cloudflare drops the ETag of a page it compresses itself, so js/games.js reads this copy of it to notice updated games */
+  if (!raw && r.headers.get("etag")) out.set("x-game-etag", r.headers.get("etag"));
   if (raw) {
     out.set("content-type", TYPES[path.split(".").pop().toLowerCase()] || "application/octet-stream");
     out.delete("etag");  /* another kind of tag than GitHub Pages', so js/games.js would think the game changed */

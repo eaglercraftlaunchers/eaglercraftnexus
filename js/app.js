@@ -270,11 +270,12 @@
     addEventListener("nexus:synced", () => { if (!S.name && signedIn() && !$("#lgName").hidden && !$("#lgCreate").hidden) signedInStep(); });
     if (signIn) toAuth("in"); else setTimeout(() => $("#loginName").focus(), 50);
   }
-  /* what the welcome page (js/welcome.js) asked to open here: "signin" or "report". Read once per ask. */
+  /* what the welcome page (js/welcome.js) asked to open here: "signin", "account", "report" or "install". Read once per ask. */
   function asked(clear) { try { const a = sessionStorage.getItem("nexus.open") || ""; if (clear) sessionStorage.removeItem("nexus.open"); return a; } catch (e) { return ""; } }
   function openAsked() {
     const a = asked(true);
     if (a === "report") { NFeedback.open(); return true; }
+    if (a === "install") { NInstall.open(); return true; }
     if (a !== "signin" && a !== "account") return false;
     const go = () => { if (ACC() && ACC().ready) { removeEventListener("nexus:account", go); if (!$("#scrim").hidden) return; if (!signedIn()) authModal("in"); else if (a === "account") appSettings("account"); } };
     addEventListener("nexus:account", go); go();
@@ -927,7 +928,7 @@
   if (navigator.windowControlsOverlay) navigator.windowControlsOverlay.addEventListener("geometrychange", appMode);
   $("#acFull").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
   $("#acClose").onclick = () => window.close();
-  /* opened as the installed app: the welcome page's install button then says so (js/welcome.js) */
+  /* opened as the installed app: js/install.js then says so */
   if (WCO.matches || matchMedia("(display-mode: standalone)").matches) try { localStorage.setItem("nexus.installed", "1"); } catch (e) {}
   appMode();
 

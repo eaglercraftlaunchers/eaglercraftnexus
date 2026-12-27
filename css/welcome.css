@@ -44,9 +44,6 @@ h1,h2,h3,p,ul{margin:0;padding:0}
 .brand img{width:52px;height:52px}
 .nav-links{display:flex;gap:32px;margin-left:auto;margin-right:4px;font-size:15px;color:var(--mid)}
 .nav-links a:hover{color:#fff}
-.me{display:none;flex:none;width:46px;height:46px;padding:4px;border:1px solid var(--line);border-radius:10px;transition:border-color .2s} .me:hover{border-color:var(--acc)}
-.me canvas{display:block;width:100%;height:100%;border-radius:6px;image-rendering:pixelated}
-.signed-in #signIn{display:none} .signed-in .me{display:block}
 
 /* ---------- hero ---------- */
 .hero{display:grid;grid-template-columns:1fr 380px;align-items:center;gap:40px;padding:158px 0 70px}
@@ -90,11 +87,6 @@ h3{font-size:29px;font-weight:600;line-height:1.15;letter-spacing:-.02em}
 .support svg{color:var(--acc)} .support:hover{background:#1a161d}
 
 /* ---------- install steps ---------- */
-.inst{width:min(440px,100% - 40px);padding:30px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);color:var(--text)}
-.inst[open]{animation:fadeUp .35s var(--ease)} .inst::backdrop{background:rgba(3,2,4,.75);animation:ldIn .3s ease}
-.inst h2{font-size:29px} .inst p{margin:12px 0 0;color:var(--mid)}
-.inst ol{margin:16px 0 0;padding-left:22px} .inst li{padding:4px 0 4px 6px} .inst li::marker{color:var(--acc);font-weight:600}
-.inst .btn{width:100%;margin-top:24px}
 
 /* ---------- loading screen ---------- */
 .ld{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);animation:ldIn .45s ease}
@@ -125,7 +117,7 @@ h1{animation:fadeUp .8s var(--ease) backwards} h1 span{animation:fadeUp .8s .1s 
 @media (max-width:1080px){.nav-links{display:none}.nav-get{margin-left:auto}.hero{grid-template-columns:1fr 340px}.panel{grid-template-columns:1fr;gap:30px}}
 @media (max-width:760px){
   .wrap{width:calc(100% - 40px)}
-  .nav-in{height:68px;gap:10px} .brand{font-size:21px} .brand img{width:42px;height:42px} .nav-get{display:none} #signIn,.me{margin-left:auto;height:42px} .me{width:42px}
+  .nav-in{height:68px;gap:10px} .brand{font-size:21px} .brand img{width:42px;height:42px} .nav-get{display:none} #signIn{margin-left:auto;height:42px}
   .hero{grid-template-columns:1fr;gap:26px;padding:60px 0 46px} .hero-side p{font-size:17.5px}
   .shot{border-radius:9px}
   .sec{padding-top:90px} .tabs{gap:0;margin:26px 0} .tabs button{flex:1;justify-content:center;margin-right:0;padding:12px 2px 13px;font-size:15px;gap:7px} .tabs svg{width:17px;height:17px}
@@ -133,4 +125,4 @@ h1{animation:fadeUp .8s var(--ease) backwards} h1 span{animation:fadeUp .8s .1s 
   .last{padding-top:40px;padding-bottom:110px} .last .btn{display:flex;width:100%} .last .btn-app{height:52px;margin:12px 0 0} .foot{padding-bottom:100px} .foot nav{margin-left:0}
   .support{right:16px;bottom:16px}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.nav-in,h1,h1 span,.hero-side,.shot-hero,.panel.swap .panel-tx,.panel.swap .shot,.ld,.ld-in,.ld img,.inst[open],.inst::backdrop{animation:none}.tabs i,.ld-in{transition:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.nav-in,h1,h1 span,.hero-side,.shot-hero,.panel.swap .panel-tx,.panel.swap .shot,.ld,.ld-in,.ld img{animation:none}.tabs i,.ld-in{transition:none}}
