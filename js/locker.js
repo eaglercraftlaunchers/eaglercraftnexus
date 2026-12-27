@@ -106,7 +106,7 @@
     fr.onload = async () => {
       let c; try { c = F.to64(await imgOf(fr.result)); } catch (err) { toast(err.message || "Couldn't open that skin"); return; }
       let slim = isSlim(c);
-      const box = openModal(`<div class="up-pop"><button class="modal-x" data-close>${ICON.x}</button>
+      const box = openModal(`<div class="up-pop up-skin"><button class="modal-x" data-close>${ICON.x}</button>
         <div class="up-prev"><canvas id="upCv"></canvas></div>
         <div class="up-f"><label>Name</label><input type="text" id="upName" maxlength="24" placeholder="unnamed-${lib().length + 1}" value="${esc(file.name.replace(/\.[^.]+$/, "").slice(0, 24))}">
           <label>File</label><input type="text" value="${esc(file.name)}" disabled>
