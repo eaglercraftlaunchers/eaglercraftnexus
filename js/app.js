@@ -595,12 +595,22 @@
   const vtHit = (v, words) => { const t = [v.name, v.client, v.ver].join(" ").toLowerCase(); return words.every(w => t.includes(w)); };
   const vtFind = (type, words) => VTYPES[type].groups.filter(g => g.items.some(v => vtHit(v, words)));
   function setType(t) {
+    const swap = t !== vtype;
     vtype = t; vtPick = {};
     const {name, one} = VTYPES[t];
     $("#vtBtn").innerHTML = `<span>${name}</span>${ICON.down}`;
     $("#vtList").innerHTML = Object.entries(VTYPES).map(([id, x]) => `<button type="button" data-vt="${id}" class="${id === t ? "on" : ""}" aria-pressed="${id === t}">${x.name}<small>${x.groups.length}</small></button>`).join("");
     $("#vtSearch").placeholder = `Search ${one}s…`; $("#vtSearch").setAttribute("aria-label", `Search ${one}s`);
-    paintVersions();
+    paintVersions(swap);
+    warmCards();
+  }
+  /* makes the other type's cards ahead, which loads their pictures, so they're there when the dropdown switches */
+  let warmed = false;
+  function warmCards() {
+    if (warmed) return;
+    warmed = true;
+    const go = () => { for (const t in VTYPES) if (t !== vtype) versionCards(t, VTYPES[t].groups, []).forEach(x => { const i = $("img", x); if (i.decode) i.decode().catch(() => {}); }); };
+    window.requestIdleCallback ? requestIdleCallback(go, {timeout: 1500}) : setTimeout(go, 400);
   }
   const vtOpen = on => { $("#vtList").hidden = !on; $("#vtBtn").setAttribute("aria-expanded", on); };
   $("#vtBtn").onclick = () => vtOpen($("#vtList").hidden);
@@ -609,23 +619,54 @@
   document.addEventListener("click", e => { if (!e.target.closest("#vt")) vtOpen(false); });
   $("#vt").addEventListener("keydown", e => { if (e.key === "Escape" && !$("#vtList").hidden) { vtOpen(false); $("#vtBtn").focus(); } });
 
-  function paintVersions() {
-    const s = S.sel, words = vtWords(), groups = vtFind(vtype, words);
+  /* The cards stay on the page and only what changed in one is redrawn, so hovering, searching and picking don't flash.
+     swap: the type was switched, so the old cards fade out under the new ones. Otherwise new cards fade in and the rest
+     slide to their new place. */
+  const cardEls = new Map();
+  const calm = matchMedia("(prefers-reduced-motion:reduce)");
+  function paintVersions(swap) {
+    const grid = $("#vgrid"), before = new Map([...grid.children].map(x => [x, x.getBoundingClientRect()]));
+    const words = vtWords(), groups = vtFind(vtype, words), anim = !calm.matches && before.size && grid.animate;
+    $$(".vt-ghost").forEach(x => x.remove());
     if (!groups.length) {
       const other = Object.keys(VTYPES).find(t => t !== vtype && vtFind(t, words).length);
-      $("#vgrid").innerHTML = `<div class="empty" style="grid-column:1/-1"><b>No ${VTYPES[vtype].one}s match that search</b>${other ? `<button type="button" class="btn" data-vt="${other}">Look in ${VTYPES[other].name}</button>` : "<span>Try a different name or number.</span>"}</div>`;
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>No ${VTYPES[vtype].one}s match that search</b>${other ? `<button type="button" class="btn" data-vt="${other}">Look in ${VTYPES[other].name}</button>` : "<span>Try a different name or number.</span>"}</div>`;
       return;
     }
-    $("#vgrid").innerHTML = groups.map(g => {
+    const cards = versionCards(vtype, groups, words);
+    if (swap && anim) {
+      const ghost = document.createElement("div");
+      ghost.className = "vgrid vt-ghost"; ghost.setAttribute("aria-hidden", "true");
+      ghost.append(...grid.children); grid.before(ghost);
+      ghost.animate({opacity: [1, 0]}, {duration: 200, easing: "ease-out", fill: "forwards"}).onfinish = () => ghost.remove();
+    }
+    for (const x of [...grid.children]) if (!cards.includes(x)) x.remove();
+    cards.forEach((x, i) => { if (grid.children[i] !== x) grid.insertBefore(x, grid.children[i] || null); });
+    if (!anim) return;
+    for (const x of cards) if (x._move) { x._move.cancel(); x._move = null; }
+    const now = cards.map(x => x.getBoundingClientRect()); /* all read before any starts moving */
+    cards.forEach((x, i) => {
+      const old = !swap && before.get(x), dx = old ? old.left - now[i].left : 0, dy = old ? old.top - now[i].top : 0;
+      if (!old) x._move = x.animate({opacity: [0, 1], translate: ["0 8px", "0 0"]}, {duration: 260, delay: swap ? (i / 3 | 0) * 25 : 0, easing: "cubic-bezier(.2,.75,.25,1)", fill: "backwards"});
+      else if (Math.abs(dx) + Math.abs(dy) > 3) x._move = x.animate({translate: [`${dx}px ${dy}px`, "0 0"]}, {duration: 240, easing: "cubic-bezier(.2,.75,.25,1)"});
+    });
+  }
+  function versionCards(type, groups, words) {
+    const s = S.sel;
+    return groups.map(g => {
       const usual = g.items.find(v => v.id === (load("nexus.grp", {})[g.id])) || (g.items.some(v => v.id === s.id) ? findVersion(s.id) : g.items[0]);
       /* a search for one version of a card shows that version */
       const cur = vtPick[g.id] || vtHit(usual, words) ? usual : g.items.find(v => vtHit(v, words));
       const b = buildOf(cur, (cur.id === s.id ? s.build : "") || S.vset(cur.id).build || "WASM");
       const sel = cur.id === s.id;
       const big = g.id === "26" ? cur.id : g.label;
-      return `<div class="vc ${sel ? "sel" : ""} ${cur.client ? "vc-client" : ""}" data-g="${esc(g.id)}" data-id="${esc(cur.id)}" data-b="${esc(b.label)}">
-        <div class="vc-art" style="background-image:url('${esc(cur.img)}')"></div>
-        ${cur.client ? `<b class="vc-name">${esc(cur.client)}</b>` : `<div class="vc-big">${esc(big)}</div>`}
+      const key = type + ":" + g.id;
+      let el = cardEls.get(key);
+      if (!el) { el = document.createElement("div"); el.innerHTML = `<div class="vc-art"><img alt="" draggable="false"></div><div class="vc-in"></div>`; el.dataset.g = g.id; cardEls.set(key, el); }
+      el.className = "vc" + (sel ? " sel" : "") + (cur.client ? " vc-client" : "");
+      el.dataset.id = cur.id; el.dataset.b = b.label;
+      if (el._img !== cur.img) { el._img = cur.img; $(".vc-art img", el).src = cur.img; }
+      const inner = `${cur.client ? `<b class="vc-name">${esc(cur.client)}</b>` : `<div class="vc-big">${esc(big)}</div>`}
         ${cur.tag ? `<span class="vc-tag">${esc(cur.tag)}</span>` : ""}
         <div class="vc-dd"><button type="button" class="vc-ddb" ${g.items.length > 1 ? "" : "disabled"}>${esc(cur.ver)} ${g.items.length > 1 ? ICON.down : ""}</button>
           <div class="vc-ddl" hidden>${g.items.map(v => `<button type="button" data-pick="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.ver)}</button>`).join("")}</div></div>
@@ -635,8 +676,11 @@
           <span class="fill"></span>
           <button type="button" class="vc-gear" data-gear title="Version settings">${ICON.gear}</button>
           <button type="button" class="vc-go" data-go>LAUNCH</button>
-        </div></div>`;
-    }).join("");
+        </div>`;
+      if (el._inner !== inner) { el._inner = inner; $(".vc-in", el).innerHTML = inner; }
+      $(".vc-ddl", el).hidden = true;
+      return el;
+    });
   }
   $("#vgrid").onclick = e => {
     const vt = e.target.closest("[data-vt]"); if (vt) { setType(vt.dataset.vt); return; }

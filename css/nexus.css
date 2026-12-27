@@ -268,6 +268,11 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .vt-b:hover,.vt-b[aria-expanded=true]{border-color:#3a3341}
 .vt-b svg{width:16px;height:16px;transition:transform .15s} .vt-b[aria-expanded=true] svg{transform:rotate(180deg)}
 .vt-l{position:absolute;top:48px;right:0;z-index:6;min-width:100%;padding:5px;border-radius:10px;background:var(--panel2);border:1px solid var(--line2);box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.vt-stage{position:relative}
+.vt-ghost{position:absolute;top:0;left:0;right:0;pointer-events:none}
+.vt-l:not([hidden]){animation:vtIn .14s ease-out}
+@keyframes vtIn{from{opacity:0;transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.vt-l:not([hidden]){animation:none}}
 .vt-l button{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;height:36px;padding:0 11px;border-radius:6px;font-size:15px;color:#d6d2da}
 .vt-l button:hover,.vt-l button.on{color:#fff;background:rgba(255,255,255,.08)}
 .vt-l small{font-size:13px;color:var(--muted)}
@@ -276,12 +281,17 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .vc{position:relative;height:232px;border-radius:12px;overflow:hidden;border:1.5px solid #232323;background:#0e0e0e;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
 .vc:hover{border-color:#433a4c}
 .vc.sel{border-color:rgba(230,226,240,.55);box-shadow:0 0 0 4px rgba(255,255,255,.04),0 14px 40px rgba(0,0,0,.5);transform:translateY(-2px)}
-.vc-art{position:absolute;inset:0;background-size:cover;background-position:center 35%;filter:brightness(.3) saturate(.8);transition:filter .2s}
-.vc.sel .vc-art,.vc:hover .vc-art{filter:brightness(.55) saturate(1)}
+.vc-art{position:absolute;inset:0}
+.vc-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 35%}
+/* darkens the art. A plain layer, because a filter on every card made the page heavy to draw */
+.vc-art::after{content:"";position:absolute;inset:0;background:#000;opacity:.7;transition:opacity .2s}
+.vc.sel .vc-art::after,.vc:hover .vc-art::after{opacity:.45}
+.vc-in{display:contents}
 .vc-big{position:absolute;inset:0;display:grid;place-items:center;font-size:76px;font-weight:800;letter-spacing:-1px;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none}
 /* a client's card: its logo is in the art, so that stays bright and the name goes in the corner */
-.vc-client .vc-art{background-position:center;filter:brightness(.72) saturate(.95)}
-.vc-client.sel .vc-art,.vc-client:hover .vc-art{filter:none}
+.vc-client .vc-art img{object-position:center}
+.vc-client .vc-art::after{opacity:.28}
+.vc-client.sel .vc-art::after,.vc-client:hover .vc-art::after{opacity:0}
 .vc-name{position:absolute;right:9px;top:9px;z-index:1;height:38px;padding:0 14px;border-radius:7px;background:rgba(8,8,8,.9);display:flex;align-items:center;font-size:16px;font-weight:700;color:#fff}
 .vc-client .vc-sync{left:50%;right:auto;bottom:54px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 18px);padding:4px 10px;border-radius:7px;background:rgba(8,8,8,.9);color:#fff;text-shadow:none}
 .vc-dd{position:absolute;left:9px;top:9px;z-index:3}
