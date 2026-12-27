@@ -738,8 +738,3 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .imp-row .t b{font-size:15.5px}
 /* the face: 8x8 at (8,8) of the 64x64 skin, drawn 4x */
 .imp-skin{width:32px;height:32px;image-rendering:pixelated;background-size:256px 256px;background-position:-32px -32px;border-radius:4px}
-
-/* ---------- "Nexus has a new address" (js/move.js, old address only) ---------- */
-.move-bar{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:40;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;max-width:calc(100% - 40px);padding:10px 12px 10px 18px;border:1px solid var(--acc-line);border-radius:12px;background:#120d17;box-shadow:0 10px 34px rgba(0,0,0,.55)}
-body:has(.view.on[data-view=play]) .move-bar{display:none}
-@media (max-width:980px){.move-bar{bottom:76px;width:calc(100% - 24px);max-width:460px;box-sizing:border-box}.move-bar span{flex:1 1 100%;text-align:center}}
