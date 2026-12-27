@@ -6,7 +6,7 @@ A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4**, set y
 
 ## Welcome page
 
-`index.html` (`css/welcome.css`, `js/welcome.js`) is on GitHub Pages; the launcher (`launcher.html`) is on Cloudflare Pages. The **Launch Nexus** buttons show a loading screen, then open the launcher. Old launcher links (`./#versions`), and `launcher.html` on github.io, go straight to it. `LAUNCHER` in `js/welcome.js`, and the links in `index.html` and `launcher.html`, hold the launcher's address. The pictures are in `images/welcome/`.
+`index.html` (`css/welcome.css`, `js/welcome.js`) is on GitHub Pages; the launcher (`launcher.html`) is on Cloudflare Pages. The **Launch Nexus** buttons show a loading screen, then open the launcher. Old launcher links (`./#versions`), and `launcher.html` on github.io, go straight to it. `LAUNCHER` in `js/welcome.js`, and the links in `index.html` and `launcher.html`, hold the launcher's address. **Friends** in its top bar goes to a section about friends (`#friends`). The pictures are in `images/welcome/`; the chat in `friends.webp` is made up.
 
 Browsers keep the two addresses' saved data apart, so the welcome page can't tell who's signed in or whether the app is installed. **Sign in**, **Support** and **Install the app** open the launcher with `?from=welcome&open=...`, and `openAsked` in `js/app.js` opens the right thing there (`js/install.js` for installing). The app's `id` in the manifest names Nexus's own folder, because the launcher used to share its address with others.
 

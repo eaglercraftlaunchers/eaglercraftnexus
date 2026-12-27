@@ -74,7 +74,7 @@
       seen.unobserve(e.target); e.target.classList.add("in");
       if (e.target.closest("#launcher")) document.querySelectorAll(".panel img").forEach(i => i.loading = "eager");  /* the other tabs' pictures, before they're opened */
     }), {rootMargin: "0px 0px -8% 0px"});
-    document.querySelectorAll("#launcher>h2,.tabs,#p-locker .panel-tx,#p-locker .shot,.cave-in>:not(.tags),.tags li,.last>*").forEach(n => {
+    document.querySelectorAll("#launcher>h2,.tabs,#p-locker .panel-tx,#p-locker .shot,.cave-in>:not(.tags),.tags li,#friends>:not(.facts),.facts li,.last>*").forEach(n => {
       if (n.getBoundingClientRect().top < innerHeight) return;
       n.classList.add("rv"); n.style.setProperty("--d", (n.matches(".tags li") ? [...n.parentNode.children].indexOf(n) * .06 : n.matches(".shot") ? .1 : 0) + "s");
       /* done: hand the element back to its own hover transitions */
