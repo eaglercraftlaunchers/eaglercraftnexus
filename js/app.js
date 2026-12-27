@@ -673,7 +673,7 @@
       let el = cardEls.get(key);
       if (!el) {
         el = document.createElement("div"); el.dataset.fam = f.id; cardEls.set(key, el);
-        el.innerHTML = `<div class="vc-art"><img src="${esc(f.img)}" alt="" draggable="false"></div><div class="vc-big">${esc(f.id)}</div>
+        el.innerHTML = `<div class="vc-art"><img src="${esc(f.img)}" alt="" draggable="false"></div><div class="vc-big">${esc(f.name)}</div>
           <b class="vc-name">${n} client${n === 1 ? "" : "s"}</b>
           <div class="vc-bot"><span class="vc-logos">${f.groups.slice(0, 5).map(g => `<img src="${esc(g.items[0].img)}" alt="" title="${esc(g.label)}" draggable="false">`).join("")}</span>
           <span class="fill"></span><button type="button" class="vc-go vc-open" aria-label="Open the ${esc(f.name)} clients">OPEN</button></div>`;
