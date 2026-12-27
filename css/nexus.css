@@ -270,6 +270,11 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .vc-art{position:absolute;inset:0;background-size:cover;background-position:center 35%;filter:brightness(.3) saturate(.8);transition:filter .2s}
 .vc.sel .vc-art,.vc:hover .vc-art{filter:brightness(.55) saturate(1)}
 .vc-big{position:absolute;inset:0;display:grid;place-items:center;font-size:76px;font-weight:800;letter-spacing:-1px;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none}
+/* a client's card: its logo is in the art, so that stays bright and the name goes in the corner */
+.vc-client .vc-art{background-position:center;filter:brightness(.72) saturate(.95)}
+.vc-client.sel .vc-art,.vc-client:hover .vc-art{filter:none}
+.vc-name{position:absolute;right:9px;top:9px;z-index:1;height:38px;padding:0 14px;border-radius:7px;background:rgba(8,8,8,.9);display:flex;align-items:center;font-size:16px;font-weight:700;color:#fff}
+.vc-client .vc-sync{left:50%;right:auto;bottom:54px;transform:translateX(-50%);max-width:calc(100% - 18px);padding:4px 10px;border-radius:7px;background:rgba(8,8,8,.9);color:#fff;text-shadow:none}
 .vc-dd{position:absolute;left:9px;top:9px;z-index:3}
 .vc-ddb{display:flex;align-items:center;gap:10px;height:38px;padding:0 14px;border-radius:7px;background:rgba(8,8,8,.92);font-weight:700;font-size:16px;color:#e8e5ec}
 .vc-ddb svg{width:16px;height:16px}

@@ -21,17 +21,27 @@
   const ready = () => !can ? Promise.resolve(false)
     : up || (up = Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(ok => setTimeout(ok, 4000, false))]).then(v => { if (!v) up = null; return v; }));
 
+  /* a game that isn't a single page lists its other files in js/versions.js: {game's address: [their addresses]} */
+  const FILES = new Map();
+  for (const v of window.ALL_VERSIONS) for (const b of v.builds) if (b.files) FILES.set(b.url, b.files.map(f => new URL(f, b.url).href));
+  const filesOf = url => [...(FILES.get(url) || []), url];
+
   async function saved(url) {
-    try { return await ready() && !!(await (await caches.open(CACHE)).match(url)); } catch (e) { return false; }
+    try {
+      if (!await ready()) return false;
+      const c = await caches.open(CACHE);
+      return (await Promise.all(filesOf(url).map(u => c.match(u)))).every(Boolean);
+    } catch (e) { return false; }
   }
   /* the address that opens the saved copy */
   const local = url => new URL("games" + new URL(url).pathname, location.href).href;
 
-  async function remove(url) { await (await caches.open(CACHE)).delete(url); note(url, null); }
+  async function remove(url) { const c = await caches.open(CACHE); for (const u of filesOf(url)) await c.delete(u); note(url, null); }
   /* makes room: the games played longest ago go first (only the download, never worlds) */
   async function trim(url, size) {
     const c = await caches.open(CACHE), all = info();
-    const old = (await c.keys()).map(r => r.url).filter(u => u !== url).sort((a, b) => ((all[a] || {}).at || 0) - ((all[b] || {}).at || 0));
+    const owner = new Map([...FILES].flatMap(([game, files]) => files.map(f => [f, game])));
+    const old = [...new Set((await c.keys()).map(r => owner.get(r.url) || r.url))].filter(u => u !== url).sort((a, b) => ((all[a] || {}).at || 0) - ((all[b] || {}).at || 0));
     while (old.length) {
       const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : {};
       if (old.length < KEEP && !(est.quota && est.quota - est.usage < size * 1.5)) break;
@@ -42,13 +52,16 @@
   /* downloads and saves a game. progress(bytes so far). Throws AbortError if cancelled; false if it couldn't be saved. */
   async function fetchInto(url, size, signal, progress) {
     await trim(url, size || 0).catch(() => {});
-    const r = await fetch(url, {signal});
-    if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
+    const c = await caches.open(CACHE);
     let got = 0;
-    const count = new TransformStream({transform(chunk, ctl) { got += chunk.byteLength; progress(got); ctl.enqueue(chunk); }});
-    const h = new Headers();
-    for (const k of ["Content-Type", "ETag", "Last-Modified"]) if (r.headers.get(k)) h.set(k, r.headers.get(k));
-    await (await caches.open(CACHE)).put(url, new Response(r.body.pipeThrough(count), {headers: h}));
+    for (const u of filesOf(url)) { /* the page itself goes last */
+      const r = await fetch(u, {signal});
+      if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
+      const count = new TransformStream({transform(chunk, ctl) { got += chunk.byteLength; progress(got); ctl.enqueue(chunk); }});
+      const h = new Headers();
+      for (const k of ["Content-Type", "ETag", "Last-Modified"]) if (r.headers.get(k)) h.set(k, r.headers.get(k));
+      await c.put(u, new Response(r.body.pipeThrough(count), {headers: h}));
+    }
     note(url, {at: Date.now(), stale: false});
   }
 
@@ -58,9 +71,12 @@
   /* asks the site whether the game changed since it was saved; if so the next launch downloads it again */
   async function check(url) {
     try {
-      const hit = await (await caches.open(CACHE)).match(url); if (!hit) return;
-      const r = await fetch(url, {method: "HEAD", cache: "no-cache"}), a = mark(hit.headers.get("ETag")), b = mark(r.headers.get("ETag"));
-      if (r.ok && a && b && a !== b) note(url, {stale: true});
+      const c = await caches.open(CACHE);
+      for (const u of filesOf(url)) {
+        const hit = await c.match(u); if (!hit) return;
+        const r = await fetch(u, {method: "HEAD", cache: "no-cache"}), a = mark(hit.headers.get("ETag")), b = mark(r.headers.get("ETag"));
+        if (r.ok && a && b && a !== b) { note(url, {stale: true}); return; }
+      }
     } catch (e) {}
   }
 
