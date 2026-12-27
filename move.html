@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Moving in · Eaglercraft Nexus</title>
+<link rel="icon" type="image/png" href="images/favicon.png">
+<style>
+  @font-face{font-family:"Outfit";src:url(fonts/outfit-latin.woff2) format("woff2");font-weight:100 900;font-display:swap}
+  html,body{margin:0;height:100%;background:#060406;color:#ecebef;font:16px/1.5 "Outfit",system-ui,sans-serif}
+  main{min-height:100%;display:grid;place-items:center;padding:24px;box-sizing:border-box;text-align:center}
+  main>div{width:min(460px,100%)}
+  img{width:84px;height:84px}
+  h1{font-size:26px;line-height:1.2;margin:8px 0 10px}
+  p{margin:0 0 14px;color:#b8b3bf}
+  .bar{height:6px;border-radius:6px;background:#1a1a1a;overflow:hidden;margin:20px 0 12px}
+  .bar i{display:block;height:100%;width:0;background:#9d4fe0;transition:width .2s}
+  .bad{color:#ff9a9d;text-align:left}
+  a.btn{display:inline-block;padding:11px 22px;border-radius:10px;background:#8f45dc;color:#fff;font-weight:600;text-decoration:none}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!-- The old address (eaglercraftlaunchers.github.io/eaglercraftnexus/, js/move.js) opens this page on the new one and
+     sends it everything Nexus and its games saved in this browser. js/movein.js puts it away here. -->
+<main><div><img src="images/logo-sm.webp" alt="">
+  <h1 id="t">Moving your stuff in</h1><div class="bar" id="bar"><i></i></div>
+  <p id="msg" role="status">Waiting for the old address…</p>
+  <p class="bad" id="bad" hidden></p>
+  <a class="btn" id="go" href="launcher.html" hidden>Open Nexus</a>
+</div></main>
+<script src="js/skins.js?v=16"></script>
+<script src="js/fworlds.js?v=16"></script>
+<script src="js/movein.js?v=1"></script>
+</body>
+</html>

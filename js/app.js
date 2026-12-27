@@ -358,7 +358,7 @@
   addEventListener("online", paintNet); addEventListener("offline", paintNet);
   $("#offHelp").onclick = e => { e.preventDefault(); openModal(`<div class="up-pop" style="width:min(520px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
     <h2 style="margin:0;font-size:24px">Playing offline</h2>
-    <p class="muted" style="margin:0;line-height:1.5">Versions you've launched before usually still start from your browser's cache. To download a new version, check your Wi-Fi, turn off any VPN or school filter that blocks github.io, then reload Nexus.</p></div>`); };
+    <p class="muted" style="margin:0;line-height:1.5">Versions you've launched before usually still start from your browser's cache. To download a new version, check your Wi-Fi, turn off any VPN or school filter that blocks this site, then reload Nexus.</p></div>`); };
 
   /* ================= HOME ================= */
   function paintHome() {
@@ -757,7 +757,10 @@
         body.innerHTML = H("Import", "", "FROM FEATHERLAUNCHER.PAGES.DEV") + `<div class="mlist" style="flex:none;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
           <p style="margin:0">Bring your stuff over from <b>featherlauncher.pages.dev</b>. A small window from that site opens for a moment, then you pick what to import.</p>
           ${window.NImport ? NImport.WHAT_HTML : ""}
-          <div><button class="btn btn-acc" id="asImp">Import from featherlauncher.pages.dev</button></div></div>`;
+          <div><button class="btn btn-acc" id="asImp">Import from featherlauncher.pages.dev</button></div></div>` + (/\.github\.io$/.test(location.hostname) ? "" : `
+          <div class="mlist" style="flex:none;padding:20px 22px;display:flex;flex-direction:column;gap:14px;margin-top:14px">
+          <p style="margin:0">Played Nexus at <b>eaglercraftlaunchers.github.io</b> before? Your worlds, skins and settings from there can move here. The old address opens in a new tab and does the rest.</p>
+          <div><a class="btn" href="https://eaglercraftlaunchers.github.io/eaglercraftnexus/launcher.html?move=1" target="_blank" rel="noopener">Move from the old address</a></div></div>`);
         $("#asImp", body).onclick = () => window.NImport && NImport.start();
       } else if (t === "notifications") {
         body.innerHTML = H("Notifications", "", "") + `<div class="mlist" style="flex:none">` +
@@ -766,7 +769,7 @@
         $("#asNt", body).onclick = () => { save("nexus.notifs", []); paintBell(); toast("Cleared"); };
       } else {
         body.innerHTML = H("Eaglercraft", " Nexus", "BUILD 1.0.0") + `<div class="mlist" style="flex:none;padding:20px;line-height:1.6;color:#cfcad4">
-          Eaglercraft Nexus plays Eaglercraft right in your browser. The game files come from Feather Launcher's copies, so Nexus needs to be opened from <b>eaglercraftlaunchers.github.io</b> for your Locker name and skin to reach the games.
+          Eaglercraft Nexus plays Eaglercraft right in your browser. The game files are Feather Launcher's copies.
           <br><br>Fan-made. Not affiliated with Mojang or Microsoft. 3D skin viewer: skinview3d (MIT).
           <br><br><a class="btn" href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">View code on GitHub</a></div>`;
       }
