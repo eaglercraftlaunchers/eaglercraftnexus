@@ -1,6 +1,6 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: the launcher's pages (everything but the Locker, js/locker.js, and running a game, js/game.js).
-   One page; the #hash picks the view (#home, #versions, #locker, #relay, #servers, #gallery, #play).
+   One page; the #hash picks the view (#home, #versions, #locker, #relay, #servers, #gallery, #play; #versions/modded opens the modded clients).
    Everything is kept in this browser's localStorage ("nexus.*"), apart from the username and skin, which use the
    keys the games read ("eag.name", "eag.skin", see js/skins.js).
    ============================================================ */
@@ -300,8 +300,9 @@
   const SIDE = {home: "home", gallery: "gallery"};
   function route() {
     closePops();
-    let v = location.hash.slice(1).split("/")[0] || "home";
-    if (v === "clients") v = "versions"; /* old links: the clients are in the version cards */
+    let [v, sub] = location.hash.slice(1).split("/");
+    if (v === "clients") { v = "versions"; sub = "modded"; } /* the clients' old address */
+    v = v || "home";
     if (!VIEWS.includes(v)) v = "home";
     if (v === "play" && !(window.NGame && NGame.running())) { location.replace("#home"); return; }
     $$(".view").forEach(s => s.classList.toggle("on", s.dataset.view === v));
@@ -310,7 +311,7 @@
     friendsOpen = false;
     showSide(v);
     $("#topGame").hidden = !(window.NGame && NGame.running()) || v === "play";
-    if (v === "versions") paintVersions();
+    if (v === "versions") setType(VTYPES[sub] ? sub : vtype);
     if (v === "servers") paintServers();
     if (v === "gallery") paintGallery();
     if (v === "relay") paintRelay();
@@ -466,7 +467,7 @@
         <span class="tag orange">TOP SERVERS</span>
         <b class="nw-h">JOIN A SERVER</b><span class="nw-s">Browse &amp; discover community worlds</span>
         <span class="nw-foot"><span id="nwServers"></span><b>BROWSE</b></span></a>
-      <a class="card nw-md" href="#versions" data-news="clients">
+      <a class="card nw-md" href="#versions/modded" data-news="clients">
         <span class="tag red">NEW</span>
         <b class="nw-h">MODDED CLIENTS</b>
         <span class="nw-tiles">${["<path d='M12 3l8 4.5v9L12 21l-8-4.5v-9z'/><path d='M12 12l8-4.5M12 12v9M12 12 4 7.5'/>", "<path d='M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z'/>", "<path d='M5 19 19 5M14 5h5v5M5 14l5 5'/>"].map(p => `<i><svg viewBox="0 0 24 24">${p}</svg></i>`).join("")}</span>
@@ -475,7 +476,7 @@
       <h2 style="margin:0;font-size:26px">Nexus 1.0.0</h2>
       <ul style="margin:0;padding-left:18px;line-height:1.7;color:#cfcad4">
       <li>Play Eaglercraft 26.4, 26.3, 26.2, 26.1.2, 1.21.11, 1.20.6, 1.19.4, 1.16.5, 1.15.2, 1.14.4, 1.13.2, 1.12.2, 1.9.4 and 1.8.8.</li>
-      <li>13 modded clients, in the list on their version's card.</li>
+      <li>${CLIENTS.length} modded clients: pick Modded on the Versions page.</li>
       <li>Pick WASM or JS for versions that have both.</li>
       <li>The Locker's username and skin are put into every version before it starts.</li>
       <li>Crash detection with the crash log, ready to copy.</li>
@@ -587,25 +588,47 @@
 
   /* ================= VERSIONS ================= */
   const SYNC = {full: "Uses your Locker name and skin", name: "Uses your Locker name (this version can't take custom skins)", none: "Set your name and skin inside the game for now"};
-  /* a card's list: the regular versions, then the modded clients with their logos */
-  function cardList(g, cur) {
-    const row = v => `<button type="button" data-pick="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${v.client ? `<img src="${esc(v.img)}" alt="" loading="lazy">${esc(v.client)}<small>${esc(v.ver)}</small>` : esc(v.ver)}</button>`;
-    const plain = g.items.filter(v => !v.client), mods = g.items.filter(v => v.client);
-    return plain.map(row).join("") + (mods.length ? `<span class="vc-ddh">Modded clients</span>` + mods.map(row).join("") : "");
+  /* the dropdown next to the search picks which cards show; the search looks through those (like Feather Launcher's) */
+  const VTYPES = {vanilla: {name: "Vanilla", groups: VERSION_GROUPS, one: "version"}, modded: {name: "Modded", groups: CLIENTS, one: "client"}};
+  let vtype = "vanilla", vtPick = {}; /* vtPick: what was picked in a card's own list since the last search */
+  const vtWords = () => $("#vtSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const vtHit = (v, words) => { const t = [v.name, v.client, v.ver].join(" ").toLowerCase(); return words.every(w => t.includes(w)); };
+  const vtFind = (type, words) => VTYPES[type].groups.filter(g => g.items.some(v => vtHit(v, words)));
+  function setType(t) {
+    vtype = t; vtPick = {};
+    const {name, one} = VTYPES[t];
+    $("#vtBtn").innerHTML = `<span>${name}</span>${ICON.down}`;
+    $("#vtList").innerHTML = Object.entries(VTYPES).map(([id, x]) => `<button type="button" data-vt="${id}" class="${id === t ? "on" : ""}" aria-pressed="${id === t}">${x.name}<small>${x.groups.length}</small></button>`).join("");
+    $("#vtSearch").placeholder = `Search ${one}s…`; $("#vtSearch").setAttribute("aria-label", `Search ${one}s`);
+    paintVersions();
   }
+  const vtOpen = on => { $("#vtList").hidden = !on; $("#vtBtn").setAttribute("aria-expanded", on); };
+  $("#vtBtn").onclick = () => vtOpen($("#vtList").hidden);
+  $("#vtList").onclick = e => { const t = e.target.closest("[data-vt]"); if (t) { vtOpen(false); setType(t.dataset.vt); $("#vtBtn").focus(); } };
+  $("#vtSearch").oninput = () => { vtPick = {}; paintVersions(); };
+  document.addEventListener("click", e => { if (!e.target.closest("#vt")) vtOpen(false); });
+  $("#vt").addEventListener("keydown", e => { if (e.key === "Escape" && !$("#vtList").hidden) { vtOpen(false); $("#vtBtn").focus(); } });
+
   function paintVersions() {
-    const s = S.sel;
-    $("#vgrid").innerHTML = VERSION_GROUPS.map(g => {
-      const cur = g.items.find(v => v.id === (load("nexus.grp", {})[g.id])) || (g.items.some(v => v.id === s.id) ? findVersion(s.id) : g.items[0]);
+    const s = S.sel, words = vtWords(), groups = vtFind(vtype, words);
+    if (!groups.length) {
+      const other = Object.keys(VTYPES).find(t => t !== vtype && vtFind(t, words).length);
+      $("#vgrid").innerHTML = `<div class="empty" style="grid-column:1/-1"><b>No ${VTYPES[vtype].one}s match that search</b>${other ? `<button type="button" class="btn" data-vt="${other}">Look in ${VTYPES[other].name}</button>` : "<span>Try a different name or number.</span>"}</div>`;
+      return;
+    }
+    $("#vgrid").innerHTML = groups.map(g => {
+      const usual = g.items.find(v => v.id === (load("nexus.grp", {})[g.id])) || (g.items.some(v => v.id === s.id) ? findVersion(s.id) : g.items[0]);
+      /* a search for one version of a card shows that version */
+      const cur = vtPick[g.id] || vtHit(usual, words) ? usual : g.items.find(v => vtHit(v, words));
       const b = buildOf(cur, (cur.id === s.id ? s.build : "") || S.vset(cur.id).build || "WASM");
       const sel = cur.id === s.id;
       const big = g.id === "26" ? cur.id : g.label;
       return `<div class="vc ${sel ? "sel" : ""} ${cur.client ? "vc-client" : ""}" data-g="${esc(g.id)}" data-id="${esc(cur.id)}" data-b="${esc(b.label)}">
         <div class="vc-art" style="background-image:url('${esc(cur.img)}')"></div>
-        ${cur.client ? `<b class="vc-mc">${esc(cur.ver)}</b>` : `<div class="vc-big">${esc(big)}</div>`}
+        ${cur.client ? `<b class="vc-name">${esc(cur.client)}</b>` : `<div class="vc-big">${esc(big)}</div>`}
         ${cur.tag ? `<span class="vc-tag">${esc(cur.tag)}</span>` : ""}
-        <div class="vc-dd"><button type="button" class="vc-ddb" ${g.items.length > 1 ? "" : "disabled"}>${esc(cur.client || cur.ver)} ${g.items.length > 1 ? ICON.down : ""}</button>
-          <div class="vc-ddl" hidden>${cardList(g, cur)}</div></div>
+        <div class="vc-dd"><button type="button" class="vc-ddb" ${g.items.length > 1 ? "" : "disabled"}>${esc(cur.ver)} ${g.items.length > 1 ? ICON.down : ""}</button>
+          <div class="vc-ddl" hidden>${g.items.map(v => `<button type="button" data-pick="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.ver)}</button>`).join("")}</div></div>
         <span class="vc-sync">${esc([SYNC[cur.syncs], cur.note].filter(Boolean).join(" · "))}</span>
         <div class="vc-bot">
           ${cur.builds.length > 1 ? `<button type="button" class="vc-ld" data-flip title="Switch between WASM (faster) and JS (works in more browsers)">${esc(b.label)}</button>` : `<span class="vc-ld" title="${b.label === "JS" ? "JavaScript build" : "WebAssembly build"}">${esc(b.label || "WASM")}</span>`}
@@ -615,14 +638,13 @@
         </div></div>`;
     }).join("");
   }
-  const closeLists = () => $$(".vc.open").forEach(x => { x.classList.remove("open"); $(".vc-ddl", x).hidden = true; });
-  document.addEventListener("click", e => { if (!e.target.closest(".vc-dd")) closeLists(); });
   $("#vgrid").onclick = e => {
+    const vt = e.target.closest("[data-vt]"); if (vt) { setType(vt.dataset.vt); return; }
     const card = e.target.closest(".vc"); if (!card) return;
     const id = card.dataset.id, b = card.dataset.b;
-    if (e.target.closest(".vc-ddb")) { const l = card.querySelector(".vc-ddl"); const was = l.hidden; closeLists(); l.hidden = !was; card.classList.toggle("open", was); if (was) l.scrollIntoView({block: "nearest"}); return; }
+    if (e.target.closest(".vc-ddb")) { const l = card.querySelector(".vc-ddl"); const was = l.hidden; $$(".vc-ddl").forEach(x => x.hidden = true); l.hidden = !was; return; }
     const pick = e.target.closest("[data-pick]");
-    if (pick) { const m = load("nexus.grp", {}); m[card.dataset.g] = pick.dataset.pick; save("nexus.grp", m); S.sel = {id: pick.dataset.pick, build: S.vset(pick.dataset.pick).build || "WASM"}; paintVersions(); paintLaunch(); return; }
+    if (pick) { vtPick[card.dataset.g] = true; const m = load("nexus.grp", {}); m[card.dataset.g] = pick.dataset.pick; save("nexus.grp", m); S.sel = {id: pick.dataset.pick, build: S.vset(pick.dataset.pick).build || "WASM"}; paintVersions(); paintLaunch(); return; }
     if (e.target.closest("[data-flip]")) { const v = findVersion(id), nb = v.builds.find(x => x.label !== b) || v.builds[0]; S.setVset(id, {build: nb.label}); S.sel = {id, build: nb.label}; paintVersions(); paintLaunch(); return; }
     if (e.target.closest("[data-gear]")) { versionSettings(id); return; }
     S.sel = {id, build: b}; paintLaunch();

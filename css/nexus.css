@@ -263,6 +263,15 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .pg:hover{color:#fff}
 
 /* ---------- versions ---------- */
+.vt{position:relative;flex:none;margin-left:-20px}
+.vt-b{display:flex;align-items:center;justify-content:space-between;gap:12px;height:42px;min-width:150px;padding:0 14px 0 16px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:15px;font-weight:600;color:var(--text)}
+.vt-b:hover,.vt-b[aria-expanded=true]{border-color:#3a3341}
+.vt-b svg{width:16px;height:16px;transition:transform .15s} .vt-b[aria-expanded=true] svg{transform:rotate(180deg)}
+.vt-l{position:absolute;top:48px;right:0;z-index:6;min-width:100%;padding:5px;border-radius:10px;background:var(--panel2);border:1px solid var(--line2);box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.vt-l button{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;height:36px;padding:0 11px;border-radius:6px;font-size:15px;color:#d6d2da}
+.vt-l button:hover,.vt-l button.on{color:#fff;background:rgba(255,255,255,.08)}
+.vt-l small{font-size:13px;color:var(--muted)}
+.search input[type=search]::-webkit-search-cancel-button{filter:grayscale(1) brightness(1.6)}
 .vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px 50px;max-width:1500px}
 .vc{position:relative;height:232px;border-radius:12px;overflow:hidden;border:1.5px solid #232323;background:#0e0e0e;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
 .vc:hover{border-color:#433a4c}
@@ -270,22 +279,17 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .vc-art{position:absolute;inset:0;background-size:cover;background-position:center 35%;filter:brightness(.3) saturate(.8);transition:filter .2s}
 .vc.sel .vc-art,.vc:hover .vc-art{filter:brightness(.55) saturate(1)}
 .vc-big{position:absolute;inset:0;display:grid;place-items:center;font-size:76px;font-weight:800;letter-spacing:-1px;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none}
-/* a card showing a modded client: its logo is in the art, so that stays bright, and its version goes in the corner */
+/* a client's card: its logo is in the art, so that stays bright and the name goes in the corner */
 .vc-client .vc-art{background-position:center;filter:brightness(.72) saturate(.95)}
 .vc-client.sel .vc-art,.vc-client:hover .vc-art{filter:none}
-.vc-mc{position:absolute;right:9px;top:9px;z-index:1;height:38px;padding:0 14px;border-radius:7px;background:rgba(8,8,8,.9);display:flex;align-items:center;font-size:16px;font-weight:700;color:#fff}
+.vc-name{position:absolute;right:9px;top:9px;z-index:1;height:38px;padding:0 14px;border-radius:7px;background:rgba(8,8,8,.9);display:flex;align-items:center;font-size:16px;font-weight:700;color:#fff}
 .vc-client .vc-sync{left:50%;right:auto;bottom:54px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 18px);padding:4px 10px;border-radius:7px;background:rgba(8,8,8,.9);color:#fff;text-shadow:none}
 .vc-dd{position:absolute;left:9px;top:9px;z-index:3}
 .vc-ddb{display:flex;align-items:center;gap:10px;height:38px;padding:0 14px;border-radius:7px;background:rgba(8,8,8,.92);font-weight:700;font-size:16px;color:#e8e5ec}
 .vc-ddb svg{width:16px;height:16px}
-.vc.open{overflow:visible;z-index:5}
-.vc.open .vc-art{border-radius:11px}
-.vc-ddl{position:absolute;top:42px;left:0;width:max-content;min-width:116px;max-height:420px;overflow:auto;background:rgba(8,8,8,.98);border:1px solid var(--line2);border-radius:9px;padding:5px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
-.vc-ddl button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 10px;border-radius:6px;font-size:16px;color:#d6d2da}
-.vc-ddl button:hover,.vc-ddl button.on{color:#fff;background:rgba(255,255,255,.08)}
-.vc-ddl img{width:50px;height:30px;border-radius:5px;object-fit:cover}
-.vc-ddl small{margin-left:auto;padding-left:18px;font-size:13px;color:var(--muted)}
-.vc-ddh{display:block;margin:6px 4px 4px;padding:9px 6px 2px;border-top:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--muted)}
+.vc-ddl{position:absolute;top:40px;left:0;min-width:116px;max-height:150px;overflow:auto;background:rgba(8,8,8,.96);border-radius:0 0 7px 7px;padding:4px 0}
+.vc-ddl button{display:block;width:100%;text-align:left;padding:5px 14px;font-size:16px;color:#d6d2da}
+.vc-ddl button:hover,.vc-ddl button.on{color:#fff;background:rgba(255,255,255,.06)}
 .vc-tag{position:absolute;right:12px;top:14px;font-size:11.5px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:5px;background:rgba(180,108,240,.25);color:#e3c8ff;text-transform:uppercase}
 .vc-bot{position:absolute;left:9px;right:9px;bottom:9px;display:flex;align-items:center;gap:8px;z-index:2}
 .vc-ld{height:38px;padding:0 10px;border-radius:7px;background:rgba(8,8,8,.9);display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#d6d2da;letter-spacing:.04em}
@@ -659,6 +663,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .launch-wrap{margin-top:0} .launch-t{font-size:46px} .launch.dl .launch-t{font-size:38px}
   .home-in,.view-pad{padding:28px 18px}
   .news{grid-template-columns:1fr} .vgrid{grid-template-columns:1fr} .hello,.hello-me{font-size:24px}
+  .vt-row .title{flex:1 0 100%} .vt-row .search{flex:1 1 0;min-width:0} .vt{margin-left:0} .vt-b{min-width:122px}
   .title{font-size:22px;margin-bottom:24px} .title-row{flex-wrap:wrap;gap:14px}
   /* the preview sits above the upload box and skins; swiping up or down on it scrolls the page, sideways turns the skin */
   .lk-top{flex-direction:column;gap:28px;margin-bottom:40px} .lk-side{flex:none;width:100%} .lk-view{height:340px} .lk-view canvas{touch-action:pan-y!important}
