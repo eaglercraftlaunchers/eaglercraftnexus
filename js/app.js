@@ -667,6 +667,9 @@
       else if (Math.abs(dx) + Math.abs(dy) > 3) x._move = x.animate({translate: [`${dx}px ${dy}px`, "0 0"]}, {duration: 240, easing: "cubic-bezier(.2,.75,.25,1)"});
     });
   }
+  /* what a card starts on: the version last picked in its list, and that version's build */
+  const usualOf = g => g.items.find(v => v.id === load("nexus.grp", {})[g.id]) || g.items.find(v => v.id === S.sel.id) || g.items[0];
+  const usualBuild = v => buildOf(v, (v.id === S.sel.id ? S.sel.build : "") || S.vset(v.id).build || "WASM");
   function famCards() {
     return FAMS.map(f => {
       const key = "fam:" + f.id, n = f.groups.length;
@@ -675,7 +678,7 @@
         el = document.createElement("div"); el.dataset.fam = f.id; cardEls.set(key, el);
         el.innerHTML = `<div class="vc-art"><img src="${esc(f.img)}" alt="" draggable="false"></div><div class="vc-big">${esc(f.name)}</div>
           <b class="vc-name">${n} client${n === 1 ? "" : "s"}</b>
-          <div class="vc-bot"><span class="vc-logos">${f.groups.slice(0, 5).map(g => `<img src="${esc(g.items[0].img)}" alt="" title="${esc(g.label)}" draggable="false">`).join("")}</span>
+          <div class="vc-bot"><span class="vc-logos">${f.groups.slice(0, 5).map(g => `<button type="button" data-quick="${esc(g.id)}" aria-label="Launch ${esc(g.label)}"><img src="${esc(g.items[0].img)}" alt="" draggable="false"><span>${esc(g.label)}</span></button>`).join("")}</span>
           <span class="fill"></span><button type="button" class="vc-go vc-open" aria-label="Open the ${esc(f.name)} clients">OPEN</button></div>`;
       }
       el.className = "vc vc-fam";
@@ -685,10 +688,10 @@
   function versionCards(type, groups, words) {
     const s = S.sel;
     return groups.map(g => {
-      const usual = g.items.find(v => v.id === (load("nexus.grp", {})[g.id])) || (g.items.some(v => v.id === s.id) ? findVersion(s.id) : g.items[0]);
+      const usual = usualOf(g);
       /* a search for one version of a card shows that version */
       const cur = vtPick[g.id] || vtHit(usual, words) ? usual : g.items.find(v => vtHit(v, words));
-      const b = buildOf(cur, (cur.id === s.id ? s.build : "") || S.vset(cur.id).build || "WASM");
+      const b = usualBuild(cur);
       const sel = cur.id === s.id;
       const big = g.id === "26" ? cur.id : g.label;
       const key = type + ":" + g.id;
@@ -716,6 +719,8 @@
   $("#vgrid").onclick = e => {
     const vt = e.target.closest("[data-vt]"); if (vt) { vtHash(vt.dataset.vt); return; }
     const card = e.target.closest(".vc"); if (!card) return;
+    const quick = e.target.closest("[data-quick]"); /* a logo on a version's card launches that client, like its own Launch button */
+    if (quick) { const v = usualOf(CLIENTS.find(g => g.id === quick.dataset.quick)), q = usualBuild(v).label; S.sel = {id: v.id, build: q}; paintLaunch(); NGame.launch(v.id, q); return; }
     if (card.dataset.fam) { vtHash("modded", card.dataset.fam); $("#vtBtn").focus({preventScroll: true}); return; }
     const id = card.dataset.id, b = card.dataset.b;
     if (e.target.closest(".vc-ddb")) { const l = card.querySelector(".vc-ddl"); const was = l.hidden; $$(".vc-ddl").forEach(x => x.hidden = true); l.hidden = !was; return; }
