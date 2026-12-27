@@ -274,7 +274,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .vc-client .vc-art{background-position:center;filter:brightness(.72) saturate(.95)}
 .vc-client.sel .vc-art,.vc-client:hover .vc-art{filter:none}
 .vc-name{position:absolute;right:9px;top:9px;z-index:1;height:38px;padding:0 14px;border-radius:7px;background:rgba(8,8,8,.9);display:flex;align-items:center;font-size:16px;font-weight:700;color:#fff}
-.vc-client .vc-sync{left:50%;right:auto;bottom:54px;transform:translateX(-50%);max-width:calc(100% - 18px);padding:4px 10px;border-radius:7px;background:rgba(8,8,8,.9);color:#fff;text-shadow:none}
+.vc-client .vc-sync{left:50%;right:auto;bottom:54px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 18px);padding:4px 10px;border-radius:7px;background:rgba(8,8,8,.9);color:#fff;text-shadow:none}
 .vc-dd{position:absolute;left:9px;top:9px;z-index:3}
 .vc-ddb{display:flex;align-items:center;gap:10px;height:38px;padding:0 14px;border-radius:7px;background:rgba(8,8,8,.92);font-weight:700;font-size:16px;color:#e8e5ec}
 .vc-ddb svg{width:16px;height:16px}
