@@ -2,11 +2,13 @@
 
 A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4**, set your username and skin in the **Locker**, and press **Launch**. Your name and skin are put into the game before it starts.
 
-**Play:** https://eaglercraftnexus.pages.dev (the old address, https://eaglercraftlaunchers.github.io/eaglercraftnexus/, still works)
+**Play:** https://eaglercraftnexus.pages.dev · **Welcome page:** https://eaglercraftlaunchers.github.io/eaglercraftnexus/
 
 ## Welcome page
 
-`index.html` (`css/welcome.css`, `js/welcome.js`) is the first page people see. Its **Launch Nexus** buttons show a loading screen that downloads the launcher's own files, then open the launcher (`launcher.html`). Old launcher links (`./#versions`) and the installed app skip it and go straight to the launcher. `LAUNCHER` in `js/welcome.js` is the launcher's address. The pictures are in `images/welcome/`. Someone signed in sees their skin's face at the top right instead of Sign in. Sign in, the face and Support leave `nexus.open` in `sessionStorage`, which `openAsked` in `js/app.js` reads to open the right thing. **Install the app** opens the browser's own install window where there is one (Chrome, Edge), and shows the steps elsewhere (`howTo` in `js/welcome.js`). It says **Already installed** when the browser can tell. The app's `id` in the manifest is resolved against the whole address. On `eaglercraftlaunchers.github.io` other launchers share it, so it names Nexus's own folder.
+`index.html` (`css/welcome.css`, `js/welcome.js`) is on GitHub Pages; the launcher (`launcher.html`) is on Cloudflare Pages. The **Launch Nexus** buttons show a loading screen, then open the launcher. Old launcher links (`./#versions`), and `launcher.html` on github.io, go straight to it. `LAUNCHER` in `js/welcome.js`, and the links in `index.html` and `launcher.html`, hold the launcher's address. The pictures are in `images/welcome/`.
+
+Browsers keep the two addresses' saved data apart, so the welcome page can't tell who's signed in or whether the app is installed. **Sign in**, **Support** and **Install the app** open the launcher with `?from=welcome&open=...`, and `openAsked` in `js/app.js` opens the right thing there (`js/install.js` for installing). The app's `id` in the manifest names Nexus's own folder, because the launcher used to share its address with others.
 
 ## What's inside
 
@@ -109,13 +111,13 @@ This runs wherever Nexus and the games share an address, so everywhere but local
 
 ## Hosting
 
-**Cloudflare Pages** (eaglercraftnexus.pages.dev), built from `main`: framework preset None, no build command, build output directory `/`.
+**Cloudflare Pages** (the launcher, eaglercraftnexus.pages.dev), built from `main`: framework preset None, no build command, build output directory `/`. `_redirects` opens the launcher at the bare address.
 
 - The games stay on GitHub Pages, because Cloudflare won't store files over 25 MB. `functions/[[path]].js` passes them through under Nexus's own address, which is what lets the Locker's name and skin reach them. `_routes.json` limits it to the game folders; the free plan allows 100,000 of those requests a day. A new game repo has to be added to both files.
 - Google sign-in only works on addresses listed in Firebase (Authentication → Settings → Authorized domains).
 - Feather's `nexus-import.html` lists the addresses it may send data to.
 
-**GitHub Pages** (the old address) still serves `main`, `/ (root)`. The game repos have to stay on GitHub Pages.
+**GitHub Pages** (the welcome page) serves `main`, `/ (root)`. The game repos have to stay on GitHub Pages.
 
 ## Credits
 

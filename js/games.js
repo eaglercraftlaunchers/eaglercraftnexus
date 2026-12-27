@@ -59,7 +59,7 @@
       if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
       const count = new TransformStream({transform(chunk, ctl) { got += chunk.byteLength; progress(got); ctl.enqueue(chunk); }});
       const h = new Headers();
-      for (const k of ["Content-Type", "ETag", "Last-Modified"]) if (r.headers.get(k)) h.set(k, r.headers.get(k));
+      for (const k of ["Content-Type", "ETag", "X-Game-ETag", "Last-Modified"]) if (r.headers.get(k)) h.set(k, r.headers.get(k));
       await c.put(u, new Response(r.body.pipeThrough(count), {headers: h}));
     }
     note(url, {at: Date.now(), stale: false});
@@ -67,15 +67,16 @@
 
   /* GitHub Pages' ETag is "<upload time>-<size>", and the time changes for every file whenever anything on that site is
      updated. So only a different size counts as a new version of the game. */
-  const mark = tag => { const m = /^(?:W\/)?"[0-9a-f]+-([0-9a-f]+)"$/i.exec(tag || ""); return m ? m[1] : tag; };
+  /* X-Game-ETag: functions/[[path]].js, on Cloudflare */
+  const mark = h => { const tag = h.get("X-Game-ETag") || h.get("ETag") || ""; const m = /^(?:W\/)?"[0-9a-f]+-([0-9a-f]+)"$/i.exec(tag); return m ? m[1] : tag; };
   /* asks the site whether the game changed since it was saved; if so the next launch downloads it again */
   async function check(url) {
     try {
       const c = await caches.open(CACHE);
       for (const u of filesOf(url)) {
         const hit = await c.match(u); if (!hit) return;
-        const r = await fetch(u, {method: "HEAD", cache: "no-cache"}), a = mark(hit.headers.get("ETag")), b = mark(r.headers.get("ETag"));
-        if (r.ok && a && b && a !== b) { note(url, {stale: true}); return; }
+        const r = await fetch(u, {method: "HEAD", cache: "no-cache"}), a = mark(hit.headers), b = mark(r.headers);
+        if (r.ok && b && a !== b) { note(url, {stale: true}); return; }
       }
     } catch (e) {}
   }
