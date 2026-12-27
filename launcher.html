@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/nexus.css?v=24">
+<link rel="stylesheet" href="css/nexus.css?v=27">
 </head>
 <body>
 <!-- ================= first run: pick a name ================= -->
@@ -59,7 +59,6 @@
     </nav>
     <div class="rail-fill"></div>
     <nav class="rail-nav">
-      <a href="#clients" data-nav="clients" aria-label="Clients" data-tip="Clients"><svg viewBox="0 0 24 24"><path d="M2.6 3.2c1.1 0 1.9.6 2.1 1.6l1.6 8.8c.2 1 1 1.6 2 1.6h9.4c1 0 1.8-.7 2-1.6l1.2-6.2c.2-1-.6-1.9-1.6-1.9H4.9"/><circle cx="8.4" cy="19.6" r="1.3"/><circle cx="17.2" cy="19.6" r="1.3"/></svg><em class="dot"></em></a>
       <button type="button" data-nav="settings" id="setBtn" aria-label="Settings" data-tip="Settings"><svg viewBox="0 0 24 24"><g transform="translate(12 12) scale(.88) translate(-12 -12)" stroke-width="1.7"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g></svg></button>
     </nav>
   </aside>
@@ -127,8 +126,10 @@
 
       <!-- ---------- VERSIONS ---------- -->
       <section class="view view-pad" data-view="versions">
-        <h1 class="title">CHANGE VERSION</h1>
-        <div class="vgrid" id="vgrid"></div>
+        <div class="title-row vt-row"><h1 class="title">CHANGE VERSION</h1>
+          <label class="search search-w"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="vtSearch" type="search" placeholder="Search versions…" aria-label="Search versions" spellcheck="false" autocomplete="off"></label>
+          <div class="vt" id="vt"><button type="button" class="vt-b" id="vtBtn" aria-haspopup="true" aria-expanded="false"></button><div class="vt-l" id="vtList" hidden></div></div></div>
+        <div class="vt-stage"><div class="vgrid" id="vgrid"></div></div>
       </section>
 
       <!-- ---------- LOCKER ---------- -->
@@ -198,16 +199,6 @@
         <div class="gagrid" id="gagrid"></div>
       </section>
 
-      <!-- ---------- CLIENTS ---------- -->
-      <section class="view view-pad" data-view="clients">
-        <h1 class="title">CLIENTS</h1>
-        <div class="empty">
-          <svg viewBox="0 0 24 24"><path d="M3.5 5h2.5l2.2 10.5h10.3L20.5 8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>
-          <b>Custom clients are on the way.</b>
-          <span>PvP and modded clients will show up here. Until then, every version from 1.8.8 to 26.4 is ready on the <a href="#versions">Versions</a> page.</span>
-        </div>
-      </section>
-
       <!-- ---------- PLAYING ---------- -->
       <section class="view view-play" data-view="play">
         <div class="play-box" id="playBox"></div>
@@ -263,19 +254,19 @@
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="anyFile" hidden>
 
-<script src="js/versions.js?v=17"></script>
-<script src="js/skins.js?v=16"></script>
+<script src="js/versions.js?v=21"></script>
+<script src="js/skins.js?v=17"></script>
 <script type="module" src="js/account.js?v=17"></script>
 <script src="js/analytics.js?v=3"></script>
 <script src="js/chatfilter.js?v=1"></script>
 <script src="js/friends.js?v=4"></script>
-<script src="js/app.js?v=28"></script>
+<script src="js/app.js?v=31"></script>
 <script src="js/install.js?v=1"></script>
 <script src="js/relay.js?v=3"></script>
 <script src="js/fworlds.js?v=16"></script>
 <script src="js/import.js?v=16"></script>
-<script src="js/games.js?v=3"></script>
-<script src="js/game.js?v=17"></script>
+<script src="js/games.js?v=4"></script>
+<script src="js/game.js?v=18"></script>
 <script src="js/locker.js?v=17" defer></script>
 </body>
 </html>

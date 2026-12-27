@@ -1,6 +1,6 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: the launcher's pages (everything but the Locker, js/locker.js, and running a game, js/game.js).
-   One page; the #hash picks the view (#home, #versions, #locker, #relay, #servers, #gallery, #clients, #play).
+   One page; the #hash picks the view (#home, #versions, #locker, #relay, #servers, #gallery, #play; #versions/modded opens the modded clients).
    Everything is kept in this browser's localStorage ("nexus.*"), apart from the username and skin, which use the
    keys the games read ("eag.name", "eag.skin", see js/skins.js).
    ============================================================ */
@@ -50,6 +50,8 @@
     setVset(id, patch) { const all = load("nexus.vset", {}); all[id] = Object.assign(S.vset(id), patch); save("nexus.vset", all); }
   };
   const buildOf = (v, label) => v.builds.find(b => b.label === label) || v.builds[0];
+  /* a saved version id as people know it: "26.4", "Resent Client" */
+  const verName = id => (findVersion(id) || {short: id}).short;
   const verLabel = (v, b) => [b.label, v.id].filter(Boolean).join(" · ");
 
   /* ---------- toast / notifications ---------- */
@@ -294,11 +296,13 @@
   document.addEventListener("pointerdown", e => { if (!e.target.closest(".pop,.notif,[aria-haspopup],#bellBtn,.vc-dd")) { closePops(); $$(".vc-ddl").forEach(l => l.hidden = true); } });
 
   /* ---------- router ---------- */
-  const VIEWS = ["home", "versions", "locker", "relay", "servers", "gallery", "clients", "play"];
+  const VIEWS = ["home", "versions", "locker", "relay", "servers", "gallery", "play"];
   const SIDE = {home: "home", gallery: "gallery"};
   function route() {
     closePops();
-    let v = location.hash.slice(1).split("/")[0] || "home";
+    let [v, sub] = location.hash.slice(1).split("/");
+    if (v === "clients") { v = "versions"; sub = "modded"; } /* the clients' old address */
+    v = v || "home";
     if (!VIEWS.includes(v)) v = "home";
     if (v === "play" && !(window.NGame && NGame.running())) { location.replace("#home"); return; }
     $$(".view").forEach(s => s.classList.toggle("on", s.dataset.view === v));
@@ -307,7 +311,7 @@
     friendsOpen = false;
     showSide(v);
     $("#topGame").hidden = !(window.NGame && NGame.running()) || v === "play";
-    if (v === "versions") paintVersions();
+    if (v === "versions") setType(VTYPES[sub] ? sub : vtype);
     if (v === "servers") paintServers();
     if (v === "gallery") paintGallery();
     if (v === "relay") paintRelay();
@@ -375,7 +379,7 @@
     if (window.NGame && NGame.downloading()) return;
     const s = S.sel, v = findVersion(s.id), b = buildOf(v, s.build);
     $("#launchT").textContent = NGame && NGame.running() ? "PLAYING" : "LAUNCH";
-    $("#launchS").innerHTML = `${esc(v.name.replace(/ \S+$/, ""))} ${ICON.pick} ${esc(v.id)}${b.label ? " · " + esc(b.label) : ""}`;
+    $("#launchS").innerHTML = `${esc(v.client || v.name.replace(/ \S+$/, ""))} ${ICON.pick} ${esc(v.ver)}${b.label ? " · " + esc(b.label) : ""}`;
   }
   $("#launchBtn").onclick = () => {
     if (NGame.downloading()) return;
@@ -394,7 +398,7 @@
     if (fresh) rec = [{id: "1.8.8", build: "WASM"}, {id: "26.4"}].filter(r => findVersion(r.id));
     const pages = Math.max(1, Math.ceil(rec.length / 2)); profPage = Math.min(profPage, pages - 1);
     const items = rec.slice(profPage * 2, profPage * 2 + 2);
-    $("#profiles").innerHTML = items.length ? items.map(r => { const v = findVersion(r.id); return `<button class="prof" data-id="${esc(r.id)}" data-b="${esc(r.build)}" title="Launch ${esc(v.name)}"><img src="${esc(v.img)}" alt=""><span><b>${esc(v.name.replace(/^Eaglercraft[X]? /, "Eaglercraft "))}</b><small>${esc(buildOf(v, r.build).label || v.id)}${r.at ? " · " + esc(agoShort(r.at)) : ""}</small></span></button>`; }).join("")
+    $("#profiles").innerHTML = items.length ? items.map(r => { const v = findVersion(r.id); return `<button class="prof" data-id="${esc(r.id)}" data-b="${esc(r.build)}" title="Launch ${esc(v.name)}"><img src="${esc(v.img)}" alt=""><span><b>${esc(v.name.replace(/^Eaglercraft[X]? /, "Eaglercraft "))}</b><small>${esc(buildOf(v, r.build).label || v.ver)}${r.at ? " · " + esc(agoShort(r.at)) : ""}</small></span></button>`; }).join("")
       : `<div class="prof empty">Versions you play show up here</div><div class="prof empty" style="opacity:.5">&nbsp;</div>`;
     $("#profDots").innerHTML = pages > 1 ? Array.from({length: pages}, (_, i) => `<button class="${i === profPage ? "on" : ""}" data-i="${i}" aria-label="Page ${i + 1}"></button>`).join("") : "";
   }
@@ -463,15 +467,16 @@
         <span class="tag orange">TOP SERVERS</span>
         <b class="nw-h">JOIN A SERVER</b><span class="nw-s">Browse &amp; discover community worlds</span>
         <span class="nw-foot"><span id="nwServers"></span><b>BROWSE</b></span></a>
-      <a class="card nw-md" href="#clients" data-news="clients">
-        <span class="tag red">COMING SOON</span>
-        <b class="nw-h">MODS &amp; ADDONS</b>
+      <a class="card nw-md" href="#versions/modded" data-news="clients">
+        <span class="tag red">NEW</span>
+        <b class="nw-h">MODDED CLIENTS</b>
         <span class="nw-tiles">${["<path d='M12 3l8 4.5v9L12 21l-8-4.5v-9z'/><path d='M12 12l8-4.5M12 12v9M12 12 4 7.5'/>", "<path d='M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z'/>", "<path d='M5 19 19 5M14 5h5v5M5 14l5 5'/>"].map(p => `<i><svg viewBox="0 0 24 24">${p}</svg></i>`).join("")}</span>
-        <span class="nw-s">Releasing soon</span></a>`;
+        <span class="nw-s">Resent, Astra, Tuff and more</span></a>`;
     $("#news [data-news=changelog]").onclick = e => { e.preventDefault(); openModal(`<div class="up-pop" style="width:min(560px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
       <h2 style="margin:0;font-size:26px">Nexus 1.0.0</h2>
       <ul style="margin:0;padding-left:18px;line-height:1.7;color:#cfcad4">
       <li>Play Eaglercraft 26.4, 26.3, 26.2, 26.1.2, 1.21.11, 1.20.6, 1.19.4, 1.16.5, 1.15.2, 1.14.4, 1.13.2, 1.12.2, 1.9.4 and 1.8.8.</li>
+      <li>${new Set(CLIENTS.map(g => g.label)).size} modded clients: pick Modded on the Versions page.</li>
       <li>Pick WASM or JS for versions that have both.</li>
       <li>The Locker's username and skin are put into every version before it starts.</li>
       <li>Crash detection with the crash log, ready to copy.</li>
@@ -582,34 +587,108 @@
   };
 
   /* ================= VERSIONS ================= */
-  function paintVersions() {
+  const SYNC = {full: "Uses your Locker name and skin", name: "Uses your Locker name (this version can't take custom skins)", none: "Set your name and skin inside the game for now"};
+  /* the dropdown next to the search picks which cards show; the search looks through those (like Feather Launcher's) */
+  const VTYPES = {vanilla: {name: "Vanilla", groups: VERSION_GROUPS, one: "version"}, modded: {name: "Modded", groups: CLIENTS, one: "client"}};
+  let vtype = "vanilla", vtPick = {}; /* vtPick: what was picked in a card's own list since the last search */
+  const vtWords = () => $("#vtSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const vtHit = (v, words) => { const t = [v.name, v.client, v.ver].join(" ").toLowerCase(); return words.every(w => t.includes(w)); };
+  const vtFind = (type, words) => VTYPES[type].groups.filter(g => g.items.some(v => vtHit(v, words)));
+  function setType(t) {
+    const swap = t !== vtype;
+    vtype = t; vtPick = {};
+    const {name, one} = VTYPES[t];
+    $("#vtBtn").innerHTML = `<span>${name}</span>${ICON.down}`;
+    $("#vtList").innerHTML = Object.entries(VTYPES).map(([id, x]) => `<button type="button" data-vt="${id}" class="${id === t ? "on" : ""}" aria-pressed="${id === t}">${x.name}<small>${x.groups.length}</small></button>`).join("");
+    $("#vtSearch").placeholder = `Search ${one}s…`; $("#vtSearch").setAttribute("aria-label", `Search ${one}s`);
+    paintVersions(swap);
+    warmCards();
+  }
+  /* makes the other type's cards ahead, which loads their pictures, so they're there when the dropdown switches */
+  let warmed = false;
+  function warmCards() {
+    if (warmed) return;
+    warmed = true;
+    const go = () => { for (const t in VTYPES) if (t !== vtype) versionCards(t, VTYPES[t].groups, []).forEach(x => { const i = $("img", x); if (i.decode) i.decode().catch(() => {}); }); };
+    window.requestIdleCallback ? requestIdleCallback(go, {timeout: 1500}) : setTimeout(go, 400);
+  }
+  const vtOpen = on => { $("#vtList").hidden = !on; $("#vtBtn").setAttribute("aria-expanded", on); };
+  $("#vtBtn").onclick = () => vtOpen($("#vtList").hidden);
+  $("#vtList").onclick = e => { const t = e.target.closest("[data-vt]"); if (t) { vtOpen(false); setType(t.dataset.vt); $("#vtBtn").focus(); } };
+  $("#vtSearch").oninput = () => { vtPick = {}; paintVersions(); };
+  document.addEventListener("click", e => { if (!e.target.closest("#vt")) vtOpen(false); });
+  $("#vt").addEventListener("keydown", e => { if (e.key === "Escape" && !$("#vtList").hidden) { vtOpen(false); $("#vtBtn").focus(); } });
+
+  /* The cards stay on the page and only what changed in one is redrawn, so hovering, searching and picking don't flash.
+     swap: the type was switched, so the old cards fade out under the new ones. Otherwise new cards fade in and the rest
+     slide to their new place. */
+  const cardEls = new Map();
+  const calm = matchMedia("(prefers-reduced-motion:reduce)");
+  function paintVersions(swap) {
+    const grid = $("#vgrid"), before = new Map([...grid.children].map(x => [x, x.getBoundingClientRect()]));
+    const words = vtWords(), groups = vtFind(vtype, words), anim = !calm.matches && before.size && grid.animate;
+    $$(".vt-ghost").forEach(x => x.remove());
+    if (!groups.length) {
+      const other = Object.keys(VTYPES).find(t => t !== vtype && vtFind(t, words).length);
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>No ${VTYPES[vtype].one}s match that search</b>${other ? `<button type="button" class="btn" data-vt="${other}">Look in ${VTYPES[other].name}</button>` : "<span>Try a different name or number.</span>"}</div>`;
+      return;
+    }
+    const cards = versionCards(vtype, groups, words);
+    if (swap && anim) {
+      const ghost = document.createElement("div");
+      ghost.className = "vgrid vt-ghost"; ghost.setAttribute("aria-hidden", "true");
+      ghost.append(...grid.children); grid.before(ghost);
+      ghost.animate({opacity: [1, 0]}, {duration: 200, easing: "ease-out", fill: "forwards"}).onfinish = () => ghost.remove();
+    }
+    for (const x of [...grid.children]) if (!cards.includes(x)) x.remove();
+    cards.forEach((x, i) => { if (grid.children[i] !== x) grid.insertBefore(x, grid.children[i] || null); });
+    if (!anim) return;
+    for (const x of cards) if (x._move) { x._move.cancel(); x._move = null; }
+    const now = cards.map(x => x.getBoundingClientRect()); /* all read before any starts moving */
+    cards.forEach((x, i) => {
+      const old = !swap && before.get(x), dx = old ? old.left - now[i].left : 0, dy = old ? old.top - now[i].top : 0;
+      if (!old) x._move = x.animate({opacity: [0, 1], translate: ["0 8px", "0 0"]}, {duration: 260, delay: swap ? (i / 3 | 0) * 25 : 0, easing: "cubic-bezier(.2,.75,.25,1)", fill: "backwards"});
+      else if (Math.abs(dx) + Math.abs(dy) > 3) x._move = x.animate({translate: [`${dx}px ${dy}px`, "0 0"]}, {duration: 240, easing: "cubic-bezier(.2,.75,.25,1)"});
+    });
+  }
+  function versionCards(type, groups, words) {
     const s = S.sel;
-    $("#vgrid").innerHTML = VERSION_GROUPS.map(g => {
-      const cur = g.items.find(v => v.id === (load("nexus.grp", {})[g.id])) || (g.items.some(v => v.id === s.id) ? findVersion(s.id) : g.items[0]);
+    return groups.map(g => {
+      const usual = g.items.find(v => v.id === (load("nexus.grp", {})[g.id])) || (g.items.some(v => v.id === s.id) ? findVersion(s.id) : g.items[0]);
+      /* a search for one version of a card shows that version */
+      const cur = vtPick[g.id] || vtHit(usual, words) ? usual : g.items.find(v => vtHit(v, words));
       const b = buildOf(cur, (cur.id === s.id ? s.build : "") || S.vset(cur.id).build || "WASM");
       const sel = cur.id === s.id;
       const big = g.id === "26" ? cur.id : g.label;
-      return `<div class="vc ${sel ? "sel" : ""}" data-g="${esc(g.id)}" data-id="${esc(cur.id)}" data-b="${esc(b.label)}">
-        <div class="vc-art" style="background-image:url('${esc(cur.img)}')"></div>
-        <div class="vc-big">${esc(big)}</div>
+      const key = type + ":" + g.id;
+      let el = cardEls.get(key);
+      if (!el) { el = document.createElement("div"); el.innerHTML = `<div class="vc-art"><img alt="" draggable="false"></div><div class="vc-in"></div>`; el.dataset.g = g.id; cardEls.set(key, el); }
+      el.className = "vc" + (sel ? " sel" : "") + (cur.client ? " vc-client" : "");
+      el.dataset.id = cur.id; el.dataset.b = b.label;
+      if (el._img !== cur.img) { el._img = cur.img; $(".vc-art img", el).src = cur.img; }
+      const inner = `${cur.client ? `<b class="vc-name">${esc(cur.client)}</b>` : `<div class="vc-big">${esc(big)}</div>`}
         ${cur.tag ? `<span class="vc-tag">${esc(cur.tag)}</span>` : ""}
-        <div class="vc-dd"><button type="button" class="vc-ddb" ${g.items.length > 1 ? "" : "disabled"}>${esc(cur.id)} ${g.items.length > 1 ? ICON.down : ""}</button>
-          <div class="vc-ddl" hidden>${g.items.map(v => `<button type="button" data-pick="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.id)}</button>`).join("")}</div></div>
-        <span class="vc-sync">${{full: "Uses your Locker name and skin", name: "Uses your Locker name (this version can't take custom skins)", none: "Set your name and skin inside the game for now"}[cur.syncs]}</span>
+        <div class="vc-dd"><button type="button" class="vc-ddb" ${g.items.length > 1 ? "" : "disabled"}>${esc(cur.ver)} ${g.items.length > 1 ? ICON.down : ""}</button>
+          <div class="vc-ddl" hidden>${g.items.map(v => `<button type="button" data-pick="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.ver)}</button>`).join("")}</div></div>
+        <span class="vc-sync">${esc([SYNC[cur.syncs], cur.note].filter(Boolean).join(" · "))}</span>
         <div class="vc-bot">
           ${cur.builds.length > 1 ? `<button type="button" class="vc-ld" data-flip title="Switch between WASM (faster) and JS (works in more browsers)">${esc(b.label)}</button>` : `<span class="vc-ld" title="${b.label === "JS" ? "JavaScript build" : "WebAssembly build"}">${esc(b.label || "WASM")}</span>`}
           <span class="fill"></span>
           <button type="button" class="vc-gear" data-gear title="Version settings">${ICON.gear}</button>
           <button type="button" class="vc-go" data-go>LAUNCH</button>
-        </div></div>`;
-    }).join("");
+        </div>`;
+      if (el._inner !== inner) { el._inner = inner; $(".vc-in", el).innerHTML = inner; }
+      $(".vc-ddl", el).hidden = true;
+      return el;
+    });
   }
   $("#vgrid").onclick = e => {
+    const vt = e.target.closest("[data-vt]"); if (vt) { setType(vt.dataset.vt); return; }
     const card = e.target.closest(".vc"); if (!card) return;
     const id = card.dataset.id, b = card.dataset.b;
     if (e.target.closest(".vc-ddb")) { const l = card.querySelector(".vc-ddl"); const was = l.hidden; $$(".vc-ddl").forEach(x => x.hidden = true); l.hidden = !was; return; }
     const pick = e.target.closest("[data-pick]");
-    if (pick) { const m = load("nexus.grp", {}); m[card.dataset.g] = pick.dataset.pick; save("nexus.grp", m); S.sel = {id: pick.dataset.pick, build: S.vset(pick.dataset.pick).build || "WASM"}; paintVersions(); paintLaunch(); return; }
+    if (pick) { vtPick[card.dataset.g] = true; const m = load("nexus.grp", {}); m[card.dataset.g] = pick.dataset.pick; save("nexus.grp", m); S.sel = {id: pick.dataset.pick, build: S.vset(pick.dataset.pick).build || "WASM"}; paintVersions(); paintLaunch(); return; }
     if (e.target.closest("[data-flip]")) { const v = findVersion(id), nb = v.builds.find(x => x.label !== b) || v.builds[0]; S.setVset(id, {build: nb.label}); S.sel = {id, build: nb.label}; paintVersions(); paintLaunch(); return; }
     if (e.target.closest("[data-gear]")) { versionSettings(id); return; }
     S.sel = {id, build: b}; paintLaunch();
@@ -630,7 +709,7 @@
   function versionSettings(id, tab) {
     let v = findVersion(id); tab = tab || "loader";
     const box = openModal(`<div class="modal"><button class="modal-x" data-close>${ICON.x}</button>
-      <nav class="mnav"><div class="mnav-ver"><small>VERSION</small><select id="msVer">${ALL_VERSIONS.map(x => `<option ${x.id === id ? "selected" : ""}>${esc(x.id)}</option>`).join("")}</select></div>
+      <nav class="mnav"><div class="mnav-ver"><small>VERSION</small><select id="msVer">${ALL_VERSIONS.map(x => `<option value="${esc(x.id)}" ${x.id === id ? "selected" : ""}>${esc(x.short)}</option>`).join("")}</select></div>
         ${MTABS.map(t => t === "-" ? "<hr>" : `<button type="button" data-t="${t[0]}">${t[2]}${t[1]}</button>`).join("")}
         <span class="fill"></span><button type="button" class="adv" data-t="advanced">${ICON.gear}Advanced</button></nav>
       <div class="mbody" id="msBody"></div></div>`);
@@ -647,23 +726,23 @@
         $$("input[name=msB]", body).forEach(r => r.onchange = () => { S.setVset(v.id, {build: r.value}); if (S.sel.id === v.id) S.sel = {id: v.id, build: r.value}; paintLaunch(); toast("Build saved"); });
       } else if (t === "mods" || t === "shaders" || t === "resources") {
         const word = {mods: "mod", shaders: "shader pack", resources: "resource pack"}[t];
-        body.innerHTML = bar(`Find a ${word}…`, t === "mods" ? `<button class="sq" title="Up to date" style="color:#4fbf62">${'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.35-5.65M20 4v5h-5"/></svg>'}</button>` : "") + `<p class="mhint">0 ${word}s loaded</p><div class="mlist">` +
+        body.innerHTML = bar(`Find a ${word}…`, t === "mods" ? `<button class="sq" title="Up to date" style="color:#4fbf62">${'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.35-5.65M20 4v5h-5"/></svg>'}</button>` : "") + `<p class="mhint">${v.client && t !== "resources" ? "Built into the client" : `0 ${word}s loaded`}</p><div class="mlist">` +
           head(ICON.plus, t === "mods" ? "3rd Party Mods" : t === "shaders" ? "Shader Packs" : "Resource Packs",
-            t === "resources" ? "Add resource packs inside the game: Options > Resource Packs." : "Vanilla Eaglercraft can't load " + word + "s. Modded clients are coming to Nexus.") +
-          `<div class="mempty"><b>Nothing here yet</b>${t === "resources" ? "Packs you add in the game stay with this version." : "When custom clients arrive, their " + word + "s will be listed here for " + esc(v.id) + "."}</div></div>`;
+            t === "resources" ? "Add resource packs inside the game: Options > Resource Packs." : v.client ? "This client's " + word + "s are inside the game. Look for its own menu there." : "Vanilla Eaglercraft can't load " + word + "s. The modded clients on the Versions page can.") +
+          `<div class="mempty"><b>Nothing here yet</b>${t === "resources" ? "Packs you add in the game stay with this version." : "Nexus can't add " + word + "s to " + esc(v.short) + " from here."}</div></div>`;
       } else if (t === "worlds") {
         body.innerHTML = bar("Find a world…") + `<p class="mhint">Fetching worlds…</p><div class="mlist">` + head(ICON.plus, "Worlds", "Drag &amp; drop files here, or browse to add worlds.") + skel(4) + `</div>`;
         setTimeout(() => { if (tab !== "worlds" || !body.isConnected) return; $(".mhint", body).textContent = "Worlds live inside the game";
           $$(".skel", body).forEach(s => s.remove());
-          $(".mlist", body).insertAdjacentHTML("beforeend", `<div class="mempty"><b>Your ${esc(v.id)} worlds are saved in this browser</b>Open the game and use Singleplayer to play, back up (Export) or bring in (Import) a world.</div>`); }, 900);
+          $(".mlist", body).insertAdjacentHTML("beforeend", `<div class="mempty"><b>Your ${esc(v.short)} worlds are saved in this browser</b>Open the game and use Singleplayer to play, back up (Export) or bring in (Import) a world.</div>`); }, 900);
       } else {
         const st = S.settings;
         body.innerHTML = bar("Search settings…") + `<p class="mhint">&nbsp;</p><div class="mlist">
           <div class="mrow"><span class="ico">${ICON.gear}</span><span class="t"><b>Advanced Settings</b><small class="warn">ⓘ Proceed with caution. Wrong values here can stop this version from starting.</small></span><span class="r">Saved in this browser</span></div>
-          <div class="mrow" style="align-items:flex-start"><span class="ico">${ICON.open}</span><span class="t"><b>Open in a new tab</b><small>Run ${esc(v.id)} in its own browser tab instead of inside Nexus.</small></span><label class="ck">Enabled <input type="checkbox" id="msTab" ${(vs.newTab == null ? st.newTab : vs.newTab) ? "checked" : ""}></label></div>
+          <div class="mrow" style="align-items:flex-start"><span class="ico">${ICON.open}</span><span class="t"><b>Open in a new tab</b><small>Run ${esc(v.short)} in its own browser tab instead of inside Nexus.</small></span><label class="ck">Enabled <input type="checkbox" id="msTab" ${(vs.newTab == null ? st.newTab : vs.newTab) ? "checked" : ""}></label></div>
           <div class="mrow" style="align-items:flex-start"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/></svg></span><span class="t"><b>Join a server on launch</b><small>Connect to this server as soon as the game starts (wss:// address).</small>
             <span class="opts"><input type="text" id="msJoin" placeholder="wss://play.example.net" value="${esc(vs.join)}" spellcheck="false"><button class="btn" id="msJoinSave">Save</button></span></span><label class="ck">Enabled <input type="checkbox" id="msJoinOn" ${vs.join ? "checked" : ""}></label></div>
-          <div class="mrow" style="align-items:flex-start"><span class="ico">${ICON.trash}</span><span class="t"><b>Reset this version's settings</b><small>Puts the build, new-tab and join options for ${esc(v.id)} back to normal. Worlds are not touched.</small></span><button class="btn btn-red" id="msReset">Reset</button></div></div>`;
+          <div class="mrow" style="align-items:flex-start"><span class="ico">${ICON.trash}</span><span class="t"><b>Reset this version's settings</b><small>Puts the build, new-tab and join options for ${esc(v.short)} back to normal. Worlds are not touched.</small></span><button class="btn btn-red" id="msReset">Reset</button></div></div>`;
         $("#msTab", body).onchange = e => { S.setVset(v.id, {newTab: e.target.checked}); toast("Saved"); };
         const saveJoin = () => { const val = $("#msJoin", body).value.trim(); if (val && !/^wss?:\/\//i.test(val)) { toast("Server addresses start with wss://"); return; } S.setVset(v.id, {join: val}); $("#msJoinOn", body).checked = !!val; toast(val ? "Will join " + val : "Join turned off"); };
         $("#msJoinSave", body).onclick = saveJoin;
@@ -826,11 +905,11 @@
     $("#gaUsed").innerHTML = shots.length ? `${shots.length} screenshot${shots.length > 1 ? "s" : ""} in this browser<br><small>${mb(total)} used</small>` : "";
     /* version chips */
     const vers = [...new Set(shots.map(s => s.ver).filter(Boolean))];
-    $("#gfVer").innerHTML = vers.length ? vers.map(v => `<button type="button" data-v="${esc(v)}" class="${GF.ver === v ? "on" : ""}">${esc(v)}</button>`).join("") : `<span class="muted sm">Screenshots added while a version is open get its name.</span>`;
+    $("#gfVer").innerHTML = vers.length ? vers.map(v => `<button type="button" data-v="${esc(v)}" class="${GF.ver === v ? "on" : ""}">${esc(verName(v))}</button>`).join("") : `<span class="muted sm">Screenshots added while a version is open get its name.</span>`;
     $$("#gfDate [data-d]").forEach(b => b.classList.toggle("on", +b.dataset.d === GF.days));
     paintCal(shots);
     const q = ($("#gaSearch").value || "").toLowerCase();
-    shots = shots.filter(s => (!q || (s.name + " " + (s.ver || "")).toLowerCase().includes(q)) && (!GF.ver || s.ver === GF.ver) &&
+    shots = shots.filter(s => (!q || (s.name + " " + (s.ver ? verName(s.ver) : "")).toLowerCase().includes(q)) && (!GF.ver || s.ver === GF.ver) &&
       (!GF.days || s.at > Date.now() - GF.days * 86400000) && (!GF.day || new Date(s.at).toDateString() === GF.day));
     shots.sort((a, b) => GF.sort === "old" ? a.at - b.at : GF.sort === "size" ? b.size - a.size : b.at - a.at);
     urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
@@ -843,7 +922,7 @@
         ${none ? `<span class="mini">Think this is a mistake?</span><label class="btn">${ICON.folder}Add screenshots<input type="file" accept="image/*" multiple hidden data-add></label>` : `<button class="btn" data-reset style="margin-top:20px">Clear filters</button>`}</div>`;
       return;
     }
-    g.innerHTML = shots.map(s => { const u = URL.createObjectURL(s.blob); urls.push(u); return `<div class="gi" data-id="${esc(s.id)}"><img src="${u}" alt="" loading="lazy"><span class="meta">${s.ver ? esc(s.ver) + "<br>" : ""}${esc(new Date(s.at).toLocaleString([], {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"}))}${GF.view !== "grid" ? " · " + mb(s.size) + " · " + esc(s.name) : ""}</span>
+    g.innerHTML = shots.map(s => { const u = URL.createObjectURL(s.blob); urls.push(u); return `<div class="gi" data-id="${esc(s.id)}"><img src="${u}" alt="" loading="lazy"><span class="meta">${s.ver ? esc(verName(s.ver)) + "<br>" : ""}${esc(new Date(s.at).toLocaleString([], {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"}))}${GF.view !== "grid" ? " · " + mb(s.size) + " · " + esc(s.name) : ""}</span>
       <span class="acts"><button title="Delete" data-a="del">${ICON.trash}</button><button title="Copy" data-a="copy">${ICON.copy}</button><button title="Download" data-a="dl">${ICON.dl}</button></span></div>`; }).join("");
   }
   function paintCal(shots) {

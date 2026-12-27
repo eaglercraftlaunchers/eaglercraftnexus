@@ -47,7 +47,7 @@
     box.classList.toggle("dl", on); $("#launchCtl").hidden = !on; $("#dl").hidden = !on;
     $("#launchT").textContent = on ? "DOWNLOADING" : "LAUNCH";
     if (!on) { N.paintLaunch(); return; }
-    $("#dlBar").style.width = "0%"; $("#dlFile").textContent = `Fetching ${v.id} game files…`; $("#dlAmt").textContent = "";
+    $("#dlBar").style.width = "0%"; $("#dlFile").textContent = `Fetching ${v.short} game files…`; $("#dlAmt").textContent = "";
   }
   /* gets the game ready and returns the address to open it from, or null if it was cancelled */
   async function download(b, v) {
@@ -108,7 +108,7 @@
 
   function mount(v, b, url) {
     const box = $("#playBox");
-    box.innerHTML = `<div class="play-load" id="playLoad"><img src="images/logo.webp" alt=""><b>STARTING ${esc(v.id)}</b><small>Click the game once it appears to give it your keyboard.</small></div>`;
+    box.innerHTML = `<div class="play-load" id="playLoad"><img src="images/logo.webp" alt=""><b>STARTING ${esc(v.short)}</b><small>Click the game once it appears to give it your keyboard.</small></div>`;
     const f = document.createElement("iframe");
     f.allow = "fullscreen; autoplay; gamepad; clipboard-read; clipboard-write; pointer-lock";
     f.setAttribute("allowfullscreen", "");

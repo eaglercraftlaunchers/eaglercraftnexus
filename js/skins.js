@@ -96,8 +96,10 @@
 
   /* ---------- profiles ---------- */
   /* Where clients keep their profile on this site. gz: the format a fresh profile is written in. */
+  /* session: 26.2, 26.3 and Dylan Client share the 1.8.8 profile, but start the game as "<ns>.username", so the launcher's
+     name goes there as well, once each time it changes. */
   const TARGETS = [
-    {ns: "_eaglercraftX", gz: true, label: "EaglercraftX 1.8.8, Eaglercraft 26.x and their clients"},
+    {ns: "_eaglercraftX", gz: true, session: true, label: "EaglercraftX 1.8.8, Eaglercraft 26.x and their clients"},
     {ns: "_eaglercraft_1.12", gz: true, label: "Eaglercraft 1.12.2 and its clients"},
     /* 26.4 has its own name so it doesn't read the 1.8.8 clients' settings (it crashed on them). It plays as the
        name in "<ns>.username" (base64), so the launcher's name is written there and into the profile too. */
@@ -110,7 +112,13 @@
     {ns: "_eaglercraft1.13", gz: true, name: true, label: "EaglercraftX 1.13.2"},
     /* Nexus: EaglercraftX 1.9.4 (Beacon Launcher's port) keeps the same profile under its own name, but saves its skin
        and cape lists as a compound {count, "0", "1", ...} instead of a list (counted: true). Like 1.13.2 it makes up a random name until one is saved. Checked in the game. */
-    {ns: "_net_norshare_eaglercraft_1.9.4_", gz: true, counted: true, name: true, label: "EaglercraftX 1.9.4"}
+    {ns: "_net_norshare_eaglercraft_1.9.4_", gz: true, counted: true, name: true, label: "EaglercraftX 1.9.4"},
+    /* 26.2 clients with a profile of their own (localStorageNamespace in each one's page). Like 26.4, they start the
+       game as the name in "<ns>.username", or a random one without it. Checked in the games. */
+    {ns: "_eaglercraftOpus", gz: false, user: true, label: "Opus Client"},
+    {ns: "_eaglercraftX_oneclient", gz: false, user: true, label: "OneClient"},
+    {ns: "_eaglercraftX_lunar", gz: false, user: true, label: "Lunar"},
+    {ns: "_eaglercraftX_dawn", gz: false, user: true, label: "Dawn"}
   ];
   /* skin/cape lists: a plain NBT list, or 1.9.4's {count, "0", "1", ...} */
   const listOf = v => !v ? [] : v.t === 9 ? v.v : v.t === 10 ? Array.from({length: Math.max(0, +(v.v.get("count") || {v: 0}).v)}, (_, i) => v.v.get(String(i))).filter(Boolean) : [];
@@ -186,6 +194,10 @@
     if (!user) return;
     const b64 = toB64(new TextEncoder().encode(user));
     for (const t of TARGETS) {
+      if (t.session && localStorage.getItem("nexus.session" + t.ns) !== user) {
+        localStorage.setItem(t.ns + ".username", b64);
+        localStorage.setItem("nexus.session" + t.ns, user);
+      }
       if (t.user) {
         if (localStorage.getItem(t.ns + ".username") === b64) continue;
         localStorage.setItem(t.ns + ".username", b64);

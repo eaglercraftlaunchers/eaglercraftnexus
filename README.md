@@ -13,7 +13,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 ## What's inside
 
 - **Home**: the Launch button (with a download bar), your latest versions, the busiest servers, and a news feed. The Friends button at the top right opens the friends list on the right.
-- **Versions**: every version as a card. Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch).
+- **Versions**: every version as a card, with a search and a dropdown next to it, Vanilla or Modded (the modded clients, see Clients below). Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch).
 - **Locker**: 3D skin preview, upload (Wide / Slim), get a Java player's skin, starter skins, favorites and history, and your username.
 - **Relay**: text messages between friends, laid out like Discord's direct messages. See Friends and messages below.
 - **Servers**: top Eaglercraft servers with one-click Join.
@@ -36,7 +36,22 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 | 1.12.2, 1.8.8 | WASM, JS | featherlauncher |
 | 1.9.4 | WASM, JS | featherlauncher-versions1 / -versions2 |
 
-The list lives in `js/versions.js`. Custom clients go in `CLIENTS` there (coming later).
+The list lives in `js/versions.js`.
+
+## Clients
+
+Picking Modded on the Versions page shows 13 modded clients (`CLIENTS` in `js/versions.js`), the newest Minecraft version first. The game files are Feather Launcher's.
+
+| Client | Minecraft | Follows the Locker |
+|---|---|---|
+| Resent, Astra (1 and 2), Shadow | 1.8.8 | name + skin |
+| Tuff (and Tuff Beta), Pixel, Modern | 1.12.2 | name + skin |
+| EB | 1.8.8 | name + skin |
+| EB, Solix | 1.14.4 | name only: 1.14.4 clients never save a custom skin |
+| Opus, Lunar, OneClient, Dawn | 26.2 | name + skin |
+| Dylan (needs WebGPU) | 26.3 | name + skin |
+
+To add one: put its art in `images/clients/` (960x540, logo in the middle and not too big, so the buttons don't cover it), add a card to `CLIENTS`, and check in the game that it follows the Locker. A client with its own `localStorageNamespace` needs a line in `TARGETS` in `js/skins.js`. If the game isn't a single page, list its other files in `files` so they're downloaded and saved with it.
 
 ## How the username and skin reach the game
 
