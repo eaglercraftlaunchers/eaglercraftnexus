@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eaglercraft Nexus</title>
-<!-- The welcome page can be on another address (js/welcome.js), so it says in the link that it sent someone (?from=welcome)
+<!-- the launcher's old address: only the welcome page is on GitHub Pages now -->
+<script>if(location.hostname==="eaglercraftlaunchers.github.io")location.replace("https://eaglercraftnexus.pages.dev/"+location.search+location.hash)</script>
+<!-- The welcome page is on another address (js/welcome.js), so it says in the link that it sent someone (?from=welcome)
      and what to open (?open=, read by openAsked in js/app.js). Both are taken out of the address again. The launcher then fades in. -->
 <script>try{const q=new URLSearchParams(location.search);if(q.get("from")==="welcome"){sessionStorage.setItem("nexus.fade","1");if(q.get("open"))sessionStorage.setItem("nexus.open",q.get("open"));history.replaceState(null,"",location.pathname+location.hash)}}catch(e){}</script>
 <style>html.fade-in body{animation:nxIn .6s ease}@keyframes nxIn{from{opacity:0}}@media (prefers-reduced-motion:reduce){html.fade-in body{animation:none}}</style>

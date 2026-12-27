@@ -4,21 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-/* The launcher used to be at this address: its old links (./#versions), and the installed app, go straight to it (launcher.html) */
+/* The launcher used to be at this address: its old links (./#versions), and the installed app, go straight to it */
 if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(location.hash) || ["standalone", "window-controls-overlay"].some(m => matchMedia("(display-mode: " + m + ")").matches) || navigator.standalone)
-  location.replace("launcher.html" + location.hash);
-/* signed in already (js/account.js): the face of their skin (#me) instead of "Sign in". Checked again on pageshow, for coming back here after signing in */
-const signedIn = () => { try { document.documentElement.classList.toggle("signed-in", !!localStorage.getItem("eagsync.uid")); } catch (e) {} };
-signedIn(); addEventListener("pageshow", signedIn);
+  location.replace("https://eaglercraftnexus.pages.dev/" + location.hash);
 </script>
 <title>Eaglercraft Nexus: all of Eaglercraft, one launcher</title>
 <meta name="description" content="An Eaglercraft launcher that runs in your browser. Play 1.8.8 to 26.4 with your own username and skin, chat with friends and join servers.">
 <meta name="theme-color" content="#060406">
 <link rel="icon" type="image/png" href="images/favicon.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://eaglercraftnexus.pages.dev">
 <link rel="apple-touch-icon" href="images/app-192.png">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/welcome.css?v=8">
+<link rel="stylesheet" href="css/welcome.css?v=9">
 </head>
 <body>
 <!-- The page people see before the launcher. Every [data-launch] link shows the loading screen, then opens the launcher
@@ -31,12 +28,11 @@ signedIn(); addEventListener("pageshow", signedIn);
     <nav class="nav-links" aria-label="Main">
       <a href="#launcher">The launcher</a>
       <a href="#features">Features</a>
-      <a href="launcher.html#relay" data-launch="relay">Friends</a>
+      <a href="https://eaglercraftnexus.pages.dev/#relay" data-launch="relay">Friends</a>
       <a href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">Code</a>
     </nav>
-    <a class="btn btn-line nav-get" href="launcher.html" data-launch="home">Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-    <a class="btn btn-acc" id="signIn" href="launcher.html" data-launch="home" data-open="signin">Sign in</a>
-    <a class="me" id="me" href="launcher.html" data-launch="home" data-open="account" aria-label="Your account (signed in)" title="Signed in"><canvas width="8" height="8"></canvas></a>
+    <a class="btn btn-line nav-get" href="https://eaglercraftnexus.pages.dev/" data-launch="home">Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="btn btn-acc" id="signIn" href="https://eaglercraftnexus.pages.dev/" data-launch="home" data-open="signin">Sign in</a>
   </div>
 </header>
 
@@ -45,8 +41,8 @@ signedIn(); addEventListener("pageshow", signedIn);
     <h1>All of Eaglercraft. <span>One Launcher.</span></h1>
     <div class="hero-side">
       <p>Play Eaglercraft 1.8.8 to 26.4 in one place. Your username, your skins and your friends, right in the browser.</p>
-      <a class="btn btn-acc btn-big" href="launcher.html" data-launch="home"><span class="btn-logo"><img src="images/logo-sm.webp" alt="" width="28" height="28"></span>Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <button type="button" class="btn btn-line btn-app" data-install><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg><span>Install the app</span></button>
+      <a class="btn btn-acc btn-big" href="https://eaglercraftnexus.pages.dev/" data-launch="home"><span class="btn-logo"><img src="images/logo-sm.webp" alt="" width="28" height="28"></span>Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-line btn-app" href="https://eaglercraftnexus.pages.dev/?from=welcome&amp;open=install" data-launch="home" data-open="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg><span>Install the app</span></a>
     </div>
   </section>
 
@@ -63,15 +59,15 @@ signedIn(); addEventListener("pageshow", signedIn);
       <i id="tabLine" aria-hidden="true"></i>
     </div>
     <div class="panel" role="tabpanel" id="p-locker" aria-labelledby="t-locker">
-      <div class="panel-tx"><h3>Set your skin once</h3><p>Upload a skin, grab one from a Java player, or start with a classic. Nexus puts your name and skin into most versions before they start.</p><a class="btn btn-line" href="launcher.html#locker" data-launch="locker">Open the Locker</a></div>
+      <div class="panel-tx"><h3>Set your skin once</h3><p>Upload a skin, grab one from a Java player, or start with a classic. Nexus puts your name and skin into most versions before they start.</p><a class="btn btn-line" href="https://eaglercraftnexus.pages.dev/#locker" data-launch="locker">Open the Locker</a></div>
       <div class="shot"><img src="images/welcome/locker.webp" alt="The Locker, with a 3D skin preview and saved skins" width="1600" height="897" loading="lazy"></div>
     </div>
     <div class="panel" role="tabpanel" id="p-versions" aria-labelledby="t-versions" hidden>
-      <div class="panel-tx"><h3>From 1.8.8 to 26.4</h3><p>Every version has its own card. Press Launch and it starts. The ones you play most stay saved, so they open faster next time.</p><a class="btn btn-line" href="launcher.html#versions" data-launch="versions">See the versions</a></div>
+      <div class="panel-tx"><h3>From 1.8.8 to 26.4</h3><p>Every version has its own card. Press Launch and it starts. The ones you play most stay saved, so they open faster next time.</p><a class="btn btn-line" href="https://eaglercraftnexus.pages.dev/#versions" data-launch="versions">See the versions</a></div>
       <div class="shot"><img src="images/welcome/versions.webp" alt="The Versions page, with a card for each Eaglercraft version" width="1600" height="897" loading="lazy"></div>
     </div>
     <div class="panel" role="tabpanel" id="p-servers" aria-labelledby="t-servers" hidden>
-      <div class="panel-tx"><h3>Join in one click</h3><p>See which servers are busy, pick the version you want to play on, and join without typing an address.</p><a class="btn btn-line" href="launcher.html#servers" data-launch="servers">Browse servers</a></div>
+      <div class="panel-tx"><h3>Join in one click</h3><p>See which servers are busy, pick the version you want to play on, and join without typing an address.</p><a class="btn btn-line" href="https://eaglercraftnexus.pages.dev/#servers" data-launch="servers">Browse servers</a></div>
       <div class="shot"><img src="images/welcome/servers.webp" alt="The Servers page, with player counts and Join buttons" width="1600" height="897" loading="lazy"></div>
     </div>
   </section>
@@ -83,15 +79,15 @@ signedIn(); addEventListener("pageshow", signedIn);
       <ul class="tags">
         <li>3D skin locker</li><li>Friends and chat</li><li>Screenshot gallery</li><li>One-click servers</li><li>Saved games</li><li>Crash help</li>
       </ul>
-      <a class="btn btn-acc" href="launcher.html" data-launch="home">Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-acc" href="https://eaglercraftnexus.pages.dev/" data-launch="home">Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
   </section>
 
   <section class="wrap sec last">
     <h2>Ready to play?</h2>
     <p>An account is optional. Make one to use friends and chat, and to keep your name and skin on every device.</p>
-    <a class="btn btn-acc btn-big" href="launcher.html" data-launch="home"><span class="btn-logo"><img src="images/logo-sm.webp" alt="" width="28" height="28"></span>Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-    <button type="button" class="btn btn-line btn-app" data-install><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg><span>Install the app</span></button>
+    <a class="btn btn-acc btn-big" href="https://eaglercraftnexus.pages.dev/" data-launch="home"><span class="btn-logo"><img src="images/logo-sm.webp" alt="" width="28" height="28"></span>Launch Nexus <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="btn btn-line btn-app" href="https://eaglercraftnexus.pages.dev/?from=welcome&amp;open=install" data-launch="home" data-open="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg><span>Install the app</span></a>
   </section>
 </main>
 
@@ -99,26 +95,18 @@ signedIn(); addEventListener("pageshow", signedIn);
   <div class="wrap foot-in">
     <a class="brand" href="#top"><img src="images/logo-sm.webp" alt="" width="52" height="52"><span>Eaglercraft Nexus</span></a>
     <nav aria-label="Launcher pages">
-      <a href="launcher.html#versions" data-launch="versions">Versions</a>
-      <a href="launcher.html#locker" data-launch="locker">Locker</a>
-      <a href="launcher.html#servers" data-launch="servers">Servers</a>
-      <a href="launcher.html#gallery" data-launch="gallery">Gallery</a>
-      <a href="launcher.html#relay" data-launch="relay">Relay</a>
+      <a href="https://eaglercraftnexus.pages.dev/#versions" data-launch="versions">Versions</a>
+      <a href="https://eaglercraftnexus.pages.dev/#locker" data-launch="locker">Locker</a>
+      <a href="https://eaglercraftnexus.pages.dev/#servers" data-launch="servers">Servers</a>
+      <a href="https://eaglercraftnexus.pages.dev/#gallery" data-launch="gallery">Gallery</a>
+      <a href="https://eaglercraftnexus.pages.dev/#relay" data-launch="relay">Relay</a>
       <a href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">Code</a>
     </nav>
     <p>Fan-made. Not an official Minecraft product, and not affiliated with Mojang or Microsoft.</p>
   </div>
 </footer>
 
-<a class="support" href="launcher.html" data-launch="home" data-open="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-9l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/></svg>Support</a>
-
-<!-- ================= installing: shown when the browser can't be asked to install from a button (js/welcome.js) ================= -->
-<dialog class="inst" id="inst" aria-labelledby="instT">
-  <h2 id="instT">Install Nexus</h2>
-  <p id="instP"></p>
-  <ol id="instL"></ol>
-  <form method="dialog"><button class="btn btn-acc">Got it</button></form>
-</dialog>
+<a class="support" href="https://eaglercraftnexus.pages.dev/" data-launch="home" data-open="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-9l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/></svg>Support</a>
 
 <!-- ================= loading screen ================= -->
 <div class="ld" id="ld" hidden>
@@ -131,6 +119,6 @@ signedIn(); addEventListener("pageshow", signedIn);
 </div>
 
 <script src="js/analytics.js?v=3"></script>
-<script src="js/welcome.js?v=8"></script>
+<script src="js/welcome.js?v=9"></script>
 </body>
 </html>
