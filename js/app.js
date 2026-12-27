@@ -1,6 +1,7 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: the launcher's pages (everything but the Locker, js/locker.js, and running a game, js/game.js).
-   One page; the #hash picks the view (#home, #versions, #locker, #relay, #servers, #gallery, #play; #versions/modded opens the modded clients, #versions/modded/1.8 the ones for 1.8).
+   One page; the #hash picks the view (#home, #versions, #locker, #relay, #servers, #gallery, #play; #versions/modded opens the modded clients, #versions/modded/1.8 the ones for 1.8,
+   #servers/<address> a server's own page).
    Everything is kept in this browser's localStorage ("nexus.*"), apart from the username and skin, which use the
    keys the games read ("eag.name", "eag.skin", see js/skins.js).
    ============================================================ */
@@ -312,7 +313,7 @@
     showSide(v);
     $("#topGame").hidden = !(window.NGame && NGame.running()) || v === "play";
     if (v === "versions") setType(VTYPES[sub] ? sub : vtype, fam);
-    if (v === "servers") paintServers();
+    if (v === "servers") showServer(sub);
     if (v === "gallery") paintGallery();
     if (v === "relay") paintRelay();
     if (v === "home") paintHome();
@@ -851,7 +852,7 @@
         if ($("#asOut", body)) $("#asOut", body).onclick = async () => { if (confirm("Sign out? Your username and skin stay saved in your account, and this browser goes back to a blank profile.")) { await a.signOut(); } };
       } else if (t === "privacy") {
         body.innerHTML = H("Privacy", "", "") + `<div class="mlist" style="flex:none">` +
-          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your bio and pronouns, your friends list and your chats are saved there as well. Only friends you've added can see your profile, and only the two of you can see your messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") + `</div>`;
+          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your bio and pronouns, your friends list and your chats are saved there as well. Only friends you've added can see your profile, and only the two of you can see your messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site, and opening a server's page asks that server for its status. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") + `</div>`;
       } else if (t === "storage") {
         body.innerHTML = H("Nexus", " Storage", "THIS BROWSER") + `<div class="stor"><p class="muted">Measuring…</p></div>`;
         const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => ({})) : {};
@@ -914,12 +915,107 @@
     const rank = new Map(list.map((s, i) => [s, i + 1]));
     const f = list.filter(s => !q || (s.name + " " + (s.tags || []).join(" ")).toLowerCase().includes(q));
     $("#svgrid").innerHTML = f.length ? f.map(s => `<div class="sv"><img src="${esc(s.icon || "")}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
-      <span class="t"><b><span class="rk">#${rank.get(s)}</span> ${esc(s.name)}</b><small><span class="pl">● ${esc(s.players || 0)} playing</span> · ${esc((s.tags || []).slice(0, 3).join(", "))}</small><p>${esc(s.desc || "")}</p>
+      <span class="t"><b><a class="sv-a" href="${serverHref(s)}"><span class="rk">#${rank.get(s)}</span> ${esc(s.name)}</a></b><small><span class="pl">● ${esc(s.players || 0)} playing</span> · ${esc((s.tags || []).slice(0, 3).join(", "))}</small><p>${esc(s.desc || "")}</p>
       <span class="row"><button class="btn btn-green" data-join="${esc(s.address)}" data-n="${esc(s.name)}">Join</button><button class="btn" data-copy="${esc(s.address)}">${ICON.copy}Copy</button></span></span></div>`).join("")
       : `<div class="empty" style="grid-column:1/-1"><b>No servers found</b><span>${navigator.onLine ? "Try a different search." : "Connect to the internet to see the server list."}</span></div>`;
   }
   $("#svSearch").oninput = paintServers;
   $("#svgrid").onclick = e => { const j = e.target.closest("[data-join]"); if (j) joinServer(j.dataset.join, j.dataset.n); const c = e.target.closest("[data-copy]"); if (c) { navigator.clipboard?.writeText(c.dataset.copy).catch(() => {}); toast("Address copied"); } };
+
+  /* ---------- a server's own page (#servers/<address without wss://>) ---------- */
+  const serverKey = s => s.address.replace(/^wss:\/\//i, "").replace(/\/+$/, "");
+  const serverHref = s => "#servers/" + esc(encodeURIComponent(serverKey(s)));
+  const webUrl = u => /^https:\/\//i.test(u || "") ? u : "";
+  let svOpen = "", svScroll = 0;
+  async function showServer(sub) {
+    let key = ""; try { key = decodeURIComponent(sub || ""); } catch (e) {}
+    const view = $('.view[data-view="servers"]'), page = $("#svPage"), was = svOpen;
+    if (key && !was) svScroll = view.scrollTop;
+    svOpen = key;
+    $("#svList").hidden = !!key; page.hidden = !key;
+    if (!key) { page.innerHTML = ""; await paintServers(); if (was && !svOpen) view.scrollTop = svScroll; return; }
+    view.scrollTop = 0;
+    if (key !== was) page.innerHTML = "";
+    const list = await getServers();
+    if (svOpen !== key) return;
+    const i = list.findIndex(s => serverKey(s) === key), s = list[i];
+    const back = `<a class="sp-top" href="#servers"><span class="sq"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></span>All servers</a>`;
+    if (!s) {
+      page.innerHTML = `${back}<div class="empty"><b>Server not found</b><span>${navigator.onLine ? "It may be offline right now, or no longer on the list." : "Connect to the internet to see the server list."}</span></div>`;
+      return;
+    }
+    const tags = s.tags || [], banner = webUrl(s.banner), listing = webUrl(s.url);
+    const like = list.filter(x => x !== s).map(x => [x, (x.tags || []).filter(t => tags.includes(t)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
+    const stat = (id, name, val) => `<div><dt>${name}</dt><dd id="${id}">${val}</dd></div>`;
+    page.innerHTML = `${back}
+      ${banner ? `<img class="sp-ban" src="${esc(banner)}" alt="" referrerpolicy="no-referrer">` : ""}
+      <header class="sp-head"><span class="ic">${serverIcon(s)}</span>
+        <div class="sp-t"><h1>${esc(s.name)}</h1><p><span class="rk">#${i + 1}</span> of ${list.length} online servers</p></div>
+        <div class="sp-acts"><button class="btn btn-green" id="spJoin">Join server</button><button class="btn" id="spCopy" title="Copy address">${ICON.copy}<span>${esc(s.address)}</span></button></div></header>
+      <div class="sp-cols"><div class="sp-main">
+        <section><h2>About</h2><p class="sp-desc">${esc(s.desc || "This server hasn't written a description.")}</p>
+          ${tags.length ? `<div class="sp-tags">${tags.map(t => `<button type="button" data-tag="${esc(t)}" title="Show ${esc(t)} servers">${esc(t)}</button>`).join("")}</div>` : ""}</section>
+        <section id="spMotdBox" hidden><h2>Message from the server</h2><div class="sp-motd" id="spMotd"></div></section>
+        <section id="spWhoBox" hidden><h2>Playing now</h2><div class="sp-who" id="spWho"></div></section>
+      </div>
+      <aside class="sp-info"><h2>Server info</h2><dl>
+        ${stat("spStatus", "Status", "Checking…")}${stat("spPlayers", "Players", Number(s.players || 0).toLocaleString())}${stat("spPing", "Response time", "Checking…")}${stat("spSoft", "Server software", "Checking…")}</dl>
+        <p class="muted sm">${list.updated ? `List updated ${ago(Date.parse(list.updated))}.` : ""}</p>
+        ${listing ? `<a class="btn" href="${esc(listing)}" target="_blank" rel="noopener noreferrer">${ICON.open}See it on ${esc(new URL(listing).hostname.replace(/^www\./, ""))}</a>` : ""}</aside></div>
+      ${like.length ? `<section class="sp-like"><h2>Similar servers</h2><div class="partners">${like.map(x => `<a class="partner" href="${serverHref(x)}"><span class="ic">${serverIcon(x)}</span><span class="tx"><b>${esc(x.name)}</b><small><i></i>${Number(x.players || 0).toLocaleString()} online</small></span></a>`).join("")}</div></section>` : ""}`;
+    $$(".ic", page).forEach(iconFallback);
+    if (banner) $(".sp-ban", page).onerror = e => e.target.remove();
+    $("#spJoin").onclick = () => joinServer(s.address, s.name);
+    $("#spCopy").onclick = () => { navigator.clipboard?.writeText(s.address).catch(() => {}); toast("Address copied"); };
+    $$("[data-tag]", page).forEach(b => b.onclick = () => { $("#svSearch").value = b.dataset.tag; svScroll = 0; location.hash = "#servers"; });
+
+    const box = $(".sp-info", page), live = await askServer(s.address);
+    if (!box.isConnected) return; /* another page was opened meanwhile */
+    const put = (id, v) => { if (v) $("#" + id).textContent = v; else $("#" + id).parentElement.remove(); };
+    /* no answer doesn't mean it's down (some servers turn this off), so the list's word stands */
+    $("#spStatus").innerHTML = `<span class="pl">● Online</span>`;
+    put("spPing", live && live.ms + " ms");
+    put("spSoft", live && live.soft);
+    if (!live) return;
+    if (live.online != null) put("spPlayers", live.online.toLocaleString() + (live.max > 0 ? " / " + live.max.toLocaleString() : ""));
+    if (live.motd.some(l => mcPlain(l).trim())) { $("#spMotd").innerHTML = live.motd.map(l => `<div>${mcText(l) || "&nbsp;"}</div>`).join(""); $("#spMotdBox").hidden = false; }
+    const who = live.players.map(p => mcPlain(p).trim()).filter(Boolean);
+    if (who.length) { $("#spWho").innerHTML = who.map(p => `<span>${esc(p)}</span>`).join(""); $("#spWhoBox").hidden = false; }
+  }
+
+  /* Eaglercraft servers answer "Accept: MOTD" on their WebSocket with their message, player count and some of the players' names.
+     null if there's no answer in 6 seconds. */
+  function askServer(addr) {
+    return new Promise(done => {
+      let ws, t0 = 0;
+      const end = r => { clearTimeout(timer); try { ws && ws.close(); } catch (e) {} done(r); };
+      const timer = setTimeout(() => end(null), 6000);
+      try { ws = new WebSocket(addr); } catch (e) { return end(null); }
+      ws.onopen = () => { t0 = performance.now(); ws.send("Accept: MOTD"); };
+      ws.onmessage = m => {
+        if (typeof m.data !== "string") return; /* the icon */
+        try {
+          const j = JSON.parse(m.data), d = j.data;
+          if (!d || typeof d !== "object") return end(null);
+          const num = v => v != null && Number.isFinite(+v) ? +v : null, strs = (v, n) => (Array.isArray(v) ? v : []).filter(x => typeof x === "string").slice(0, n).map(x => x.slice(0, 300));
+          end({ms: Math.max(1, Math.round(performance.now() - t0)), online: num(d.online), max: num(d.max), motd: strs(d.motd, 2), players: strs(d.players, 40), soft: typeof j.vers === "string" ? j.vers.slice(0, 60) : ""});
+        } catch (e) { end(null); }
+      };
+      ws.onerror = ws.onclose = () => end(null);
+    });
+  }
+  /* Minecraft's colour codes (§a, §l...) as HTML, or taken out */
+  const MC = {0: "#555", 1: "#5b5bff", 2: "#0a0", 3: "#0aa", 4: "#d33", 5: "#c3c", 6: "#fa0", 7: "#aaa", 8: "#777", 9: "#77f", a: "#5f5", b: "#5ff", c: "#f55", d: "#f5f", e: "#ff5", f: "#fff"};
+  const mcPlain = t => t.replace(/§./g, "").replace(/§$/, "");
+  function mcText(t) {
+    let color = "", bold = false;
+    return t.split(/(§.)/).map(x => {
+      const c = /^§.$/.test(x) ? x[1].toLowerCase() : "";
+      if (!c) return x ? `<span style="${color ? "color:" + color + ";" : ""}${bold ? "font-weight:700" : ""}">${esc(x)}</span>` : "";
+      if (MC[c]) { color = MC[c]; bold = false; } else if (c === "l") bold = true; else if (c === "r") { color = ""; bold = false; }
+      return "";
+    }).join("");
+  }
 
   /* ================= GALLERY (IndexedDB "nexus-gallery") ================= */
   const NGallery = (() => {
