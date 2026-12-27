@@ -550,6 +550,8 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .sp-tags,.sp-who{display:flex;flex-wrap:wrap;gap:8px} .sp-tags{margin-top:18px}
 .sp-tags button{height:32px;padding:0 13px;border-radius:8px;background:var(--acc-bg);color:#d9b6f8;font-size:14px} .sp-tags button:hover{background:rgba(160,80,230,.28)}
 .sp-who span{padding:5px 11px;border-radius:8px;background:var(--panel3);font-size:14px;color:var(--mid)}
+.sp-vers{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px} .sp-vers span{padding:6px 12px;border-radius:8px;background:rgba(79,191,98,.14);color:#8be09c;font-size:14.5px;font-weight:500}
+.sp-note{margin:0;font-size:14px;color:var(--muted)}
 .sp-motd{padding:14px 18px;border-radius:10px;background:#000;border:1px solid var(--line2);font-size:16px;line-height:1.6;color:#aaa;white-space:pre-wrap;overflow-wrap:anywhere}
 .sp-info{padding:20px;border-radius:12px;background:#0e0e0e;border:1px solid var(--line2)}
 .sp-info dl{margin:0} .sp-info dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line);font-size:15px} .sp-info dt{color:var(--muted);flex:none} .sp-info dd{margin:0;text-align:right;overflow-wrap:anywhere;min-width:0}

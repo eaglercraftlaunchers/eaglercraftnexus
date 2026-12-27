@@ -955,11 +955,12 @@
       <div class="sp-cols"><div class="sp-main">
         <section><h2>About</h2><p class="sp-desc">${esc(s.desc || "This server hasn't written a description.")}</p>
           ${tags.length ? `<div class="sp-tags">${tags.map(t => `<button type="button" data-tag="${esc(t)}" title="Show ${esc(t)} servers">${esc(t)}</button>`).join("")}</div>` : ""}</section>
+        <section><h2>Compatible versions</h2>${versionsHtml(s.versions)}</section>
         <section id="spMotdBox" hidden><h2>Message from the server</h2><div class="sp-motd" id="spMotd"></div></section>
         <section id="spWhoBox" hidden><h2>Playing now</h2><div class="sp-who" id="spWho"></div></section>
       </div>
       <aside class="sp-info"><h2>Server info</h2><dl>
-        ${stat("spStatus", "Status", "Checking…")}${stat("spPlayers", "Players", Number(s.players || 0).toLocaleString())}${stat("spPing", "Response time", "Checking…")}${stat("spSoft", "Server software", "Checking…")}</dl>
+        ${stat("spStatus", "Status", "Checking…")}${s.versions ? stat("spVers", "Versions", esc(s.versions.text)) : ""}${stat("spPlayers", "Players", Number(s.players || 0).toLocaleString())}${stat("spPing", "Response time", "Checking…")}${stat("spSoft", "Server software", "Checking…")}</dl>
         <p class="muted sm">${list.updated ? `List updated ${ago(Date.parse(list.updated))}.` : ""}</p>
         ${listing ? `<a class="btn" href="${esc(listing)}" target="_blank" rel="noopener noreferrer">${ICON.open}See it on ${esc(new URL(listing).hostname.replace(/^www\./, ""))}</a>` : ""}</aside></div>
       ${like.length ? `<section class="sp-like"><h2>Similar servers</h2><div class="partners">${like.map(x => `<a class="partner" href="${serverHref(x)}"><span class="ic">${serverIcon(x)}</span><span class="tx"><b>${esc(x.name)}</b><small><i></i>${Number(x.players || 0).toLocaleString()} online</small></span></a>`).join("")}</div></section>` : ""}`;
@@ -981,6 +982,21 @@
     if (live.motd.some(l => mcPlain(l).trim())) { $("#spMotd").innerHTML = live.motd.map(l => `<div>${mcText(l) || "&nbsp;"}</div>`).join(""); $("#spMotdBox").hidden = false; }
     const who = live.players.map(p => mcPlain(p).trim()).filter(Boolean);
     if (who.length) { $("#spWho").innerHTML = who.map(p => `<span>${esc(p)}</span>`).join(""); $("#spWhoBox").hidden = false; }
+  }
+
+  /* The versions a server can be joined with, from the server list: {text, ranges: [[from, to], ...]}, null = no limit. Feather Launcher's
+     scripts/server-versions.mjs reads them from what the server's owner wrote, so many servers don't have them. */
+  function versionsHtml(vs) {
+    if (!vs || !Array.isArray(vs.ranges)) return `<p class="sp-note">This server doesn't say which versions work. Most Eaglercraft servers are made for 1.8.8.</p>`;
+    const ok = VERSION_GROUPS.flatMap(g => g.items).filter(v => vs.ranges.some(([a, b]) => (a == null || verCmp(v.id, a) >= 0) && (b == null || verCmp(v.id, b) <= 0)));
+    return (ok.length ? `<div class="sp-vers">${ok.map(v => `<span>${esc(v.id)}</span>`).join("")}</div>` : "")
+      + `<p class="sp-note">${ok.length ? "" : "None of the versions on Nexus match. "}The server's owner lists: ${esc(vs.text)}.</p>`;
+  }
+  /* compares only the parts b has, so 1.8.8 counts as 1.8 */
+  function verCmp(a, b) {
+    const x = a.split(".").map(Number), y = String(b).split(".").map(Number);
+    for (let i = 0; i < y.length; i++) if ((x[i] || 0) !== y[i]) return (x[i] || 0) - y[i];
+    return 0;
   }
 
   /* Eaglercraft servers answer "Accept: MOTD" on their WebSocket with their message, player count and some of the players' names.
