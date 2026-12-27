@@ -263,6 +263,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .pg:hover{color:#fff}
 
 /* ---------- versions ---------- */
+.vt-t{display:flex;align-items:center;gap:14px;min-width:390px} /* as wide as CHANGE VERSION, so the search stays put */
 .vt{position:relative;flex:none;margin-left:-20px}
 .vt-b{display:flex;align-items:center;justify-content:space-between;gap:12px;height:42px;min-width:150px;padding:0 14px 0 16px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:15px;font-weight:600;color:var(--text)}
 .vt-b:hover,.vt-b[aria-expanded=true]{border-color:#3a3341}
@@ -287,6 +288,10 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .vc-art::after{content:"";position:absolute;inset:0;background:#000;opacity:.7;transition:opacity .2s}
 .vc.sel .vc-art::after,.vc:hover .vc-art::after{opacity:.45}
 .vc-in{display:contents}
+/* a Minecraft version's card in Modded: opens its clients */
+.vc-logos{display:flex;gap:4px} .vc-logos img{width:38px;height:38px;border-radius:7px;object-fit:cover}
+.vc-go.vc-open{width:96px;color:#e8e5ec}
+.vc-fam:hover .vc-open{background:linear-gradient(180deg,#6fd0cd,var(--teal2));color:#fff}
 .vc-big{position:absolute;inset:0;display:grid;place-items:center;font-size:76px;font-weight:800;letter-spacing:-1px;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none}
 /* a client's card: its logo is in the art, so that stays bright and the name goes in the corner */
 .vc-client .vc-art img{object-position:center}
@@ -673,7 +678,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .launch-wrap{margin-top:0} .launch-t{font-size:46px} .launch.dl .launch-t{font-size:38px}
   .home-in,.view-pad{padding:28px 18px}
   .news{grid-template-columns:1fr} .vgrid{grid-template-columns:1fr} .hello,.hello-me{font-size:24px}
-  .vt-row .title{flex:1 0 100%} .vt-row .search{flex:1 1 0;min-width:0} .vt{margin-left:0} .vt-b{min-width:122px}
+  .vt-t{flex:1 0 100%;min-width:0;min-height:42px} .vt-row .search{flex:1 1 0;min-width:0} .vt{margin-left:0} .vt-b{min-width:122px}
   .title{font-size:22px;margin-bottom:24px} .title-row{flex-wrap:wrap;gap:14px}
   /* the preview sits above the upload box and skins; swiping up or down on it scrolls the page, sideways turns the skin */
   .lk-top{flex-direction:column;gap:28px;margin-bottom:40px} .lk-side{flex:none;width:100%} .lk-view{height:340px} .lk-view canvas{touch-action:pan-y!important}

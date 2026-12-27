@@ -1,6 +1,6 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: the launcher's pages (everything but the Locker, js/locker.js, and running a game, js/game.js).
-   One page; the #hash picks the view (#home, #versions, #locker, #relay, #servers, #gallery, #play; #versions/modded opens the modded clients).
+   One page; the #hash picks the view (#home, #versions, #locker, #relay, #servers, #gallery, #play; #versions/modded opens the modded clients, #versions/modded/1.8 the ones for 1.8).
    Everything is kept in this browser's localStorage ("nexus.*"), apart from the username and skin, which use the
    keys the games read ("eag.name", "eag.skin", see js/skins.js).
    ============================================================ */
@@ -300,7 +300,7 @@
   const SIDE = {home: "home", gallery: "gallery"};
   function route() {
     closePops();
-    let [v, sub] = location.hash.slice(1).split("/");
+    let [v, sub, fam] = location.hash.slice(1).split("/");
     if (v === "clients") { v = "versions"; sub = "modded"; } /* the clients' old address */
     v = v || "home";
     if (!VIEWS.includes(v)) v = "home";
@@ -311,13 +311,15 @@
     friendsOpen = false;
     showSide(v);
     $("#topGame").hidden = !(window.NGame && NGame.running()) || v === "play";
-    if (v === "versions") setType(VTYPES[sub] ? sub : vtype);
+    if (v === "versions") setType(VTYPES[sub] ? sub : vtype, fam);
     if (v === "servers") paintServers();
     if (v === "gallery") paintGallery();
     if (v === "relay") paintRelay();
     if (v === "home") paintHome();
-    window.dispatchEvent(new CustomEvent("nexus:view", {detail: v}));
+    if (v !== "versions" || lastView !== v) window.dispatchEvent(new CustomEvent("nexus:view", {detail: v})); /* its own pages aren't new views */
+    lastView = v;
   }
+  let lastView = "";
   addEventListener("hashchange", route);
 
   /* the right column: the gallery's filters, or on Home the friends list once the Friends button is pressed.
@@ -594,46 +596,60 @@
   const vtWords = () => $("#vtSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
   const vtHit = (v, words) => { const t = [v.name, v.client, v.ver].join(" ").toLowerCase(); return words.every(w => t.includes(w)); };
   const vtFind = (type, words) => VTYPES[type].groups.filter(g => g.items.some(v => vtHit(v, words)));
-  function setType(t) {
-    const swap = t !== vtype;
-    vtype = t; vtPick = {};
-    const {name, one} = VTYPES[t];
+  /* Modded starts with a card for each Minecraft version that has clients. It opens that version's own page (vfam).
+     A search from the first page looks through all the clients, and one from a version's page through that version's. */
+  const FAMS = []; /* {id: "1.8", name ("26.x", because "26 clients" sounds like a count), img, groups: its cards in CLIENTS} */
+  for (const g of CLIENTS) {
+    const p = g.items[0].ver.split("."), id = p[0] === "1" ? p[0] + "." + p[1] : p[0];
+    let f = FAMS.find(x => x.id === id);
+    if (!f) { const van = VERSION_GROUPS.find(x => x.id === id); FAMS.push(f = {id, name: id.includes(".") ? id : id + ".x", img: (van || g).items[0].img, groups: []}); }
+    f.groups.push(g);
+  }
+  let vfam = null;
+  const vtHash = (t, f) => { location.hash = "#versions/" + t + (f ? "/" + f : ""); };
+  function setType(t, fam) {
+    const f = t === "modded" && FAMS.find(x => x.id === fam) || null, swap = t !== vtype || f !== vfam;
+    vtype = t; vfam = f; vtPick = {};
+    $("#vtTitle").textContent = f ? f.name + " CLIENTS" : "CHANGE VERSION";
+    $("#vtBack").hidden = !f;
+    const {name} = VTYPES[t], one = f ? f.name + " client" : VTYPES[t].one;
     $("#vtBtn").innerHTML = `<span>${name}</span>${ICON.down}`;
     $("#vtList").innerHTML = Object.entries(VTYPES).map(([id, x]) => `<button type="button" data-vt="${id}" class="${id === t ? "on" : ""}" aria-pressed="${id === t}">${x.name}<small>${x.groups.length}</small></button>`).join("");
     $("#vtSearch").placeholder = `Search ${one}s…`; $("#vtSearch").setAttribute("aria-label", `Search ${one}s`);
     paintVersions(swap);
     warmCards();
   }
-  /* makes the other type's cards ahead, which loads their pictures, so they're there when the dropdown switches */
+  /* makes the cards that aren't showing yet ahead, which loads their pictures, so they're there when the page switches */
   let warmed = false;
   function warmCards() {
     if (warmed) return;
     warmed = true;
-    const go = () => { for (const t in VTYPES) if (t !== vtype) versionCards(t, VTYPES[t].groups, []).forEach(x => { const i = $("img", x); if (i.decode) i.decode().catch(() => {}); }); };
+    const go = () => { [...Object.keys(VTYPES).flatMap(t => versionCards(t, VTYPES[t].groups.filter(g => !cardEls.has(t + ":" + g.id)), [])), ...famCards()].forEach(x => $$("img", x).forEach(i => i.decode && i.decode().catch(() => {}))); };
     window.requestIdleCallback ? requestIdleCallback(go, {timeout: 1500}) : setTimeout(go, 400);
   }
   const vtOpen = on => { $("#vtList").hidden = !on; $("#vtBtn").setAttribute("aria-expanded", on); };
   $("#vtBtn").onclick = () => vtOpen($("#vtList").hidden);
-  $("#vtList").onclick = e => { const t = e.target.closest("[data-vt]"); if (t) { vtOpen(false); setType(t.dataset.vt); $("#vtBtn").focus(); } };
+  $("#vtList").onclick = e => { const t = e.target.closest("[data-vt]"); if (t) { vtOpen(false); vtHash(t.dataset.vt); $("#vtBtn").focus(); } };
   $("#vtSearch").oninput = () => { vtPick = {}; paintVersions(); };
   document.addEventListener("click", e => { if (!e.target.closest("#vt")) vtOpen(false); });
   $("#vt").addEventListener("keydown", e => { if (e.key === "Escape" && !$("#vtList").hidden) { vtOpen(false); $("#vtBtn").focus(); } });
 
   /* The cards stay on the page and only what changed in one is redrawn, so hovering, searching and picking don't flash.
-     swap: the type was switched, so the old cards fade out under the new ones. Otherwise new cards fade in and the rest
+     swap: another page of cards, so the old cards fade out under the new ones. Otherwise new cards fade in and the rest
      slide to their new place. */
   const cardEls = new Map();
   const calm = matchMedia("(prefers-reduced-motion:reduce)");
   function paintVersions(swap) {
     const grid = $("#vgrid"), before = new Map([...grid.children].map(x => [x, x.getBoundingClientRect()]));
-    const words = vtWords(), groups = vtFind(vtype, words), anim = !calm.matches && before.size && grid.animate;
+    const words = vtWords(), groups = vtFind(vtype, words).filter(g => !vfam || vfam.groups.includes(g)), anim = !calm.matches && before.size && grid.animate;
     $$(".vt-ghost").forEach(x => x.remove());
     if (!groups.length) {
-      const other = Object.keys(VTYPES).find(t => t !== vtype && vtFind(t, words).length);
-      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>No ${VTYPES[vtype].one}s match that search</b>${other ? `<button type="button" class="btn" data-vt="${other}">Look in ${VTYPES[other].name}</button>` : "<span>Try a different name or number.</span>"}</div>`;
+      const other = Object.keys(VTYPES).sort(t => t === vtype ? -1 : 1).find(t => (vfam || t !== vtype) && vtFind(t, words).length);
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>No ${vfam ? vfam.name + " " : ""}${VTYPES[vtype].one}s match that search</b>${other ? `<button type="button" class="btn" data-vt="${other}">Look in ${other === vtype ? "all clients" : VTYPES[other].name}</button>` : "<span>Try a different name or number.</span>"}</div>`;
       return;
     }
-    const cards = versionCards(vtype, groups, words);
+    const cards = vtype === "modded" && !vfam && !words.length ? famCards() : versionCards(vtype, groups, words);
+    swap = swap || !cards.some(x => before.has(x));
     if (swap && anim) {
       const ghost = document.createElement("div");
       ghost.className = "vgrid vt-ghost"; ghost.setAttribute("aria-hidden", "true");
@@ -649,6 +665,21 @@
       const old = !swap && before.get(x), dx = old ? old.left - now[i].left : 0, dy = old ? old.top - now[i].top : 0;
       if (!old) x._move = x.animate({opacity: [0, 1], translate: ["0 8px", "0 0"]}, {duration: 260, delay: swap ? (i / 3 | 0) * 25 : 0, easing: "cubic-bezier(.2,.75,.25,1)", fill: "backwards"});
       else if (Math.abs(dx) + Math.abs(dy) > 3) x._move = x.animate({translate: [`${dx}px ${dy}px`, "0 0"]}, {duration: 240, easing: "cubic-bezier(.2,.75,.25,1)"});
+    });
+  }
+  function famCards() {
+    return FAMS.map(f => {
+      const key = "fam:" + f.id, n = f.groups.length;
+      let el = cardEls.get(key);
+      if (!el) {
+        el = document.createElement("div"); el.dataset.fam = f.id; cardEls.set(key, el);
+        el.innerHTML = `<div class="vc-art"><img src="${esc(f.img)}" alt="" draggable="false"></div><div class="vc-big">${esc(f.id)}</div>
+          <b class="vc-name">${n} client${n === 1 ? "" : "s"}</b>
+          <div class="vc-bot"><span class="vc-logos">${f.groups.slice(0, 5).map(g => `<img src="${esc(g.items[0].img)}" alt="" title="${esc(g.label)}" draggable="false">`).join("")}</span>
+          <span class="fill"></span><button type="button" class="vc-go vc-open" aria-label="Open the ${esc(f.name)} clients">OPEN</button></div>`;
+      }
+      el.className = "vc vc-fam";
+      return el;
     });
   }
   function versionCards(type, groups, words) {
@@ -683,8 +714,9 @@
     });
   }
   $("#vgrid").onclick = e => {
-    const vt = e.target.closest("[data-vt]"); if (vt) { setType(vt.dataset.vt); return; }
+    const vt = e.target.closest("[data-vt]"); if (vt) { vtHash(vt.dataset.vt); return; }
     const card = e.target.closest(".vc"); if (!card) return;
+    if (card.dataset.fam) { vtHash("modded", card.dataset.fam); $("#vtBtn").focus({preventScroll: true}); return; }
     const id = card.dataset.id, b = card.dataset.b;
     if (e.target.closest(".vc-ddb")) { const l = card.querySelector(".vc-ddl"); const was = l.hidden; $$(".vc-ddl").forEach(x => x.hidden = true); l.hidden = !was; return; }
     const pick = e.target.closest("[data-pick]");
