@@ -910,9 +910,11 @@
   async function paintServers() {
     const list = await getServers(), q = ($("#svSearch").value || "").toLowerCase();
     $("#svNote").textContent = list.updated ? "Updated " + ago(Date.parse(list.updated)) : "";
+    /* the rank is the place in the whole list, so a search doesn't renumber the servers */
+    const rank = new Map(list.map((s, i) => [s, i + 1]));
     const f = list.filter(s => !q || (s.name + " " + (s.tags || []).join(" ")).toLowerCase().includes(q));
     $("#svgrid").innerHTML = f.length ? f.map(s => `<div class="sv"><img src="${esc(s.icon || "")}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
-      <span class="t"><b>${esc(s.name)}</b><small><span class="pl">● ${esc(s.players || 0)} playing</span> · ${esc((s.tags || []).slice(0, 3).join(", "))}</small><p>${esc(s.desc || "")}</p>
+      <span class="t"><b><span class="rk">#${rank.get(s)}</span> ${esc(s.name)}</b><small><span class="pl">● ${esc(s.players || 0)} playing</span> · ${esc((s.tags || []).slice(0, 3).join(", "))}</small><p>${esc(s.desc || "")}</p>
       <span class="row"><button class="btn btn-green" data-join="${esc(s.address)}" data-n="${esc(s.name)}">Join</button><button class="btn" data-copy="${esc(s.address)}">${ICON.copy}Copy</button></span></span></div>`).join("")
       : `<div class="empty" style="grid-column:1/-1"><b>No servers found</b><span>${navigator.onLine ? "Try a different search." : "Connect to the internet to see the server list."}</span></div>`;
   }
