@@ -606,7 +606,7 @@
     if (!f) { const van = VERSION_GROUPS.find(x => x.id === id); FAMS.push(f = {id, name: id.includes(".") ? id : id + ".x", img: (van || g).items[0].img, groups: []}); }
     f.groups.push(g);
   }
-  let vfam = null;
+  let vfam = null, vtShow = null; /* vtShow: the client whose logo was clicked, to bring its card into view */
   const vtHash = (t, f) => { location.hash = "#versions/" + t + (f ? "/" + f : ""); };
   function setType(t, fam) {
     const f = t === "modded" && FAMS.find(x => x.id === fam) || null, swap = t !== vtype || f !== vfam;
@@ -618,6 +618,8 @@
     $("#vtList").innerHTML = Object.entries(VTYPES).map(([id, x]) => `<button type="button" data-vt="${id}" class="${id === t ? "on" : ""}" aria-pressed="${id === t}">${x.name}<small>${x.groups.length}</small></button>`).join("");
     $("#vtSearch").placeholder = `Search ${one}s…`; $("#vtSearch").setAttribute("aria-label", `Search ${one}s`);
     paintVersions(swap);
+    const show = vtShow && cardEls.get("modded:" + vtShow); vtShow = null;
+    if (show && show.isConnected) { show.scrollIntoView({block: "nearest"}); $("[data-go]", show).focus({preventScroll: true}); }
     warmCards();
   }
   /* makes the cards that aren't showing yet ahead, which loads their pictures, so they're there when the page switches */
@@ -679,7 +681,7 @@
         el = document.createElement("div"); el.dataset.fam = f.id; cardEls.set(key, el);
         el.innerHTML = `<div class="vc-art"><img src="${esc(f.img)}" alt="" draggable="false"></div><div class="vc-big">${esc(f.name)}</div>
           <b class="vc-name">${n} client${n === 1 ? "" : "s"}</b>
-          <div class="vc-bot"><span class="vc-logos">${f.groups.slice(0, 6).map(g => `<i><img src="${esc(g.items[0].img)}" alt="" draggable="false"><span>${esc(g.label)}</span></i>`).join("")}</span>
+          <div class="vc-bot"><span class="vc-logos">${f.groups.slice(0, 6).map(g => `<button type="button" data-client="${esc(g.id)}" aria-label="Open ${esc(f.name)} with ${esc(g.label)} picked"><img src="${esc(g.items[0].img)}" alt="" draggable="false"><span>${esc(g.label)}</span></button>`).join("")}</span>
           <span class="fill"></span><button type="button" class="vc-go vc-open" aria-label="Open the ${esc(f.name)} clients">OPEN</button></div>`;
       }
       el.className = "vc vc-fam";
@@ -720,6 +722,9 @@
   $("#vgrid").onclick = e => {
     const vt = e.target.closest("[data-vt]"); if (vt) { vtHash(vt.dataset.vt); return; }
     const card = e.target.closest(".vc"); if (!card) return;
+    /* a logo on a version's card opens the version's page with that client picked, ready to launch or to pick another build */
+    const logo = e.target.closest("[data-client]");
+    if (logo) { const v = usualOf(CLIENTS.find(g => g.id === logo.dataset.client)); S.sel = {id: v.id, build: usualBuild(v).label}; paintLaunch(); vtShow = logo.dataset.client; vtHash("modded", card.dataset.fam); return; }
     if (card.dataset.fam) { vtHash("modded", card.dataset.fam); $("#vtBtn").focus({preventScroll: true}); return; }
     const id = card.dataset.id, b = card.dataset.b;
     if (e.target.closest(".vc-ddb")) { const l = card.querySelector(".vc-ddl"); const was = l.hidden; $$(".vc-ddl").forEach(x => x.hidden = true); l.hidden = !was; return; }
