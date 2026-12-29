@@ -24,6 +24,9 @@
   const STORE = "filesystem";
   const MAGIC = [70, 76, 87, 66]; /* FLWB */
   const FAMILIES = [
+    [/chromium-oneeight-worlds$/, "Chromium 1.8.8"],
+    [/chromium-onetwelve-worlds$/, "Chromium 1.12.2"],
+    [/chromium-1161-worlds$/, "Chromium 1.16.1"],
     [/PlatformFilesystem_1_8_8_worlds$/, "1.8.8, 26.x and their clients"],
     [/PlatformFilesystem_1_12_2_worlds$/, "1.12.2 and its clients"],
     [/PlatformFilesystem_1_14_4_worlds$/, "1.14.4 and its clients"],

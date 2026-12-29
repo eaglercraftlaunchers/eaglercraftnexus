@@ -118,7 +118,11 @@
     {ns: "_eaglercraftOpus", gz: false, user: true, label: "Opus Client"},
     {ns: "_eaglercraftX_oneclient", gz: false, user: true, label: "OneClient"},
     {ns: "_eaglercraftX_lunar", gz: false, user: true, label: "Lunar"},
-    {ns: "_eaglercraftX_dawn", gz: false, user: true, label: "Dawn"}
+    {ns: "_eaglercraftX_dawn", gz: false, user: true, label: "Dawn"},
+    /* Chromium's 1.x versions have their own profiles. 26.2 uses the shared one, and 26.3 keeps files instead (syncChromium263) */
+    {ns: "_chromium_oneeight", gz: true, name: true, label: "Chromium 1.8.8"},
+    {ns: "_chromium_onetwelve", gz: true, name: true, label: "Chromium 1.12.2"},
+    {ns: "_chromium_1161", gz: true, name: true, session: true, label: "Chromium 1.16.1"}
   ];
   /* skin/cape lists: a plain NBT list, or 1.9.4's {count, "0", "1", ...} */
   const listOf = v => !v ? [] : v.t === 9 ? v.v : v.t === 10 ? Array.from({length: Math.max(0, +(v.v.get("count") || {v: 0}).v)}, (_, i) => v.v.get(String(i))).filter(Boolean) : [];
@@ -190,6 +194,7 @@
   }
   /* clients that play as "<ns>.username" (26.4), or that take the launcher's name (1.21.11), follow it whenever it changes */
   async function syncNames(force) { /* force: the player just renamed in the launcher, so every profile takes it */
+    await chromium263();
     const user = launcherName();
     if (!user) return;
     const b64 = toB64(new TextEncoder().encode(user));
@@ -220,16 +225,42 @@
       localStorage.setItem(t.ns + ".p", toB64(bytes));
     }
   }
+  /* Chromium 26.3 (WASM) keeps its name and skin as files in the browser's private file storage. Written when the
+     launcher's name or skin changes, so what the player picks in the game stays until then. */
+  const C263 = "featherapp.chromium263", C263_SKIN = SKIN_NAME.toLowerCase() + ".png"; /* the game only loads lower-case names */
+  async function syncChromium263() {
+    const rec = saved(), user = launcherName(), name = /^\w{3,16}$/.test(user) ? user : "", want = name + "|" + (rec ? rec.at : "");
+    let done = ""; try { done = localStorage.getItem(C263) || "|"; } catch (e) { return; }
+    if (want === done || !navigator.storage || !navigator.storage.getDirectory) return;
+    let dir = await navigator.storage.getDirectory();
+    const sub = async (d, n) => d.getDirectoryHandle(n, {create: true});
+    const put = async (d, n, data) => { const w = await (await d.getFileHandle(n, {create: true})).createWritable(); await w.write(data); await w.close(); };
+    for (const n of ["chromium", "game", "chromium"]) dir = await sub(dir, n);
+    const [oldName, oldSkin] = done.split("|");
+    if (name && name !== oldName) await put(dir, "profile.properties", "# Chromium: the name this player plays under offline\nname=" + name + "\n");
+    if (rec && String(rec.at) !== oldSkin) {
+      const skin = await sub(dir, "skin"), png = await (await fetch(rec.png)).blob();
+      await put(await sub(skin, "library"), C263_SKIN, png);
+      await put(skin, "skin.properties", "# Chromium: the skin this player wears\nskin=custom:" + C263_SKIN + "\n");
+    } else if (!rec && oldSkin) {
+      const skin = await sub(dir, "skin");
+      await put(skin, "skin.properties", "# Chromium: the skin this player wears\nskin=default:wide/steve\n");
+    }
+    localStorage.setItem(C263, want);
+  }
+  const chromium263 = () => syncChromium263().catch(e => console.warn("[skins] Chromium 26.3", e));
   async function setSkin(canvas, opt) {
     const rec = {png: canvas.toDataURL("image/png"), slim: !!opt.slim, name: opt.name || "", at: Date.now()};
     localStorage.setItem(KEY, JSON.stringify(rec));
     await syncAll(rec);
+    await chromium263();
     return rec;
   }
   async function clearSkin() {
     localStorage.removeItem(KEY);
     for (const t of TARGETS) { try { await removeFrom(t); } catch (e) {} }
     localStorage.removeItem(APPLIED);
+    await chromium263();
   }
   /* every launcher page: if the skin changed since it was last written (picked on another device and synced
      by sign-in, or removed there), bring the game profiles up to date. A skin picked inside a game stays picked

@@ -289,15 +289,12 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .vc.sel .vc-art::after,.vc:hover .vc-art::after{opacity:.45}
 .vc-in{display:contents}
 /* a Minecraft version's card in Modded: opens its clients */
-.vc-logos{display:flex;gap:4px} .vc-logos button{position:relative;width:38px;height:38px}
-/* no gaps between them, and reaching the card's edges, so a tap near one doesn't open the card */
-.vc-logos button::after{content:"";position:absolute;inset:-9px -2px} .vc-logos button:first-child::after{left:-9px} .vc-logos button:last-child::after{right:-6px}
-.vc-logos img{display:block;width:100%;height:100%;border-radius:7px;object-fit:cover;transition:transform .15s,box-shadow .15s}
-.vc-logos button:hover img,.vc-logos button:focus-visible img{transform:scale(1.1);box-shadow:0 0 0 2px rgba(255,255,255,.75)}
+.vc-logos{display:flex;gap:4px} .vc-logos i{position:relative;width:38px;height:38px;font-style:normal}
+.vc-logos img{display:block;width:100%;height:100%;border-radius:7px;object-fit:cover}
 .vc-logos span{position:absolute;left:0;bottom:48px;z-index:1;padding:4px 10px;border-radius:7px;background:rgba(8,8,8,.95);font-size:13px;font-weight:600;color:#fff;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
-.vc-logos button:hover span,.vc-logos button:focus-visible span{opacity:1}
+.vc-logos i:hover span{opacity:1}
 .vc-go.vc-open{width:96px;color:#e8e5ec}
-.vc-fam:hover:not(:has(.vc-logos button:hover)) .vc-open{background:linear-gradient(180deg,#6fd0cd,var(--teal2));color:#fff}
+.vc-fam:hover .vc-open{background:linear-gradient(180deg,#6fd0cd,var(--teal2));color:#fff}
 .vc-big{position:absolute;inset:0;display:grid;place-items:center;font-size:76px;font-weight:800;letter-spacing:-1px;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none}
 /* a client's card: its logo is in the art, so that stays bright and the name goes in the corner */
 .vc-client .vc-art img{object-position:center}
@@ -308,8 +305,9 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .vc-dd{position:absolute;left:9px;top:9px;z-index:3}
 .vc-ddb{display:flex;align-items:center;gap:10px;height:38px;padding:0 14px;border-radius:7px;background:rgba(8,8,8,.92);font-weight:700;font-size:16px;color:#e8e5ec}
 .vc-ddb svg{width:16px;height:16px}
-.vc-ddl{position:absolute;top:40px;left:0;min-width:116px;max-height:150px;overflow:auto;background:rgba(8,8,8,.96);border-radius:0 0 7px 7px;padding:4px 0}
+.vc-ddl{position:absolute;top:40px;left:0;min-width:116px;max-height:182px;overflow:auto;white-space:nowrap;background:rgba(8,8,8,.96);border-radius:0 0 7px 7px;padding:4px 0}
 .vc-ddl button{display:block;width:100%;text-align:left;padding:5px 14px;font-size:16px;color:#d6d2da}
+.vc-ddl:has(button:nth-child(6)) button{padding:3px 14px} /* six still fit in the card */
 .vc-ddl button:hover,.vc-ddl button.on{color:#fff;background:rgba(255,255,255,.06)}
 .vc-tag{position:absolute;right:12px;top:14px;font-size:11.5px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:5px;background:rgba(180,108,240,.25);color:#e3c8ff;text-transform:uppercase}
 .vc-bot{position:absolute;left:9px;right:9px;bottom:9px;display:flex;align-items:center;gap:8px;z-index:2}

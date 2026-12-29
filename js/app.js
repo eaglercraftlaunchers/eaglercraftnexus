@@ -679,7 +679,7 @@
         el = document.createElement("div"); el.dataset.fam = f.id; cardEls.set(key, el);
         el.innerHTML = `<div class="vc-art"><img src="${esc(f.img)}" alt="" draggable="false"></div><div class="vc-big">${esc(f.name)}</div>
           <b class="vc-name">${n} client${n === 1 ? "" : "s"}</b>
-          <div class="vc-bot"><span class="vc-logos">${f.groups.slice(0, 5).map(g => `<button type="button" data-quick="${esc(g.id)}" aria-label="Launch ${esc(g.label)}"><img src="${esc(g.items[0].img)}" alt="" draggable="false"><span>${esc(g.label)}</span></button>`).join("")}</span>
+          <div class="vc-bot"><span class="vc-logos">${f.groups.slice(0, 6).map(g => `<i><img src="${esc(g.items[0].img)}" alt="" draggable="false"><span>${esc(g.label)}</span></i>`).join("")}</span>
           <span class="fill"></span><button type="button" class="vc-go vc-open" aria-label="Open the ${esc(f.name)} clients">OPEN</button></div>`;
       }
       el.className = "vc vc-fam";
@@ -720,8 +720,6 @@
   $("#vgrid").onclick = e => {
     const vt = e.target.closest("[data-vt]"); if (vt) { vtHash(vt.dataset.vt); return; }
     const card = e.target.closest(".vc"); if (!card) return;
-    const quick = e.target.closest("[data-quick]"); /* a logo on a version's card launches that client, like its own Launch button */
-    if (quick) { const v = usualOf(CLIENTS.find(g => g.id === quick.dataset.quick)), q = usualBuild(v).label; S.sel = {id: v.id, build: q}; paintLaunch(); NGame.launch(v.id, q); return; }
     if (card.dataset.fam) { vtHash("modded", card.dataset.fam); $("#vtBtn").focus({preventScroll: true}); return; }
     const id = card.dataset.id, b = card.dataset.b;
     if (e.target.closest(".vc-ddb")) { const l = card.querySelector(".vc-ddl"); const was = l.hidden; $$(".vc-ddl").forEach(x => x.hidden = true); l.hidden = !was; return; }
