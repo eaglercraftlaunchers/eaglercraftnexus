@@ -18,7 +18,9 @@
   const FL = GH + "featherlauncher/clients/";
   const V1 = GH + "featherlauncher-versions1/";
   const V2 = GH + "featherlauncher-versions2/";
+  const V3 = GH + "featherlauncher-versions3/";
   const X = GH + "featherlauncher-clientextras/";
+  const CR = X + "chromium-26.2/";
   const v = (id, name, img, builds, extra) => Object.assign({id, name, img: "images/versions/" + img + ".webp", builds, syncs: "full"}, extra || {});
   const b = (label, url, size) => ({label, url, size});
 
@@ -74,19 +76,34 @@
   window.CLIENTS = [
     {id: "dylan", label: "Dylan Client", items: [c("dylan", "Dylan Client", "26.3", "dylan", "WASM", FL + "dylan-26.3/index.html", 88345987, {note: "Needs WebGPU"})]},
     {id: "opus", label: "Opus Client", items: [c("opus", "Opus Client", "26.2", "opus", "WASM", X + "opus-26.2/index.html", 138349219, {files: ["opus-0.bin", "opus-1.bin", "opus-2.bin"]})]},
+    /* Chromium: one card on each Minecraft version's page. The 26.2 Launcher is a page of its own where the player picks mods; it
+       opens the Standard or Shaders game, so those games are downloaded there and not saved with it. */
+    {id: "chromium", label: "Chromium Client", items: [
+      c("chromium", "Chromium Launcher", "26.2 · Launcher", "chromium", "WASM", CR + "Chromium%20Launcher.html", 2394838, {files: ["presets-info.js"]}),
+      c("chromium-standard", "Chromium Standard", "26.2 · Standard", "chromium", "WASM", CR + "Chromium-Client-vanilla.html", 105605615, {files: ["Chromium-Client-vanilla.html.0", "Chromium-Client-vanilla-20261109-0.bin", "Chromium-Client-vanilla-20261109-1.bin"]}),
+      c("chromium-shaders", "Chromium Shaders", "26.2 · Shaders", "chromium", "WASM", CR + "Chromium-Client-shaders.html", 103108481, {files: ["Chromium-Client-shaders.html.0", "Chromium-Client-shaders-20261109-0.bin", "Chromium-Client-shaders-20261109-1.bin"]}),
+      c("chromium-rust", "Chromium Rust", "26.2 · Rust", "chromium", "WASM", V3 + "chromium-26.2-rust/index.html", 92493227, {files: ["chromium-0.bin", "chromium-1.bin"]}),
+      c("chromium-live-mods", "Chromium Live Mods", "26.2 · Live Mods", "chromium", "WASM", V3 + "chromium-26.2-live-mods/index.html", 72094641, {files: ["chromium-0.bin", "chromium-1.bin"]}),
+      c("chromium-26.3", "Chromium 26.3", "26.3", "chromium", "WASM", X + "chromium-26.3-wasm/index.html", 75468543, {files: ["chromium-0.bin", "chromium-1.bin"]})
+    ]},
     {id: "lunar", label: "Lunar", items: [c("lunar", "Lunar", "26.2", "lunar", "WASM", V1 + "lunar-26.2/index.html", 45262706)]},
     {id: "oneclient", label: "OneClient", items: [c("oneclient", "OneClient", "26.2", "oneclient", "WASM", V1 + "oneclient-26.2/index.html", 146406141, {files: ["parts/oneclient-0.txt", "parts/oneclient-1.txt", "parts/oneclient-2.txt", "parts/oneclient-3.txt", "parts/oneclient-4.txt"]})]},
     {id: "dawn", label: "Dawn", items: [c("dawn", "Dawn", "26.2", "dawn", "WASM", V1 + "dawn-26.2/index.html", 70478939)]},
+    {id: "chromium-1.16", label: "Chromium Client", items: [c("chromium-1.16.1", "Chromium 1.16.1", "1.16.1", "chromium", "WASM", X + "chromium-1.16.1-wasm/index.html", 71788820, {files: ["chromium-0.bin", "chromium-1.bin"]})]},
     /* EaglercraftX 1.14.4 clients save the name and the number of a built-in skin, never a custom skin, so only the name
        can be handed over (scripts/add-profile-sync-114.py in the featherlauncher repo) */
     {id: "eb-1.14.4", label: "EB Client", items: [c("eb-1.14.4", "EB Client 1.14.4", "1.14.4", "eb", "WASM", FL + "eb-1.14.4-wasm/index.html", 36161063, {syncs: "name"})]},
     {id: "solix", label: "SolixClient", items: [c("solix", "SolixClient", "1.14.4", "solix", "WASM", V1 + "solix-1.14.4-wasm/index.html", 38780936, {syncs: "name"})]},
+    {id: "chromium-1.12", label: "Chromium Client", items: [c("chromium-1.12.2", "Chromium 1.12.2", "1.12.2", "chromium", "JS", X + "chromium-1.12.2-js/index.html", 20068608, {files: ["chromium-0.bin"]})]},
     {id: "tuff", label: "Tuff Client", items: [
       c("tuff", "Tuff Client", "1.12.2", "tuff", "WASM", FL + "tuff-1.12.2-wasm/index.html", 33998416),
       c("tuff-beta", "Tuff Client Beta", "Beta · 1.12.2", "tuff", "WASM", FL + "tuff-beta-1.12.2-wasm/index.html", 30872063)
     ]},
     {id: "pixel", label: "Pixel Client", items: [c("pixel", "Pixel Client", "1.12.2", "pixel", "WASM", FL + "pixel-1.12.2-wasm/index.html", 26494544)]},
     {id: "modern", label: "Modern Client", items: [c("modern", "Modern Client", "1.12.2", "modern", "WASM", FL + "modern-1.12.2-wasm/index.html", 44921378, {files: ["assets.epk", "classes.wasm", "classes.wasm-deobfuscator.wasm", "classes.wasm.teadbg", "eagruntime.js", "loader.js", "loader.wasm", "crashLogo.png", "favicon.png", "pressAnyKey.png", "splash.png"]})]},
+    {id: "chromium-1.8", label: "Chromium Client", items: [c("chromium-1.8.8", "Chromium 1.8.8", "1.8.8", "chromium", "", "", 0, {builds: [
+      {label: "WASM", url: X + "chromium-1.8.8-wasm/index.html", size: 13496114, files: ["chromium-0.bin"]},
+      {label: "JS", url: X + "chromium-1.8.8-js/index.html", size: 12909046, files: ["chromium-0.bin"]}]})]},
     {id: "resent", label: "Resent Client", items: [c("resent", "Resent Client", "1.8.8", "resent", "WASM", FL + "resent-1.8.8-wasm/index.html", 16153391)]},
     {id: "astra", label: "Astra Client", items: [
       c("astra", "Astra Client", "1.8.8", "astra", "WASM", V2 + "astra-1.8.8-wasm/index.html", 50763239),

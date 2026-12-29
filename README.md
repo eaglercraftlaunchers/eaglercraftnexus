@@ -40,7 +40,7 @@ The list lives in `js/versions.js`.
 
 ## Clients
 
-Picking Modded on the Versions page shows a card for each Minecraft version that has clients, and each opens a page with that version's clients. The search there finds any client directly. There are 13 modded clients (`CLIENTS` in `js/versions.js`), the newest Minecraft version first. The game files are Feather Launcher's.
+Picking Modded on the Versions page shows a card for each Minecraft version that has clients, and each opens a page with that version's clients. The search there finds any client directly. There are 14 modded clients (`CLIENTS` in `js/versions.js`), the newest Minecraft version first. The game files are Feather Launcher's.
 
 | Client | Minecraft | Follows the Locker |
 |---|---|---|
@@ -50,8 +50,10 @@ Picking Modded on the Versions page shows a card for each Minecraft version that
 | EB, Solix | 1.14.4 | name only: 1.14.4 clients never save a custom skin |
 | Opus, Lunar, OneClient, Dawn | 26.2 | name + skin |
 | Dylan (needs WebGPU) | 26.3 | name + skin |
+| Chromium: Launcher, Standard, Shaders, Rust, Live Mods | 26.2 | name + skin |
+| Chromium | 26.3, 1.16.1, 1.12.2, 1.8.8 | name + skin (26.3: files in the browser's private storage, `syncChromium263` in `js/skins.js`) |
 
-To add one: put its art in `images/clients/` (960x540, logo in the middle and not too big, so the buttons don't cover it), add a card to `CLIENTS`, and check in the game that it follows the Locker. A client with its own `localStorageNamespace` needs a line in `TARGETS` in `js/skins.js`. If the game isn't a single page, list its other files in `files` so they're downloaded and saved with it.
+To add one: put its art in `images/clients/` (960x540, logo in the middle and not too big, so the buttons don't cover it), add a card to `CLIENTS`, and check in the game that it follows the Locker. A client with its own `localStorageNamespace` needs a line in `TARGETS` in `js/skins.js`. If the game isn't a single page, list its other files in `files` so they're downloaded and saved with it. Chromium has one card on each Minecraft version's page; its 26.2 Standard and Shaders list files with a date in the name, so change those in `js/versions.js` when Feather replaces them. Rust and Live Mods are in featherlauncher-versions3.
 
 ## How the username and skin reach the game
 

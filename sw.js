@@ -15,8 +15,9 @@ async function game(e) {
   const real = new URL("/" + e.request.url.slice(ROOT.length), self.location.origin), key = real.origin + real.pathname;
   let c = null;
   try { c = await caches.open(GAMES); const hit = await c.match(key); if (hit) return hit; } catch (err) {}
-  /* not saved (opened in a new tab, or removed since): play it from the network, and save it on the way */
+  /* not saved (opened in a new tab, or removed since): play it from the network, and save it on the way. Not a page that
+     another game opened (Chromium's launcher opens its games): nothing would replace that copy when the game is updated. */
   const res = await fetch(key);
-  if (c && res.status === 200 && e.request.mode === "navigate") e.waitUntil(c.put(key, res.clone()).catch(() => {}));
+  if (c && res.status === 200 && e.request.mode === "navigate" && !e.request.referrer.startsWith(ROOT)) e.waitUntil(c.put(key, res.clone()).catch(() => {}));
   return new Response(res.body, {status: res.status, statusText: res.statusText, headers: res.headers});
 }

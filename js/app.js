@@ -679,7 +679,7 @@
         el = document.createElement("div"); el.dataset.fam = f.id; cardEls.set(key, el);
         el.innerHTML = `<div class="vc-art"><img src="${esc(f.img)}" alt="" draggable="false"></div><div class="vc-big">${esc(f.name)}</div>
           <b class="vc-name">${n} client${n === 1 ? "" : "s"}</b>
-          <div class="vc-bot"><span class="vc-logos">${f.groups.slice(0, 5).map(g => `<button type="button" data-quick="${esc(g.id)}" aria-label="Launch ${esc(g.label)}"><img src="${esc(g.items[0].img)}" alt="" draggable="false"><span>${esc(g.label)}</span></button>`).join("")}</span>
+          <div class="vc-bot"><span class="vc-logos">${f.groups.slice(0, 6).map(g => `<button type="button" data-quick="${esc(g.id)}" aria-label="Launch ${esc(g.label)}"><img src="${esc(g.items[0].img)}" alt="" draggable="false"><span>${esc(g.label)}</span></button>`).join("")}</span>
           <span class="fill"></span><button type="button" class="vc-go vc-open" aria-label="Open the ${esc(f.name)} clients">OPEN</button></div>`;
       }
       el.className = "vc vc-fam";
