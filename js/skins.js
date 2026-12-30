@@ -107,6 +107,8 @@
     /* 1.21.11 (WASM and JS) keeps its own profile; it makes up a random name until one is saved, so the
        launcher's name is always written into it (name: true). */
     {ns: "_eaglercraft_1.21", gz: true, name: true, label: "Eaglercraft 1.21.11"},
+    /* 1.18.2 (WASM and JS) keeps its own profile the same way as 1.21.11. Checked in both. */
+    {ns: "_eaglercraft_1.18", gz: true, name: true, label: "Eaglercraft 1.18.2"},
     /* Nexus: EaglercraftX 1.13.2 keeps the same kind of profile under its own name, and also makes up a random
        name until one is saved (checked in the game) */
     {ns: "_eaglercraft1.13", gz: true, name: true, label: "EaglercraftX 1.13.2"},

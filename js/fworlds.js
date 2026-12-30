@@ -9,6 +9,7 @@
    keyed by ["path"] (an array key path, so keys are ["worlds/..."]), one record per file: {path, data: ArrayBuffer} (Beta/Indev add {directory, lastModified}).
      _net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_worlds    EaglercraftX 1.8.8, 26.x and their clients
      _net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_12_2_worlds   1.12.2 and its clients
+     _net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_18_2_         1.18.2 (worlds at the top: "New World/level.dat")
      _net_PeytonPlayz585_eaglercraft_beta_IndexedDBFilesystem_1_7_3             Beta 1.7.3 (minecraft/saves/...)
      _net_lax1dude_eaglercraft_beta_IndexedDBFilesystem_1_3, ..._indev_..., eagStorage2 (1.5.2)
    A world is a folder with a level.dat in it: "worlds/New World/level.dat", "worlds/New World/level0/...".
@@ -30,6 +31,7 @@
     [/PlatformFilesystem_1_8_8_worlds$/, "1.8.8, 26.x and their clients"],
     [/PlatformFilesystem_1_12_2_worlds$/, "1.12.2 and its clients"],
     [/PlatformFilesystem_1_14_4_worlds$/, "1.14.4 and its clients"],
+    [/PlatformFilesystem_1_18_2_$/, "1.18.2"],
     [/IndexedDBFilesystem_1_7_3$/, "Beta 1.7.3"],
     [/beta_IndexedDBFilesystem_1_3$/, "Beta 1.3"],
     [/indev/i, "Indev"],
