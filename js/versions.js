@@ -25,6 +25,9 @@
   const v = (id, name, img, builds, extra) => Object.assign({id, name, img: "images/versions/" + img + ".webp", builds, syncs: "full"}, extra || {});
   const b = (label, url, size) => ({label, url, size});
 
+  /* 1.18.2 is stored gzipped in five parts next to each build's page */
+  const GAME5 = ["game-0.bin", "game-1.bin", "game-2.bin", "game-3.bin", "game-4.bin"];
+
   window.NEXUS_GAME_HOST = GH;
   window.VERSION_GROUPS = [
     {id: "26", label: "26", items: [
@@ -41,6 +44,9 @@
     ]},
     {id: "1.19", label: "1.19", items: [
       v("1.19.4", "EaglercraftX 1.19.4", "1-19-4", [b("WASM", V1 + "1.19.4-wasm/index.html", 72011772), b("JS", V2 + "1.19.4/index.html", 48245965)], {syncs: "none"})
+    ]},
+    {id: "1.18", label: "1.18", items: [
+      v("1.18.2", "Eaglercraft 1.18.2", "1-18-2", [Object.assign(b("WASM", V3 + "1.18.2-wasm/index.html", 200458159), {files: GAME5}), Object.assign(b("JS", V3 + "1.18.2-js/index.html", 218237148), {files: GAME5})], {note: "Big download"})
     ]},
     {id: "1.16", label: "1.16", items: [
       v("1.16.5", "EaglercraftX 1.16.5", "1-16-5", [b("JS", V2 + "1.16.5/index.html", 39966220)], {syncs: "none"}),
