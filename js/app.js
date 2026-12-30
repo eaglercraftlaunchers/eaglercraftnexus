@@ -209,6 +209,7 @@
     if (st === "error") return note("Friends couldn't load", "Check your internet, or turn off your ad blocker for this site.", `<button type="button" class="btn" data-refriend>Try again</button>`);
     return note("Loading…");
   }
+  addEventListener("nexus:activity", () => { paintFriends(); if (location.hash.startsWith("#relay")) paintRelay(); });
   const note = (t, small, btn) => `<div class="side-note lock-note">${esc(t)}${small ? `<small>${esc(small)}</small>` : ""}${btn ? `<span class="lock-btns">${btn}</span>` : ""}</div>`;
   document.addEventListener("click", e => { if (e.target.closest("[data-rename]")) renameDialog(); if (e.target.closest("[data-refriend]")) NFriends.refresh(); });
 
@@ -335,6 +336,7 @@
   }
   function openFriends(on) {
     friendsOpen = on; showSide("home");
+    if (on) NActivity.look();
     $(on ? "#frClose" : "#frOpen").focus({preventScroll: true});
   }
   $("#frOpen").onclick = () => openFriends(true);
@@ -490,7 +492,7 @@
   /* ================= FRIENDS =================
      The panel that the Friends button on the Home page opens. js/friends.js keeps the friends; people add each other by username. */
   let frTab = "friends";
-  const faceImg = f => `<span class="av"><img src="${esc(f.face || "data:,")}" alt="" onerror="N_headFail(this)"></span>`;
+  const faceImg = f => `<span class="av"><img src="${esc(f.face || "data:,")}" alt="" onerror="N_headFail(this)">${NActivity.of(f.id) ? '<i class="on"></i>' : ""}</span>`;
   function paintFriends() {
     const box = $("#frList"); if (!box) return;
     const F = NFriends, wait = friendsNote("Friends");
@@ -512,9 +514,12 @@
       (best.length ? `<p class="fr-sec"><b>${best.length}</b> Best friends</p>` + friendRows(best) : "") +
       (rest.length ? `<p class="fr-sec"><b>${rest.length}</b> ${best.length ? "Other friends" : "Friends"}</p>` + friendRows(rest) : "");
   }
+  /* online friends first, with what they're playing (js/activity.js) */
   function friendRows(list) {
-    return list.map(f => `<div class="fr" data-id="${esc(f.id)}">${faceImg(f)}
-      <span class="who"><b>${esc(f.nick || f.name)}</b><small>${f.unread ? "New message" : f.nick ? esc(f.name) : ""}</small></span>
+    const on = f => NActivity.of(f.id) ? 1 : 0;
+    return [...list].sort((a, b) => on(b) - on(a)).map(f => `<div class="fr${NActivity.joinable(f.id) ? " can" : ""}" data-id="${esc(f.id)}">${faceImg(f)}
+      <span class="who"><b>${esc(f.nick || f.name)}</b><small class="${on(f) ? "g" : ""}" title="${esc(NActivity.line(f.id))}">${esc(NActivity.line(f.id))}</small></span>
+      ${NActivity.joinable(f.id) ? `<button type="button" class="btn btn-green" data-fr="join">Join</button>` : ""}
       <button type="button" class="msg" data-fr="chat" title="Message" aria-label="Message ${esc(f.name)}">${ICON.chat}${f.unread ? '<em class="dot"></em>' : ""}</button>
       <button type="button" class="msg" data-fr="more" title="More" aria-label="More for ${esc(f.name)}" aria-haspopup="true">${ICON.down}</button></div>`).join("");
   }
@@ -534,6 +539,7 @@
     const b = e.target.closest("[data-fr]"), row = e.target.closest(".fr[data-id]"); if (!b || !row) return;
     const id = row.dataset.id, a = b.dataset.fr, F = NFriends, f = F.friends.concat(F.requests, F.sent).find(x => x.id === id); if (!f) return;
     if (a === "chat") { location.hash = "#relay/" + id; return; }
+    if (a === "join") { NActivity.join(f); return; }
     if (a === "more") { const r = b.getBoundingClientRect(); friendMenu(f, r.left, r.bottom + 6); return; }
     b.disabled = true;
     try { if (a === "accept") { await F.accept(f); toast(`You and ${f.name} are now friends`); } else await F.remove(f); if (a === "accept") F.refresh(); }
@@ -547,7 +553,7 @@
   function friendMenu(f, x, y) {
     closePops();
     const p = document.createElement("div"); p.className = "pop"; p.dataset.temp = "1";
-    p.innerHTML = `<button data-a="msg">${ICON.chat}Send Message</button><hr>
+    p.innerHTML = `<button data-a="msg">${ICON.chat}Send Message</button>${NActivity.canInvite() ? `<button data-a="invite">${ICON.open}Invite to Play</button>` : ""}<hr>
       <button data-a="best" class="y"><svg viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L4 9.6 9.6 9z"/></svg>${f.pinned ? "Remove Best Friend" : "Add Best Friend"}</button>
       <button data-a="nick"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.6-2 3-2s2.4.5 3 2M14 10h4M14 13h3"/></svg>Set Nickname</button>
       <button data-a="copy">${ICON.copy}Copy Username</button><hr>
@@ -558,6 +564,7 @@
       const a = ev.target.closest("[data-a]")?.dataset.a; if (!a) return;
       p.remove();
       if (a === "msg") location.hash = "#relay/" + f.id;
+      if (a === "invite") NActivity.invite(f);
       if (a === "best") NFriends.pin(f.id);
       if (a === "nick") askNick(f);
       if (a === "copy") { navigator.clipboard?.writeText(f.name).catch(() => {}); toast("Copied " + f.name); }
@@ -855,7 +862,10 @@
         if ($("#asOut", body)) $("#asOut", body).onclick = async () => { if (confirm("Sign out? Your username and skin stay saved in your account, and this browser goes back to a blank profile.")) { await a.signOut(); } };
       } else if (t === "privacy") {
         body.innerHTML = H("Privacy", "", "") + `<div class="mlist" style="flex:none">` +
-          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your bio and pronouns, your friends list and your chats are saved there as well. Only friends you've added can see your profile, and only the two of you can see your messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site, and opening a server's page asks that server for its status. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") + `</div>`;
+          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your bio and pronouns, your friends list and your chats are saved there as well. Friends you both added can see when you're online and what you're playing: the version, the server's address, or your world's name, and the join code while it's open to LAN. You can turn that off below. Only friends you've added can see your profile, and only the two of you can see your messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site, and opening a server's page asks that server for its status. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") +
+          row('<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/></svg>', "What friends see", "Only people who are friends with you both ways. While your world is open to LAN, they can join it, unless you set it to Hidden in the game. Players who join a world can find out its owner's IP address.", "",
+            `<span class="opts"><select id="asSee" aria-label="What friends see">${[["game", "What I'm playing and where"], ["online", "Only that I'm online"], ["off", "Nothing, I look offline"]].map(([k, t]) => `<option value="${k}" ${NActivity.mode() === k ? "selected" : ""}>${t}</option>`).join("")}</select></span>`) + `</div>`;
+        $("#asSee", body).onchange = e => { NActivity.setMode(e.target.value); toast("Saved"); };
       } else if (t === "storage") {
         body.innerHTML = H("Nexus", " Storage", "THIS BROWSER") + `<div class="stor"><p class="muted">Measuring…</p></div>`;
         const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => ({})) : {};
@@ -1122,7 +1132,7 @@
   };
 
   /* ---------- shared ---------- */
-  window.N = {$, $$, esc, load, save, mb, ago, ICON, S, toast, notify, openModal, closeModal, paintMe, paintLaunch, paintHome, route, drawHead, mySkin, setName, nameError, buildOf, verLabel, paintBell, closePops, authModal, askNick};
+  window.N = {$, $$, esc, load, save, mb, ago, ICON, S, toast, notify, openModal, closeModal, paintMe, paintLaunch, paintHome, route, drawHead, mySkin, setName, nameError, buildOf, verLabel, paintBell, closePops, authModal, askNick, getServers};
 
   /* scale the whole launcher like a fixed-size desktop window (designed at 2000x1133) */
   function fit() {

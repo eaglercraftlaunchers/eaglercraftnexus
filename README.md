@@ -87,6 +87,16 @@ Each new account is labelled with the launcher it was made in (Firestore `signup
 - The open chat has the friend's **profile** beside it: face, username, nickname, pronouns and bio (Settings > Account, saved on `nexusprofiles/<uid>`, 40 and 190 characters at most), when they first used Nexus chat, and the date of the first message.
 - The rules are in Feather's `firestore.rules`. Until they're published, Nexus says friends aren't switched on yet.
 
+### What friends are playing
+
+`sw.js` adds `js/ingame.js` to every game page it opens. It watches the connections the game makes (the header comment lists them) and tells the launcher which server or world the player is in. `js/activity.js` shares that with friends and draws the friends' side: the line under their name, **Join**, **Invite** (in the bar under the game and in a friend's menu) and the invite popup.
+
+- It's kept in `nexusactivity/<uid>`, readable only by the friends listed in it, rewritten every 4 minutes while online, and removed when the player leaves. Friends see someone as offline after 9 minutes without news. Invites are times in `nexusinbox/<uid>.invites`, checked about once a minute.
+- Settings > Privacy > **What friends see** hides the game, or everything. Addresses that only work on the player's own network are never shared.
+- **Servers**: Join opens the friend's version on the same server (`?joinServer=`). Versions with `noJoin` can't open a server by themselves.
+- **Worlds**: only a world opened to LAN and not set to Hidden can be joined, and the last step is in the game. Up to 1.12 the world is put in the Multiplayer list (`?nxWorld=`); newer versions ask for the code, which Nexus shows above the game. 1.12.2 has no shared worlds and doesn't give its worlds' names.
+- None of this works where `sw.js` doesn't open the games, such as on localhost.
+
 ## Admin page
 
 `admin.html` (not in the menu) is only for the owner: someone with a document `admins/<uid>` in Firestore, the same one Feather's admin page uses. Code: `js/admin.js`, `css/admin.css`.

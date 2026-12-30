@@ -802,3 +802,26 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .imp-row .t b{font-size:15.5px}
 /* the face: 8x8 at (8,8) of the 64x64 skin, drawn 4x */
 .imp-skin{width:32px;height:32px;image-rendering:pixelated;background-size:256px 256px;background-position:-32px -32px;border-radius:4px}
+
+/* ---------- friends' activity (js/activity.js) ---------- */
+.view-relay .av{position:relative} .view-relay .av i{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:var(--on);border:3px solid var(--panel)}
+.view-relay .rl-prof .av i{right:4px;bottom:4px;width:22px;height:22px;border-width:4px}
+.rl-tx{flex:1;min-width:0} .rl-tx b{display:block} .rl-tx small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-play{margin:16px 16px 0;padding:14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.rp-play h3{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted)}
+.rp-play div{display:flex;gap:12px;align-items:center} .rp-play img{width:64px;height:64px;border-radius:9px;object-fit:cover;flex:none}
+.rp-play span{min-width:0} .rp-play b{display:block;font-size:16px} .rp-play small{display:block;margin-top:3px;font-size:14px;color:var(--mid);overflow-wrap:anywhere}
+.rp-play .btn{width:100%;justify-content:center;margin-top:12px} .rp-play p{margin:10px 0 0;font-size:13px;color:var(--muted);line-height:1.4}
+.play-tip{display:flex;align-items:center;gap:12px;padding:10px 20px;background:#17321f;border-bottom:1px solid #2b5637;font-size:15px;color:#dcefe1;flex:none} .play-tip[hidden]{display:none}
+.play-tip span{flex:1;min-width:0;line-height:1.35} .play-tip .btn{flex:none} .play-tip .msg{width:34px;height:34px;display:grid;place-items:center} .play-tip .msg svg{width:18px;height:18px}
+.play-bar{position:relative} .pb-btn[hidden]{display:none} .pb-btn.go{background:var(--acc);border-color:transparent;color:#fff}
+.pb-pop{position:absolute;right:20px;bottom:76px;top:auto;width:360px;max-width:calc(100vw - 24px);padding:14px} .pb-pop h3{margin:2px 6px 8px;font-size:17px} .pb-pop p{margin:0 6px 4px;font-size:14px;line-height:1.45;color:var(--mid)}
+.pb-list{max-height:320px;overflow:auto} .pb-pop .fr{gap:12px;padding:6px} .pb-pop .fr .btn{width:auto} .pb-pop .fr .av,.pb-pop .fr .av img{width:36px;height:36px} .pb-pop .fr .who b{font-size:16px} .pb-pop .fr .who small{font-size:13px}
+.invited{margin:0;position:fixed;right:20px;bottom:88px;z-index:85;gap:12px;max-width:min(520px,calc(100vw - 24px));padding:14px 16px;background:#171717;border:1px solid var(--line2);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)} .invited[hidden]{display:none}
+.invited .who b{font-size:16px} .invited .who small{font-size:13.5px}
+#asSee{height:40px;border-radius:8px;background:#161616;border:1px solid var(--line2);padding:0 10px;font-size:14px;color:inherit}
+@media (max-width:980px){.pb-pop{right:12px} .invited{left:12px;right:12px;flex-wrap:wrap} .invited .who{flex:1 1 60%} .play-tip{padding:10px 12px;font-size:14px}}
+/* the friends list: two lines for what they're playing, and Join on a line of its own */
+.fr-list .who small.g,.pb-pop .who small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;overflow-wrap:anywhere}
+.fr.can{flex-wrap:wrap} .fr.can [data-fr=join]{order:9;flex:1 0 calc(100% - 69px);margin-left:69px;justify-content:center;height:34px} .side .fr.can [data-fr=join]{flex-basis:calc(100% - 47px);margin-left:47px}
+.rl-m .av i,.rl-top .av i{display:none}

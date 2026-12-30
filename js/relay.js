@@ -23,7 +23,8 @@
   let chat = null;   /* the open one: {id, f, h, msgs, pending, bad} */
   const drafts = new Map();
 
-  const face = f => `<span class="av"><img src="${esc(f.face || "data:,")}" alt="" onerror="N_headFail(this)"></span>`;
+  const dot = f => NActivity.of(f.id) ? '<i class="on"></i>' : "";
+  const face = f => `<span class="av"><img src="${esc(f.face || "data:,")}" alt="" onerror="N_headFail(this)">${f.id ? dot(f) : ""}</span>`;
   const title = f => f.nick || f.name;
   const clock = t => new Date(t).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
   const day = t => new Date(t).toLocaleDateString([], {month: "long", day: "numeric", year: "numeric"});
@@ -41,7 +42,7 @@
     const list = all.filter(f => !q || f.name.toLowerCase().includes(q) || (f.nick || "").toLowerCase().includes(q))
       .sort((a, b) => !!b.pinned - !!a.pinned || (b.last ? b.last.t : 0) - (a.last ? a.last.t : 0));
     const row = f => `<a class="rl-it${f.id === id ? " on" : ""}${f.unread ? " new" : ""}" href="#relay/${encodeURIComponent(f.id)}"${f.id === id ? ' aria-current="true"' : ""}>${face(f)}
-        <b>${esc(title(f))}</b>${f.unread ? '<i class="rl-new" role="img" aria-label="New message"></i>' : ""}</a>`;
+        <span class="rl-tx"><b>${esc(title(f))}</b>${NActivity.of(f.id) ? `<small>${esc(NActivity.line(f.id))}</small>` : ""}</span>${f.unread ? '<i class="rl-new" role="img" aria-label="New message"></i>' : ""}</a>`;
     $("#rlGroups").innerHTML =
       (all.length ? `<h2 class="rl-sec">Direct Messages</h2>` : "") +
       (list.length ? list.map(row).join("") : `<p class="rl-none">${q ? `No chats found for “${esc(q)}”.` : "No friends to chat with yet. Press the + button to add someone by their username."}</p>`);
@@ -137,6 +138,7 @@
     const facts = fact("On Nexus chat since", f.made) + fact("First message", c.first);
     const h = `<div class="rp-top"></div><button type="button" class="rl-more rp-x" data-p="close" aria-label="Close profile">${I.x}</button>${face(f)}
       <h2>${esc(title(f))}</h2>${f.nick ? `<p class="rp-name">${esc(f.name)}</p>` : ""}${f.pronouns ? `<p class="rp-name">${esc(f.pronouns)}</p>` : ""}${f.pinned ? '<p class="rp-best">★ Best friend</p>' : ""}
+      ${NActivity.card(f)}
       ${f.bio || facts ? `<dl>${f.bio ? `<dt>About me</dt><dd class="rp-bio">${esc(f.bio)}</dd>` : ""}${facts}</dl>` : ""}
       <div class="rp-acts"><button type="button" class="btn" data-p="nick">${f.nick ? "Change nickname" : "Set nickname"}</button>
       <button type="button" class="btn" data-p="best">${f.pinned ? "Remove best friend" : "Add best friend"}</button></div>`;
@@ -145,6 +147,7 @@
   $("#rlProf").onclick = e => {
     const b = e.target.closest("[data-p]"), f = chat && chat.f; if (!b || !f) return;
     if (b.dataset.p === "close") { showProfile(false); const o = $("#rlChat .rl-pbtn"); if (o) o.focus(); }
+    if (b.dataset.p === "join") NActivity.join(f);
     if (b.dataset.p === "best") NFriends.pin(f.id);
     if (b.dataset.p === "nick") N.askNick(f);
   };
