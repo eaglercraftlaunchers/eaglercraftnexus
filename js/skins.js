@@ -115,6 +115,8 @@
     /* Nexus: EaglercraftX 1.9.4 (Beacon Launcher's port) keeps the same profile under its own name, but saves its skin
        and cape lists as a compound {count, "0", "1", ...} instead of a list (counted: true). Like 1.13.2 it makes up a random name until one is saved. Checked in the game. */
     {ns: "_net_norshare_eaglercraft_1.9.4_", gz: true, counted: true, name: true, label: "EaglercraftX 1.9.4"},
+    /* 1.19.4 U1 (WASM and JS) keeps the same kind of profile as 1.9.4. Checked in both. */
+    {ns: "_net_norshare_eaglercraft_1.19.4_", gz: true, counted: true, name: true, label: "EaglercraftX 1.19.4"},
     /* 26.2 clients with a profile of their own (localStorageNamespace in each one's page). Like 26.4, they start the
        game as the name in "<ns>.username", or a random one without it. Checked in the games. */
     {ns: "_eaglercraftOpus", gz: false, user: true, label: "Opus Client"},
@@ -126,7 +128,7 @@
     {ns: "_chromium_onetwelve", gz: true, name: true, label: "Chromium 1.12.2"},
     {ns: "_chromium_1161", gz: true, name: true, session: true, label: "Chromium 1.16.1"}
   ];
-  /* skin/cape lists: a plain NBT list, or 1.9.4's {count, "0", "1", ...} */
+  /* skin/cape lists: a plain NBT list, or 1.9.4's and 1.19.4's {count, "0", "1", ...} */
   const listOf = v => !v ? [] : v.t === 9 ? v.v : v.t === 10 ? Array.from({length: Math.max(0, +(v.v.get("count") || {v: 0}).v)}, (_, i) => v.v.get(String(i))).filter(Boolean) : [];
   const listTag = (items, counted) => counted ? {t: 10, v: new Map([["count", {t: 3, v: items.length}], ...items.map((x, i) => [String(i), x])])} : {t: 9, et: 10, v: items};
   async function readProfile(ns) {

@@ -42,8 +42,9 @@
     {id: "1.20", label: "1.20", items: [
       v("1.20.6", "EaglercraftX 1.20.6", "1-20-6", [b("WASM", X + "1.20.6-wasm/index.html", 55586111)], {syncs: "none"})
     ]},
+    /* 1.19.4 U1: the JS build is stored gzipped in two parts */
     {id: "1.19", label: "1.19", items: [
-      v("1.19.4", "EaglercraftX 1.19.4", "1-19-4", [b("WASM", V1 + "1.19.4-wasm/index.html", 72011772), b("JS", V2 + "1.19.4/index.html", 48245965)], {syncs: "none"})
+      v("1.19.4", "EaglercraftX 1.19.4", "1-19-4", [b("WASM", V3 + "1.19.4-u1-wasm/index.html", 83942150), Object.assign(b("JS", V3 + "1.19.4-u1-js/index.html", 60605909), {files: ["game-0.bin", "game-1.bin"]})])
     ]},
     {id: "1.18", label: "1.18", items: [
       v("1.18.2", "Eaglercraft 1.18.2", "1-18-2", [Object.assign(b("WASM", V3 + "1.18.2-wasm/index.html", 200458159), {files: GAME5}), Object.assign(b("JS", V3 + "1.18.2-js/index.html", 218237148), {files: GAME5})], {note: "Big download"})
