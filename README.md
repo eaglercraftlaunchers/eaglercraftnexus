@@ -32,6 +32,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 | 1.20.6 | WASM | featherlauncher-clientextras |
 | 1.19.4, 1.15.2 | WASM, JS | featherlauncher-versions1 / -versions2 |
 | 1.16.5 | JS | featherlauncher-versions2 |
+| 1.16.1 (made by Chromium Client) | WASM | featherlauncher-clientextras |
 | 1.14.4, 1.13.2 | WASM | featherlauncher-versions1 |
 | 1.12.2, 1.8.8 | WASM, JS | featherlauncher |
 | 1.9.4 | WASM, JS | featherlauncher-versions1 / -versions2 |
@@ -51,9 +52,9 @@ Picking Modded on the Versions page shows a card for each Minecraft version that
 | Opus, Lunar, OneClient, Dawn | 26.2 | name + skin |
 | Dylan (needs WebGPU) | 26.3 | name + skin |
 | Chromium: Launcher, Standard, Shaders, Rust, Live Mods | 26.2 | name + skin |
-| Chromium | 26.3, 1.16.1, 1.12.2, 1.8.8 | name + skin (26.3: files in the browser's private storage, `syncChromium263` in `js/skins.js`) |
+| Chromium | 26.3, 1.12.2, 1.8.8 | name + skin (26.3: files in the browser's private storage, `syncChromium263` in `js/skins.js`) |
 
-To add one: put its art in `images/clients/` (960x540, logo in the middle and not too big, so the buttons don't cover it), add a card to `CLIENTS`, and check in the game that it follows the Locker. A client with its own `localStorageNamespace` needs a line in `TARGETS` in `js/skins.js`. If the game isn't a single page, list its other files in `files` so they're downloaded and saved with it. Chromium has one card on each Minecraft version's page; its 26.2 Standard and Shaders list files with a date in the name, so change those in `js/versions.js` when Feather replaces them. Rust and Live Mods are in featherlauncher-versions3.
+To add one: put its art in `images/clients/` (960x540, logo in the middle and not too big, so the buttons don't cover it), add a card to `CLIENTS`, and check in the game that it follows the Locker. A client with its own `localStorageNamespace` needs a line in `TARGETS` in `js/skins.js`. If the game isn't a single page, list its other files in `files` so they're downloaded and saved with it. Chromium has one card on each Minecraft version's page (its 1.16.1 is plain Minecraft, so that's with the Vanilla versions); its 26.2 Standard and Shaders list files with a date in the name, so change those in `js/versions.js` when Feather replaces them. Rust and Live Mods are in featherlauncher-versions3.
 
 ## How the username and skin reach the game
 
@@ -61,7 +62,7 @@ Eaglercraft keeps its profile in the browser's `localStorage`, which is separate
 
 | Syncs name + skin | Not yet (set them inside the game) |
 |---|---|
-| 1.8.8, 1.9.4, 1.12.2, 1.13.2, 1.21.11, 26.2, 26.3, 26.4 | 1.14.4, 1.15.2, 1.16.5, 1.19.4, 1.20.6, 26.1.2 |
+| 1.8.8, 1.9.4, 1.12.2, 1.13.2, 1.16.1, 1.21.11, 26.2, 26.3, 26.4 | 1.14.4, 1.15.2, 1.16.5, 1.19.4, 1.20.6, 26.1.2 |
 
 The "not yet" builds are community ports that keep the profile in their own in-browser file system instead of `localStorage`, so each needs its own small patch (like Feather Launcher's `scripts/add-profile-sync-114.py`).
 
