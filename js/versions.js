@@ -9,7 +9,8 @@
    VERSION_GROUPS: one card on the Versions page each. A card with more than one version gets a dropdown.
    Each version: id, name, img (card art in images/versions/), builds (label "WASM" / "JS" / "", url, size in bytes
    for the download bar), syncs: what of the Locker profile the game picks up ("full" = name + skin, "name" = name only,
-   "none" = not yet: these ports keep the profile in their own file system, see README), note: something to know before playing.
+   "none" = not yet: these ports keep the profile in their own file system, see README), note: something to know before playing,
+   noJoin: it can't open a server by itself.
    CLIENTS: the same, for the modded clients (Modded on the Versions page).
    ============================================================ */
 (function () {
@@ -30,7 +31,7 @@
       v("26.4", "Eaglercraft 26.4", "26-4", [b("WASM", V1 + "26.4-wasm/index.html", 81972333)], {tag: "Newest"}),
       v("26.3", "Eaglercraft 26.3", "26-3", [b("", FL + "26.3/index.html", 77840072)]),
       v("26.2", "Eaglercraft 26.2", "26-2", [b("", FL + "26.2/index.html", 76803445)]),
-      v("26.1.2", "Eaglercraft 26.1.2", "26-2", [b("WASM", V1 + "26.1.2-wasm/index.html", 12980148)], {syncs: "none", note: "Needs WebGPU"})
+      v("26.1.2", "Eaglercraft 26.1.2", "26-2", [b("WASM", V1 + "26.1.2-wasm/index.html", 12980148)], {syncs: "none", note: "Needs WebGPU", noJoin: true})
     ]},
     {id: "1.21", label: "1.21", items: [
       v("1.21.11", "Eaglercraft 1.21.11", "1-21-11", [b("WASM", FL + "1.21.11-wasm/index.html", 48845084), b("JS", FL + "1.21.11-js/index.html", 36927625)])

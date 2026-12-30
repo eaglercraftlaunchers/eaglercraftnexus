@@ -1,6 +1,6 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: launching and running a game.
-   NGame.launch(id, build, {join}) writes the Locker profile into the game's storage, downloads the game page with
+   NGame.launch(id, build, {join, world}) (join: a server's address, world: a friend's shared world, see js/ingame.js) writes the Locker profile into the game's storage, downloads the game page with
    the green DOWNLOADING bar on Home, then runs it in the Play view (or a new tab, if that's switched on).
    The download is kept (js/games.js), so a version that's been played starts without downloading again.
    While a game runs, its console is watched (it's on the same address as Nexus) so a crash opens the crash dialog,
@@ -87,7 +87,8 @@
     S.sel = {id: v.id, build: b.label};
     if (cur) quit(true);
     const vs = S.vset(v.id), join = opt.join || vs.join || "";
-    const query = join ? "?joinServer=" + encodeURIComponent(join) : "";
+    const world = opt.world || null;
+    const query = world ? "?nxWorld=" + encodeURIComponent(JSON.stringify(world)) : join ? "?joinServer=" + encodeURIComponent(join) : "";
     const newTab = vs.newTab == null ? S.settings.newTab : vs.newTab;
     if (newTab) {
       const w = window.open("about:blank", "_blank");
@@ -96,6 +97,7 @@
       if (keep) NGames.played(b.url);
       remember(v, b); count(v, b);
       if (w) w.location.href = url; else location.href = url;
+      if (world) worldHelp(v, world);
       return;
     }
     if (location.hash !== "#home") location.hash = "#home";
@@ -103,7 +105,20 @@
     if (!from) { toast("Download cancelled"); return; }
     count(v, b);
     mount(v, b, from + query);
+    if (world) worldHelp(v, world);
   }
+  /* games can't open a friend's world by themselves. Up to 1.12 it's in the Multiplayer list (js/ingame.js puts it there);
+     newer ones have no such list and ask for the code. The code also helps when the player's game uses another relay. */
+  function worldHelp(v, w) {
+    const byCode = /^26\./.test(v.ver) || +(/\b1\.(\d+)/.exec(v.ver) || [])[1] > 12;
+    const bar = $("#playTip"), code = `<button type="button" class="btn" data-code title="Relay: ${esc(w.relay)}">${ICON.copy}Code: ${esc(w.code)}</button>`;
+    bar.innerHTML = `<span>${byCode ? "To join, press <b>Singleplayer</b> in the game (then <b>Create New World</b> if you see your own worlds), <b>Join LAN World</b> or <b>Join Shared World</b>, and type the code."
+      : `To join, press <b>Multiplayer</b> in the game and pick <b>${esc(w.name)}</b>. Stuck on “Logging in”? Cancel and try again.`}</span>
+      ${code}<button type="button" class="msg" data-x aria-label="Close">${ICON.x}</button>`;
+    bar.hidden = false;
+    bar.onclick = e => { if (e.target.closest("[data-x]")) bar.hidden = true; if (e.target.closest("[data-code]")) { navigator.clipboard?.writeText(w.code).catch(() => {}); toast("World code copied"); } };
+  }
+  const changed = () => dispatchEvent(new Event("nexus:game"));
   const count = (v, b) => { if (window.NFeedback) NFeedback.countPlay(v, b); };
 
   function mount(v, b, url) {
@@ -127,7 +142,9 @@
       watch(f);
       try { f.contentWindow.focus(); } catch (e) { f.focus(); }
     });
+    $("#playTip").hidden = true;
     location.hash = "#play";
+    changed();
   }
 
   /* ---------- watching the game (same address only) ---------- */
@@ -191,7 +208,7 @@
     if (!cur) return;
     addPlaytime();
     $("#playBox").innerHTML = "";
-    cur = null;
+    cur = null; $("#playTip").hidden = true; changed();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (!silent) location.hash = "#home";
   }

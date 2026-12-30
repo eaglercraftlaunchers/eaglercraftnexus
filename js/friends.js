@@ -6,8 +6,9 @@
    - nexusnames/<username in lowercase> = {uid}: who has that username. One account each, first come first served.
    - nexusprofiles/<uid> = {name, face, friends, bio, pronouns}: friends are the uids this person added. Someone can read it only if
      its owner added them. Two people are friends once each has added the other; until then it's a request.
-   - nexusinbox/<uid> = {unread, sent, hidden}: who sent a message that isn't read yet, the usernames of requests sent,
-     and people whose requests stay hidden (declined, unfriended or blocked). Only its owner reads it.
+   - nexusinbox/<uid> = {unread, sent, hidden, invites}: who sent a message that isn't read yet, the usernames of requests
+     sent, people whose requests stay hidden (declined, unfriended or blocked), and who invited this player to play
+     (js/activity.js). Only its owner reads it.
    - nexuschats/<uid>_<uid>/msgs/<id> = {by, text, t}: the messages. Only those two can read them.
    - nexuschatreports, nexusflags, nexusbans: reports and bans, handled on admin.html.
    Every message goes through js/chatfilter.js before it's sent and again when it's shown.
@@ -57,7 +58,7 @@
   };
 
   /* ---------- state ---------- */
-  const F = window.NFriends = {state: "off", why: "", name: "", face: "", bio: "", pronouns: "", friends: [], requests: [], sent: [], unread: 0, MAX, BIO: 190, PRONOUNS: 40};
+  const F = window.NFriends = {state: "off", why: "", name: "", face: "", bio: "", pronouns: "", friends: [], requests: [], sent: [], unread: 0, invites: {}, MAX, BIO: 190, PRONOUNS: 40};
   let me = null, inbox = {}, them = [], last = new Map(), loadedAt = 0, loading = null, timer = 0, run = 0, openId = "";
   const tell = () => window.dispatchEvent(new Event("nexus:friends"));
   const set = (state, why) => { F.state = state; F.why = why || ""; tell(); };
@@ -71,6 +72,7 @@
     F.requests = them.filter(p => !mine.has(p.id) && !hidden[p.id]).map(p => ({id: p.id, name: p.name, face: p.face}));
     F.sent = [...mine].filter(id => !added.has(id) && sent[id]).map(id => ({id, name: sent[id]}));
     F.unread = F.friends.filter(f => f.unread).length;
+    F.invites = {}; for (const f of F.friends) if ((inbox.invites || {})[f.id]) F.invites[f.id] = inbox.invites[f.id];
   }
 
   /* ---------- usernames ----------
@@ -143,7 +145,8 @@
     const mineRun = run;
     try {
       const box = fields(await call(doc("nexusinbox", user().uid))); if (mineRun !== run) return;
-      const before = JSON.stringify(inbox.unread || {}); inbox = box;
+      const before = JSON.stringify(inbox.unread || {}), invites = JSON.stringify(inbox.invites || {}); inbox = box;
+      if (JSON.stringify(box.invites || {}) !== invites) { build(); tell(); }
       if (JSON.stringify(box.unread || {}) !== before) {
         build(); tell(); if (relay()) previews();
         if (Object.keys(box.unread || {}).some(id => !F.friends.some(f => f.id === id))) return refresh();   /* from someone who just accepted */
@@ -158,7 +161,7 @@
   });
 
   /* wait for the account's own username to arrive before using the one in this browser */
-  function reset() { run++; clearTimeout(timer); me = null; inbox = {}; them = []; last = new Map(); loading = null; loadedAt = 0; F.name = F.face = F.bio = F.pronouns = ""; F.friends = []; F.requests = []; F.sent = []; F.unread = 0; }
+  function reset() { run++; clearTimeout(timer); me = null; inbox = {}; them = []; last = new Map(); loading = null; loadedAt = 0; F.name = F.face = F.bio = F.pronouns = ""; F.friends = []; F.requests = []; F.sent = []; F.unread = 0; F.invites = {}; }
   let who = "";
   addEventListener("nexus:account", () => { const id = user() ? user().uid : ""; if (id === who) return; who = id; reset(); set(id ? "loading" : "off"); });
   addEventListener("nexus:synced", () => { if (user()) refresh(); });
@@ -190,10 +193,22 @@
   F.accept = async p => { await commit([link(p.id, true), inboxWrite(user().uid, [["hidden", p.id, null]])]); local(p.id, true, "", ""); };
   /* decline a request, cancel one you sent, unfriend or block: all of them stop messages both ways, and the other
      person's request stays hidden. Adding their username again undoes it. */
-  F.remove = async p => { await commit([link(p.id, false), inboxWrite(user().uid, [["hidden", p.id, p.name], ["sent", p.id, null], ["unread", p.id, null]])]); local(p.id, false, "", p.name); };
+  F.remove = async p => { await commit([link(p.id, false), inboxWrite(user().uid, [["hidden", p.id, p.name], ["sent", p.id, null], ["unread", p.id, null], ["invites", p.id, null]])]); local(p.id, false, "", p.name); };
   F.nick = (id, n) => { const all = read(NICKS, {}); if (n) all[id] = n; else delete all[id]; write(NICKS, all); build(); tell(); };
   F.pin = id => { const l = read(PINS, []); write(PINS, l.includes(id) ? l.filter(x => x !== id) : l.concat(id)); build(); tell(); };
   F.refresh = refresh;
+  /* ask a friend to come and play (js/activity.js): only who and when; where to is in this player's activity */
+  F.invite = async (id, more) => {
+    try { await commit((more || []).concat({update: {name: doc("nexusinbox", id), fields: {}}, updateMask: {fieldPaths: []}, updateTransforms: [now("invites.`" + user().uid + "`")]})); }
+    catch (e) { throw e.denied ? nice("Not sent. Wait a few seconds and try again") : e; }
+  };
+  /* an invite was answered or has been shown */
+  F.uninvite = id => {
+    if (!(inbox.invites || {})[id]) return;
+    delete inbox.invites[id]; build();
+    commit([Object.assign(inboxWrite(user().uid, [["invites", id, null]]), {currentDocument: {exists: true}})]).catch(e => console.warn("[friends] invite", e));
+  };
+  F.db = {ROOT, call, commit, doc, str, now, row, user};   /* for js/activity.js */
   /* bio and pronouns, shown on this player's profile to the friends they added. Gives back true when the filter changed something. */
   F.saveAbout = async (bio, pronouns) => {
     if (F.state !== "ready") throw nice("Friends aren't ready yet. Try again in a moment.");
