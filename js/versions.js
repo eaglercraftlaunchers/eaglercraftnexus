@@ -43,7 +43,9 @@
       v("1.19.4", "EaglercraftX 1.19.4", "1-19-4", [b("WASM", V1 + "1.19.4-wasm/index.html", 72011772), b("JS", V2 + "1.19.4/index.html", 48245965)], {syncs: "none"})
     ]},
     {id: "1.16", label: "1.16", items: [
-      v("1.16.5", "EaglercraftX 1.16.5", "1-16-5", [b("JS", V2 + "1.16.5/index.html", 39966220)], {syncs: "none"})
+      v("1.16.5", "EaglercraftX 1.16.5", "1-16-5", [b("JS", V2 + "1.16.5/index.html", 39966220)], {syncs: "none"}),
+      /* Chromium Client's 1.16.1. It's plain Minecraft, so it's here and not with the clients */
+      v("1.16.1", "Eaglercraft 1.16.1", "1-16-5", [Object.assign(b("WASM", X + "chromium-1.16.1-wasm/index.html", 71788820), {files: ["chromium-0.bin", "chromium-1.bin"]})], {note: "Made by Chromium Client"})
     ]},
     {id: "1.15", label: "1.15", items: [
       v("1.15.2", "EaglercraftX 1.15.2", "1-15-2", [b("WASM", V1 + "1.15.2-wasm/index.html", 41015636), b("JS", V2 + "1.15.2/index.html", 38699114)], {syncs: "none"})
@@ -90,7 +92,6 @@
     {id: "lunar", label: "Lunar", items: [c("lunar", "Lunar", "26.2", "lunar", "WASM", V1 + "lunar-26.2/index.html", 45262706)]},
     {id: "oneclient", label: "OneClient", items: [c("oneclient", "OneClient", "26.2", "oneclient", "WASM", V1 + "oneclient-26.2/index.html", 146406141, {files: ["parts/oneclient-0.txt", "parts/oneclient-1.txt", "parts/oneclient-2.txt", "parts/oneclient-3.txt", "parts/oneclient-4.txt"]})]},
     {id: "dawn", label: "Dawn", items: [c("dawn", "Dawn", "26.2", "dawn", "WASM", V1 + "dawn-26.2/index.html", 70478939)]},
-    {id: "chromium-1.16", label: "Chromium Client", items: [c("chromium-1.16.1", "Chromium 1.16.1", "1.16.1", "chromium", "WASM", X + "chromium-1.16.1-wasm/index.html", 71788820, {files: ["chromium-0.bin", "chromium-1.bin"]})]},
     /* EaglercraftX 1.14.4 clients save the name and the number of a built-in skin, never a custom skin, so only the name
        can be handed over (scripts/add-profile-sync-114.py in the featherlauncher repo) */
     {id: "eb-1.14.4", label: "EB Client", items: [c("eb-1.14.4", "EB Client 1.14.4", "1.14.4", "eb", "WASM", FL + "eb-1.14.4-wasm/index.html", 36161063, {syncs: "name"})]},
@@ -118,5 +119,6 @@
   window.ALL_VERSIONS = [].concat(
     ...window.VERSION_GROUPS.map(g => g.items.map(it => Object.assign(it, {group: g.id, ver: it.id, short: it.id}))),
     ...window.CLIENTS.map(g => g.items.map(it => Object.assign(it, {group: g.id, client: g.label, short: it.name}))));
-  window.findVersion = id => window.ALL_VERSIONS.find(x => x.id === id) || null;
+  const MOVED = {"chromium-1.16.1": "1.16.1"}; /* ids people may have saved from before a version moved */
+  window.findVersion = id => window.ALL_VERSIONS.find(x => x.id === (MOVED[id] || id)) || null;
 })();
