@@ -78,7 +78,7 @@
   /* The room (images/locker-room.webp) is a flat picture, 1344x756. The 3D camera is set up like the one the picture was drawn
      with: level, in the middle of the picture, with this field of view. The player's feet are at SPOT.x, SPOT.y in the picture and
      the player is SPOT.tall pixels high there. From SPOT they stand STEP.right and STEP.back
-     Minecraft pixels away (back is toward the fire); .lk-tag and .lk-shadow in the CSS are placed to match, so move those too. Only the piece x, y, w, h of the picture is drawn, in #lkCanvas (.lk-room canvas in the CSS has the same numbers). */
+     Minecraft pixels away (back is toward the fire); .lk-tag in the CSS is placed to match, so move it too. Only the piece x, y, w, h of the picture is drawn, in #lkCanvas (.lk-room canvas in the CSS has the same numbers). */
   const ROOM = {w: 1344, h: 756, fov: 50}, SPOT = {x: 555, y: 655, tall: 440}, STEP = {right: 5, back: 4}, PIECE = {x: 315, y: 90, w: 480, h: 640};
   function initViewer() {
     if (viewer) { viewer.renderPaused = false; return; }
@@ -102,9 +102,29 @@
     viewer.cameraLight.color.set(0xffc492); viewer.cameraLight.intensity = .45;
     const fire = new viewer.cameraLight.constructor(0xff7a1c, 900, 0, 2);
     fire.position.set(spotX + 16, -6, -16); viewer.scene.add(fire);
+    groundShadow(spotX + STEP.right, -STEP.back);
     fit(); new ResizeObserver(fit).observe(cv);
     face(tab === "skin" ? FRONT : BACK, true);
     showCurrent();
+  }
+  /* What makes the player stand on the carpet and not float over it: a tight dark shadow the shape of the two feet, which turns with
+     the player, and a softer one falling away from the fire, which stays put. Both are thin see-through black boxes on the floor,
+     each a little bigger than the last, so the edges fade in steps. feetDim are the same around the shoes, which are darkest at the floor. */
+  let feetDim = null;
+  function groundShadow(x, z) {
+    const part = viewer.playerObject.skin.body.innerLayer, Mesh = part.constructor, Box = part.geometry.constructor, Mat = [].concat(part.material)[0].constructor;
+    let n = 0;
+    const slab = (to, w, d, dx, dz, dark, tall = .01) => {
+      const m = new Mesh(new Box(w, tall, d), new Mat({color: 0x000000, roughness: 1, metalness: 0, transparent: true, opacity: dark, depthWrite: false}));
+      m.position.set(dx, tall > 1 ? -16 + tall / 2 : -16.02 - n * .004, dz); m.renderOrder = -10 + n * .01; n++; to.add(m); return m;
+    };
+    [[.4, .75], [.9, .45], [1.6, .3], [2.4, .2], [3.4, .12], [4.6, .08]].forEach(([grow, dark]) => slab(viewer.playerWrapper, 8 + grow, 4 + grow, 0, 0, dark));
+    const cast = new viewer.playerWrapper.constructor(); /* turned away from the fire */
+    cast.position.set(x, 0, z); cast.rotation.y = -.16; viewer.scene.add(cast);
+    for (let i = 0; i < 14; i++) { const long = 2.5 + i * .62; slab(cast, 7.4 + i * .26, long, 0, long / 2, .085); }
+    feetDim = new viewer.playerWrapper.constructor(); viewer.playerWrapper.add(feetDim);
+    [1.2, 2.2, 3.4, 5].forEach((tall, i) => slab(feetDim, 8.12 - i * .02, 4.12 - i * .02, 0, 0, .16, tall).renderOrder = 10 + i);
+    feetDim.visible = !walk;
   }
   /* turns the player (not the camera: the room stays still) */
   function face(to, now) {
@@ -241,7 +261,7 @@
   };
 
   /* ---------- viewer buttons ---------- */
-  $("#lkWalk").onclick = () => { if (!viewer) return; walk = !walk; viewer.animation = walk ? new skinview3d.WalkingAnimation() : null; $("#lkWalk").setAttribute("aria-pressed", walk); };
+  $("#lkWalk").onclick = () => { if (!viewer) return; walk = !walk; viewer.animation = walk ? new skinview3d.WalkingAnimation() : null; feetDim.visible = !walk; $("#lkWalk").setAttribute("aria-pressed", walk); };
   $("#lkSpin").onclick = () => { if (!viewer) return; cancelAnimationFrame(turning); viewer.autoRotate = !viewer.autoRotate; $("#lkSpin").setAttribute("aria-pressed", viewer.autoRotate); };
   $("#lkLayer").onclick = () => { if (!viewer) return; const on = $("#lkLayer").getAttribute("aria-pressed") !== "true"; viewer.playerObject.skin.setOuterLayerVisible(on); $("#lkLayer").setAttribute("aria-pressed", on); };
   $("#lkModel").onclick = () => {

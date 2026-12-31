@@ -397,7 +397,6 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .lk-room{--w:max(100cqw,100cqh*1344/756);position:absolute;bottom:0;width:var(--w);aspect-ratio:1344/756;left:clamp(100cqw - var(--w),50cqw - var(--w)*.45,0px);background:url(../images/locker-room.webp) 0 0/100% 100%}
 /* the canvas is the 480x640 piece of the picture around the player (SPOT in js/locker.js) */
 .lk-room canvas{position:absolute;left:23.44%;top:11.9%;width:35.714%!important;height:84.656%!important}
-.lk-shadow{position:absolute;left:37.3%;top:81.5%;width:18.7%;height:9.4%;background:radial-gradient(ellipse 50% 50% at 50% 42%,rgba(8,0,0,.95),rgba(8,0,0,.6) 45%,transparent)}
 .lk-tag,.lk-turn{background:rgba(10,7,13,.78);border-radius:9px;z-index:2;white-space:nowrap}
 .lk-tag{position:absolute;left:46.6%;top:26.3%;transform:translate(-50%,-100%);padding:5px 13px;font-size:17px;font-weight:600;pointer-events:none}
 .lk-turn{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;height:38px;padding:0 18px;font-size:15px;font-weight:600} .lk-turn:hover{background:#2a1a3b}
