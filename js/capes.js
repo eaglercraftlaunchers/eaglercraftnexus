@@ -4,8 +4,9 @@
    NXCapes.texture(cape) draws the 64x32 picture the games and the 3D preview use. */
 (function () {
   const CAPES = [
-    {id: "nexus", name: "Nexus", bg: ["#5b22a8", "#2b0e5c"], pal: {w: "#ffffff", l: "#cfa2ff", d: "#1d083f"}, px: [
-      "llllllllll", "..........", "..........", ".ww....ww.", ".www...ww.", ".wwww..ww.", ".wwdww.ww.", ".ww.dwwww.", ".ww..dwww.", ".ww...dww.", ".ll....ll.", ".dd....dd.", "..........", "..........", "..........", "llllllllll"]},
+    /* the Nexus logo; v goes up when a cape is redrawn, so saved ones are brought up to date (js/locker.js) */
+    {id: "nexus", v: 2, name: "Nexus", bg: ["#2a1250", "#14072a"], pal: {w: "#ffffff", k: "#060309", p: "#ee8cff", v: "#b04bff", d: "#5a1c96"}, px: [
+      "kwwww.....", "kwk.......", "kwww......", "kwk.......", "kwwww.....", "kkdp...p..", "..dpp..p..", "..dp.p.p..", "..dp..pp..", "..dp...p..", "..dddv...v", "....d.v.v.", "......dv..", "....d.v.v.", "....dv...v", "....dd..dd"]},
     {id: "amethyst", name: "Amethyst", bg: ["#17131f", "#2a2140"], pal: {a: "#f3d9ff", b: "#c187f5", c: "#8447c9", d: "#55298c", s: "#3d3a47", t: "#57535f"}, px: [
       "..........", "....a.....", "...abc....", "...abc....", "...abc..a.", ".a.abc.abc", "abcabc.abc", "abcabcdabc", "abcabcdabc", "dbcabcdbcd", ".dcabcdbc.", ".dcbbcdcd.", "..dcbcdd..", ".sdccdds..", "sttsddstts", "tsttssttst"]},
     {id: "honeycomb", name: "Honeycomb", bg: ["#ffc83d", "#e98a15"], pal: {o: "#9a4d08", h: "#ffe9a0", d: "#fff0b8"}, px: [

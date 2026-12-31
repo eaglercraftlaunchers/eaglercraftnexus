@@ -11,15 +11,38 @@
   const setLib = l => { try { localStorage.setItem(LIB, JSON.stringify(l)); return true; } catch (e) { toast("Your browser's storage is full. Delete a few skins first."); return false; } };
   const STARTERS = [["steve", "Steve", 0], ["alex", "Alex", 1], ["ari", "Ari", 1], ["efe", "Efe", 1], ["kai", "Kai", 1], ["makena", "Makena", 1], ["noor", "Noor", 1], ["sunny", "Sunny", 0], ["zuri", "Zuri", 0]];
 
-  /* ---------- 2D front view (16x32) ---------- */
-  function drawFront(cv, img, slim) {
-    cv.width = 16; cv.height = 32;
-    const g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 32);
-    const a = slim ? 3 : 4, d = (sx, sy, w, h, dx, dy) => g.drawImage(img, sx, sy, w, h, dx, dy, w, h);
-    d(8, 8, 8, 8, 4, 0); d(20, 20, 8, 12, 4, 8);
-    d(44, 20, a, 12, 4 - a, 8); d(36, 52, a, 12, 12, 8);
-    d(4, 20, 4, 12, 4, 20); d(20, 52, 4, 12, 8, 20);
-    d(40, 8, 8, 8, 4, 0); d(20, 36, 8, 12, 4, 8); d(44, 36, a, 12, 4 - a, 8); d(52, 52, a, 12, 12, 8); d(4, 36, 4, 12, 4, 20); d(4, 52, 4, 12, 8, 20);
+  /* ---------- the player on a card: turned a little and lit from the front, from the thighs up ---------- */
+  /* Plain 2D drawing, so a page of cards doesn't need the 3D viewer. Each part is a box: where it is (x, y, z from the feet, in skin
+     pixels), its size, where its skin starts, and where its outer layer starts. In drawing order, the far ones first. */
+  const TURN = .5, TILT = .16, UNIT = 14, FIG = {w: 21, h: 26.5, top: 33.6};
+  function drawFigure(cv, img, slim) {
+    const a = slim ? 3 : 4, g0 = cv.getContext("2d");
+    cv.width = FIG.w * UNIT; cv.height = FIG.h * UNIT; g0.imageSmoothingEnabled = false;
+    /* the skin as it looks on the front, the side and the top */
+    const shade = (color, much) => {
+      const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+      const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = "source-atop"; g.globalAlpha = much; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+      return c;
+    };
+    const side = shade("#0a0212", .36), top = shade("#fff", .12);
+    const ct = Math.cos(TURN), st = Math.sin(TURN), cp = Math.cos(TILT), sp = Math.sin(TILT);
+    const at = (x, y, z) => [(FIG.w / 2 + x * ct + z * st) * UNIT, ((FIG.top - y) * cp + (z * ct - x * st) * sp) * UNIT];
+    /* one side of a box: its top left, top right and bottom left corners, and its piece of the skin */
+    const face = (pic, o, q, d, u, v, w, h) => {
+      g0.setTransform((q[0] - o[0]) / w, (q[1] - o[1]) / w, (d[0] - o[0]) / h, (d[1] - o[1]) / h, o[0], o[1]);
+      g0.drawImage(pic, u, v, w, h, 0, 0, w + .04, h + .04);
+    };
+    const box = (x, y, z, w, h, d, u, v, grow) => {
+      const x0 = x - grow, x1 = x + w + grow, y0 = y - grow, y1 = y + h + grow, z0 = z - grow, z1 = z + d + grow;
+      face(top, at(x0, y1, z0), at(x1, y1, z0), at(x0, y1, z1), u + d, v, w, d);
+      face(side, at(x0, y1, z0), at(x0, y1, z1), at(x0, y0, z0), u, v + d, d, h);
+      face(img, at(x0, y1, z1), at(x1, y1, z1), at(x0, y0, z1), u + d, v + d, w, h);
+    };
+    [[0, 0, -2, 4, 12, 4, 16, 48, 0, 48], [-4, 0, -2, 4, 12, 4, 0, 16, 0, 32], [4, 12, -2, a, 12, 4, 32, 48, 48, 48],
+      [-4, 12, -2, 8, 12, 4, 16, 16, 16, 32], [-4 - a, 12, -2, a, 12, 4, 40, 16, 40, 32], [-4, 24, -4, 8, 8, 8, 0, 0, 32, 0]]
+      .forEach(([x, y, z, w, h, d, u, v, u2, v2]) => { box(x, y, z, w, h, d, u, v, 0); box(x, y, z, w, h, d, u2, v2, d === 8 ? .5 : .25); });
+    g0.setTransform(1, 0, 0, 1, 0, 0);
   }
   const imgOf = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("That file isn't a picture")); i.src = src; });
   /* slim (3px) arm skins leave x 54-55 of the right arm's back empty */
@@ -47,11 +70,12 @@
     try {
       if ("name" in d) { if (!await setName(d.name.trim())) { pickTab("name"); return; } delete d.name; }
       if (d.skin) { await keepSkin(d.skin); delete d.skin; }
-      if ("cape" in d) { const c = C.find(d.cape); if (c) await F.setCape(C.texture(c).toDataURL("image/png"), {id: c.id, name: c.name}); else await F.clearCape(); delete d.cape; }
+      if ("cape" in d) { const c = C.find(d.cape); if (c) await keepCape(c); else await F.clearCape(); delete d.cape; }
       toast("Look saved");
     } catch (e) { console.warn("[locker]", e); toast("Couldn't save your look. Your browser's storage may be full."); }
     finally { btns.forEach(b => b.disabled = false); showCurrent(); paint(); N.paintMe(); }
   };
+  const keepCape = c => F.setCape(C.texture(c).toDataURL("image/png"), {id: c.id, name: c.name, v: c.v});
   /* puts a skin on for good, and at the top of the library */
   async function keepSkin(s) {
     const rec = await F.setSkin(F.to64(await imgOf(s.png)), {slim: !!s.slim, name: s.name || ""});
@@ -188,7 +212,7 @@
   };
 
   /* ---------- capes ---------- */
-  $("#lkCapes").innerHTML = C.list.map(c => `<button type="button" data-c="${c.id}" title="${esc(c.name)}" aria-label="${esc(c.name)} cape"><canvas></canvas></button>`).join("") + `<button type="button" data-c="">None</button>`;
+  $("#lkCapes").innerHTML = C.list.map(c => `<button type="button" data-c="${c.id}" title="${esc(c.name)}" aria-label="${esc(c.name)} cape"><canvas></canvas><span>${esc(c.name)}</span></button>`).join("") + `<button type="button" data-c=""><i></i><span>None</span></button>`;
   {
     const none = [...new Set((window.ALL_VERSIONS || []).filter(v => v.noCape || v.syncs !== "full").map(v => v.ver))];
     $("#lkCapeNote").textContent = "Your cape goes into the games before they start" + (none.length ? `. These versions can't show it: ${none.join(", ")}.` : ".");
@@ -202,14 +226,20 @@
       <canvas data-png="${esc(it.id)}"></canvas><span class="nm"><span>${esc(it.name)}</span><span>${esc(short(it.at))}</span></span></div>`;
   }
   const short = t => { const d = Math.floor((Date.now() - t) / 86400000); return d < 1 ? "today" : d + "d"; };
+  const starterPng = {};
+  function markStarter() {
+    const cur = skinNow();
+    $$("#lkStarters .sk").forEach(b => { const on = cur ? cur.png === starterPng[b.dataset.s] : b.dataset.s === "steve"; b.classList.toggle("cur", on); b.setAttribute("aria-pressed", on); });
+  }
   function row(el, items) {
     const cur = skinNow();
     el.innerHTML = items.map(it => card(it, cur && cur.png === it.png)).join("");
-    el.querySelectorAll("canvas[data-png]").forEach(async cv => { const it = items.find(x => x.id === cv.dataset.png); try { drawFront(cv, await imgOf(it.png), it.slim); } catch (e) {} });
+    el.querySelectorAll("canvas[data-png]").forEach(async cv => { const it = items.find(x => x.id === cv.dataset.png); try { drawFigure(cv, await imgOf(it.png), it.slim); } catch (e) {} });
   }
   function paint() {
     const l = lib(), favs = l.filter(x => x.fav);
     $("#lkFavBox").hidden = !favs.length; $("#lkLatBox").hidden = !l.length;
+    markStarter();
     row($("#lkFav"), favs);
     row($("#lkLatest"), [...l].sort((a, b) => (b.used || b.at) - (a.used || a.at)));
     if (document.activeElement !== $("#lkName")) $("#lkName").value = nameNow();
@@ -244,7 +274,7 @@
           <label>Player Model</label>
           <div class="rr"><label class="radio"><input type="radio" name="upM" value="0" ${slim ? "" : "checked"}>Wide</label><label class="radio"><input type="radio" name="upM" value="1" ${slim ? "checked" : ""}>Slim</label>
           <button class="btn btn-green" id="upSave"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>Add skin</button></div></div></div>`);
-      const prev = () => drawFront($("#upCv", box), c, slim); prev();
+      const prev = () => drawFigure($("#upCv", box), c, slim); prev();
       box.querySelectorAll("input[name=upM]").forEach(r => r.onchange = () => { slim = r.value === "1"; prev(); });
       $("#upSave", box).onclick = () => { const nm = $("#upName", box).value.trim() || "unnamed-" + (lib().length + 1); closeModal(); const it = addToLib({png: c.toDataURL("image/png"), slim, name: nm}); tryOn({skin: {...it, slim}}); };
     };
@@ -272,8 +302,10 @@
   };
 
   /* ---------- starters ---------- */
-  $("#lkStarters").innerHTML = STARTERS.map(s => `<button type="button" data-s="${s[0]}" title="${s[1]}"><canvas></canvas></button>`).join("");
-  STARTERS.forEach(async s => { try { drawFront($(`#lkStarters [data-s=${s[0]}] canvas`), await imgOf(`images/skins/${s[0]}.png`), !!s[2]); } catch (e) {} });
+  $("#lkStarters").innerHTML = STARTERS.map(s => `<button type="button" class="sk" data-s="${s[0]}" title="Try on ${s[1]}"><canvas></canvas><span class="nm"><span>${s[1]}</span></span></button>`).join("");
+  STARTERS.forEach(async s => {
+    try { const img = await imgOf(`images/skins/${s[0]}.png`); drawFigure($(`#lkStarters [data-s=${s[0]}] canvas`), img, !!s[2]); starterPng[s[0]] = F.to64(img).toDataURL("image/png"); markStarter(); } catch (e) {}
+  });
   $("#lkStarters").onclick = async e => {
     const b = e.target.closest("[data-s]"); if (!b) return;
     const s = STARTERS.find(x => x[0] === b.dataset.s);
@@ -294,6 +326,8 @@
   $("#lkName").oninput = () => tryOn({name: $("#lkName").value});
   $("#lkName").onkeydown = e => { if (e.key === "Enter" && "name" in draft) $("#lkGo").click(); };
 
+  /* a saved cape that has been redrawn since gets its new picture, here and in the games */
+  F.ready.then(async () => { const s = F.savedCape(), c = s && C.find(s.id); if (c && c.v !== s.v) { await keepCape(c); showCurrent(); } }).catch(e => console.warn("[locker]", e));
   /* the current skin is in the library too (e.g. one picked before the library existed) */
   F.ready.then(() => { const rec = F.saved(); if (rec && !lib().some(x => x.png === rec.png)) { const l = lib(); l.unshift({id: "cur" + rec.at, name: rec.name || "my-skin", png: rec.png, slim: rec.slim, at: rec.at, used: rec.at}); setLib(l); } });
 
