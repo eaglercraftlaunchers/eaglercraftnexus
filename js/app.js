@@ -111,7 +111,7 @@
     S.name = n;
     if (signedIn() && NFriends.state !== "ready") NFriends.refresh();
     /* every game profile on this address follows the new name (js/skins.js) */
-    try { await FSkins.ready; await FSkins.syncNames(true); const rec = FSkins.saved(); if (rec) await FSkins.syncAll(rec); } catch (e) { console.warn(e); }
+    try { await FSkins.ready; await FSkins.syncNames(true); await FSkins.syncAll(); } catch (e) { console.warn(e); }
     paintMe(); window.dispatchEvent(new Event("nexus:profile"));
     return true;
   }
@@ -483,7 +483,7 @@
       <li>Play Eaglercraft 26.4, 26.3, 26.2, 26.1.2, 1.21.11, 1.20.6, 1.19.4, 1.18.2, 1.16.5, 1.16.1, 1.15.2, 1.14.4, 1.13.2, 1.12.2, 1.9.4 and 1.8.8.</li>
       <li>${new Set(CLIENTS.map(g => g.label)).size} modded clients: pick Modded on the Versions page.</li>
       <li>Pick WASM or JS for versions that have both.</li>
-      <li>The Locker's username and skin are put into every version before it starts.</li>
+      <li>The Locker's username, skin and cape are put into most versions before they start.</li>
       <li>Crash detection with the crash log, ready to copy.</li>
       <li>Gallery for your screenshots, with filters by version and date.</li>
       <li>One-click Join for the top Eaglercraft servers.</li></ul></div>`); };
@@ -597,7 +597,7 @@
   };
 
   /* ================= VERSIONS ================= */
-  const SYNC = {full: "Uses your Locker name and skin", name: "Uses your Locker name (this version can't take custom skins)", none: "Set your name and skin inside the game for now"};
+  const SYNC = {full: "Uses your Locker name, skin and cape", noCape: "Uses your Locker name and skin (this version can't show capes)", name: "Uses your Locker name (this version can't take custom skins)", none: "Set your name and skin inside the game for now"};
   /* the dropdown next to the search picks which cards show; the search looks through those (like Feather Launcher's) */
   const VTYPES = {vanilla: {name: "Vanilla", groups: VERSION_GROUPS, one: "version"}, modded: {name: "Modded", groups: CLIENTS, one: "client"}};
   let vtype = "vanilla", vtPick = {}; /* vtPick: what was picked in a card's own list since the last search */
@@ -714,7 +714,7 @@
         ${cur.tag ? `<span class="vc-tag">${esc(cur.tag)}</span>` : ""}
         <div class="vc-dd"><button type="button" class="vc-ddb" ${g.items.length > 1 ? "" : "disabled"}>${esc(cur.ver)} ${g.items.length > 1 ? ICON.down : ""}</button>
           <div class="vc-ddl" hidden>${g.items.map(v => `<button type="button" data-pick="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.ver)}</button>`).join("")}</div></div>
-        <span class="vc-sync">${esc([SYNC[cur.syncs], cur.note].filter(Boolean).join(" · "))}</span>
+        <span class="vc-sync">${esc([SYNC[cur.noCape ? "noCape" : cur.syncs], cur.note].filter(Boolean).join(" · "))}</span>
         <div class="vc-bot">
           ${cur.builds.length > 1 ? `<button type="button" class="vc-ld" data-flip title="Switch between WASM (faster) and JS (works in more browsers)">${esc(b.label)}</button>` : `<span class="vc-ld" title="${b.label === "JS" ? "JavaScript build" : "WebAssembly build"}">${esc(b.label || "WASM")}</span>`}
           <span class="fill"></span>

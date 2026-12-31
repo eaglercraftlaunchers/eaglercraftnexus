@@ -1,16 +1,16 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: the versions the launcher plays.
    The game files are Feather Launcher's own copies on GitHub Pages. They have to open from the same address as Nexus:
-   that way they share its browser storage, which is how the Locker's username and skin reach the game (js/skins.js).
+   that way they share its browser storage, which is how the Locker's username, skin and cape reach the game (js/skins.js).
    On github.io they already do. Anywhere else (eaglercraftnexus.pages.dev) functions/[[path]].js passes them through
    under Nexus's own address, so build every game address from GH and never write github.io in one. Opened on this
    computer (localhost or a file) there is no such function, so the games come from github.io without the sync.
 
    VERSION_GROUPS: one card on the Versions page each. A card with more than one version gets a dropdown.
    Each version: id, name, img (card art in images/versions/), builds (label "WASM" / "JS" / "", url, size in bytes
-   for the download bar), syncs: what of the Locker profile the game picks up ("full" = name + skin, "name" = name only,
+   for the download bar), syncs: what of the Locker profile the game picks up ("full" = name, skin and cape, "name" = name only,
    "none" = not yet: these ports keep the profile in their own file system, see README), note: something to know before playing,
-   noJoin: it can't open a server by itself.
+   noCape: it takes the name and skin, but never draws a custom cape (seen in a world). noJoin: it can't open a server by itself.
    CLIENTS: the same, for the modded clients (Modded on the Versions page).
    ============================================================ */
 (function () {
@@ -47,7 +47,7 @@
       v("1.19.4", "EaglercraftX 1.19.4", "1-19-4", [b("WASM", V3 + "1.19.4-u1-wasm/index.html", 83942150), Object.assign(b("JS", V3 + "1.19.4-u1-js/index.html", 60605909), {files: ["game-0.bin", "game-1.bin"]})])
     ]},
     {id: "1.18", label: "1.18", items: [
-      v("1.18.2", "Eaglercraft 1.18.2", "1-18-2", [Object.assign(b("WASM", V3 + "1.18.2-wasm/index.html", 200458159), {files: GAME5}), Object.assign(b("JS", V3 + "1.18.2-js/index.html", 218237148), {files: GAME5})], {note: "Big download"})
+      v("1.18.2", "Eaglercraft 1.18.2", "1-18-2", [Object.assign(b("WASM", V3 + "1.18.2-wasm/index.html", 200458159), {files: GAME5}), Object.assign(b("JS", V3 + "1.18.2-js/index.html", 218237148), {files: GAME5})], {note: "Big download", noCape: true})
     ]},
     {id: "1.16", label: "1.16", items: [
       v("1.16.5", "EaglercraftX 1.16.5", "1-16-5", [b("JS", V2 + "1.16.5/index.html", 39966220)], {syncs: "none"}),

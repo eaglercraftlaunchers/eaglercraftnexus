@@ -14,7 +14,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 
 - **Home**: the Launch button (with a download bar), your latest versions, the busiest servers, and a news feed. The Friends button at the top right opens the friends list on the right.
 - **Versions**: every version as a card, with a search and a dropdown next to it, Vanilla or Modded (the modded clients, see Clients below). Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch).
-- **Locker**: 3D skin preview, upload (Wide / Slim), get a Java player's skin, starter skins, favorites and history, and your username.
+- **Locker**: your player in 3D in the fireplace room (`images/locker-room.webp`), with tabs for capes, skins (upload, a Java player's skin, starters, favorites and history) and your username. Picking something only tries it on; **Save look** keeps it. The capes are Nexus's own pixel art, in `js/capes.js`.
 - **Relay**: text messages between friends, laid out like Discord's direct messages. See Friends and messages below.
 - **Servers**: top Eaglercraft servers, numbered by rank, with one-click Join. Clicking a server opens its own page (`#servers/<address>`): description, tags, compatible versions (read from the owner's own text by Feather Launcher's `scripts/server-versions.mjs`), similar servers, and its live status, message and players, which the page asks the server for (`askServer` in `js/app.js`).
 - **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
@@ -57,13 +57,15 @@ Picking Modded on the Versions page shows a card for each Minecraft version that
 
 To add one: put its art in `images/clients/` (960x540, logo in the middle and not too big, so the buttons don't cover it), add a card to `CLIENTS`, and check in the game that it follows the Locker. A client with its own `localStorageNamespace` needs a line in `TARGETS` in `js/skins.js`. If the game isn't a single page, list its other files in `files` so they're downloaded and saved with it. Chromium has one card on each Minecraft version's page (its 1.16.1 is plain Minecraft, so that's with the Vanilla versions); its 26.2 Standard and Shaders list files with a date in the name, so change those in `js/versions.js` when Feather replaces them. Rust and Live Mods are in featherlauncher-versions3.
 
-## How the username and skin reach the game
+## How the username, skin and cape reach the game
 
-Eaglercraft keeps its profile in the browser's `localStorage`, which is separate for every website. Nexus and the game files are all served from `eaglercraftlaunchers.github.io`, so they share it: `js/skins.js` (from Feather Launcher) writes the Locker name and skin into every game's profile right before it launches.
+Eaglercraft keeps its profile in the browser's `localStorage`, which is separate for every website. Nexus and the game files are all served from `eaglercraftlaunchers.github.io`, so they share it: `js/skins.js` (from Feather Launcher) writes the Locker name, skin and cape into every game's profile right before it launches.
 
-| Syncs name + skin | Not yet (set them inside the game) |
+| Syncs name + skin + cape | Not yet (set them inside the game) |
 |---|---|
 | 1.8.8, 1.9.4, 1.12.2, 1.13.2, 1.16.1, 1.18.2, 1.19.4, 1.21.11, 26.2, 26.3, 26.4 | 1.14.4, 1.15.2, 1.16.5, 1.20.6, 26.1.2 |
+
+1.18.2 takes the name and skin but never draws a custom cape (`noCape` in `js/versions.js`). 1.9.4 (WASM) and 1.19.4 keep the red and blue of a skin or cape the other way round (`rgb` in `TARGETS`).
 
 The "not yet" builds are community ports that keep the profile in their own in-browser file system instead of `localStorage`, so each needs its own small patch (like Feather Launcher's `scripts/add-profile-sync-114.py`).
 

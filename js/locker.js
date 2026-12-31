@@ -1,10 +1,11 @@
 /* ============================================================
-   EAGLERCRAFT NEXUS: the Locker. Your skin library (localStorage "nexus.skins"), the 3D preview, uploads,
-   favorites, and the username. Picking a skin calls FSkins.setSkin, which writes it into every game profile.
+   EAGLERCRAFT NEXUS: the Locker. The player in their room, and tabs for capes (js/capes.js), skins (the library is
+   localStorage "nexus.skins") and the username. Picking something only tries it on. Save look keeps it: FSkins.setSkin and
+   setCape write it into every game profile, and setName does the same for the username.
    ============================================================ */
 (function () {
   const {$, $$, esc, load, save, ago, ICON, toast, openModal, closeModal, setName} = window.N;
-  const F = window.FSkins;
+  const F = window.FSkins, C = window.NXCapes;
   const LIB = "nexus.skins";
   const lib = () => load(LIB, []);
   const setLib = l => { try { localStorage.setItem(LIB, JSON.stringify(l)); return true; } catch (e) { toast("Your browser's storage is full. Delete a few skins first."); return false; } };
@@ -24,79 +25,209 @@
   /* slim (3px) arm skins leave x 54-55 of the right arm's back empty */
   function isSlim(c) { const px = c.getContext("2d").getImageData(54, 20, 2, 12).data; for (let i = 3; i < px.length; i += 4) if (px[i]) return false; return true; }
 
+  /* ---------- the look: what's being tried on, until it's saved ---------- */
+  /* draft holds only what was changed: skin {png, slim, name, id}, cape (its id, "" for none), name */
+  let draft = {};
+  const skinNow = () => draft.skin || F.saved();
+  const capeSaved = () => { const c = F.savedCape(); return c ? c.id : ""; };
+  const capeNow = () => "cape" in draft ? draft.cape : capeSaved();
+  const nameNow = () => "name" in draft ? draft.name : N.S.name;
+  function tryOn(change) {
+    Object.assign(draft, change);
+    const s = F.saved();
+    if (draft.skin && s && s.png === draft.skin.png && !!s.slim === !!draft.skin.slim) delete draft.skin;
+    if (draft.cape === capeSaved()) delete draft.cape;
+    if (draft.name === N.S.name) delete draft.name;
+    showCurrent(); paint();
+  }
+  $("#lkUndo").onclick = () => { draft = {}; showCurrent(); paint(); };
+  $("#lkGo").onclick = async () => {
+    const btns = $$("#lkSave button"); btns.forEach(b => b.disabled = true);
+    const d = draft;
+    try {
+      if ("name" in d) { if (!await setName(d.name.trim())) { pickTab("name"); return; } delete d.name; }
+      if (d.skin) { await keepSkin(d.skin); delete d.skin; }
+      if ("cape" in d) { const c = C.find(d.cape); if (c) await F.setCape(C.texture(c).toDataURL("image/png"), {id: c.id, name: c.name}); else await F.clearCape(); delete d.cape; }
+      toast("Look saved");
+    } catch (e) { console.warn("[locker]", e); toast("Couldn't save your look. Your browser's storage may be full."); }
+    finally { btns.forEach(b => b.disabled = false); showCurrent(); paint(); N.paintMe(); }
+  };
+  /* puts a skin on for good, and at the top of the library */
+  async function keepSkin(s) {
+    const rec = await F.setSkin(F.to64(await imgOf(s.png)), {slim: !!s.slim, name: s.name || ""});
+    addToLib({...s, png: rec.png});
+  }
+  function addToLib(s) {
+    const l = lib(), it = (s.id && l.find(x => x.id === s.id)) || l.find(x => x.png === s.png);
+    if (it) { it.slim = !!s.slim; it.used = Date.now(); setLib(l); return it; }
+    const n = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: s.name || "unnamed-" + (l.length + 1), png: s.png, slim: !!s.slim, at: Date.now(), used: Date.now(), fav: false};
+    l.unshift(n); setLib(l); return n;
+  }
+
   /* ---------- 3D viewer ---------- */
-  /* the 3D viewer (~470 KB) loads the first time the Skins page opens, not with the launcher,
+  /* the 3D viewer (~470 KB) loads the first time the Locker opens, not with the launcher,
      and stops drawing while another page is showing */
-  let viewer = null, walk = false, svLoad = null;
+  let viewer = null, walk = false, svLoad = null, yaw = 0, turning = 0;
+  const FRONT = -.35, BACK = Math.PI - .35;
   const loadViewer = () => svLoad || (svLoad = new Promise((ok, no) => {
     if (window.skinview3d) return ok();
     const s = document.createElement("script"); s.src = "vendor/skinview3d.bundle.js"; s.async = true;
     s.onload = ok; s.onerror = () => { svLoad = null; no(new Error("viewer didn't load")); };
     document.head.appendChild(s);
   }));
+  /* The room (images/locker-room.webp) is a flat picture, 1344x756. The 3D camera is set up like the one the picture was drawn
+     with: level, in the middle of the picture, with this field of view. The player's feet are at SPOT.x, SPOT.y in the picture and
+     the player is SPOT.tall pixels high there. From SPOT they stand STEP.right and STEP.back
+     Minecraft pixels away (back is toward the fire); .lk-tag in the CSS is placed to match, so move it too. Only the piece x, y, w, h of the picture is drawn, in #lkCanvas (.lk-room canvas in the CSS has the same numbers). */
+  const ROOM = {w: 1344, h: 756, fov: 50}, SPOT = {x: 555, y: 655, tall: 440}, STEP = {right: 5, back: 4}, PIECE = {x: 315, y: 90, w: 480, h: 640};
   function initViewer() {
     if (viewer) { viewer.renderPaused = false; return; }
     if (!window.skinview3d) { loadViewer().then(() => { if (location.hash.startsWith("#locker")) initViewer(); }, () => {}); return; }
-    const box = $("#lkView"), cv = $("#lkCanvas");
-    viewer = new skinview3d.SkinViewer({canvas: cv, width: box.clientWidth || 400, height: box.clientHeight || 500});
-    viewer.background = null; viewer.playerObject.rotation.y = -0.45; viewer.fov = 40; viewer.zoom = 0.7;
-    viewer.controls.enableZoom = false;
-    viewer.autoRotate = false;
-    new ResizeObserver(() => { if (box.clientWidth) viewer.setSize(box.clientWidth, box.clientHeight); }).observe(box);
+    const cv = $("#lkCanvas");
+    viewer = new skinview3d.SkinViewer({canvas: cv, width: cv.clientWidth || 340, height: cv.clientHeight || 460});
+    viewer.background = null; viewer.autoRotate = false; viewer.controls.enabled = false;
+    const cam = viewer.camera, perUnit = SPOT.tall / 32; /* a player is 32 units tall, feet at -16 */
+    const away = ROOM.h / 2 / Math.tan(ROOM.fov * Math.PI / 360) / perUnit, eye = (SPOT.y - ROOM.h / 2) / perUnit - 16;
+    viewer.fov = ROOM.fov;
+    cam.position.set(0, eye, away); viewer.controls.target.set(0, eye, 0);
+    const spotX = (SPOT.x - ROOM.w / 2) / perUnit;
+    viewer.playerWrapper.position.set(spotX + STEP.right, 0, -STEP.back);
+    const fit = () => {
+      if (!cv.clientWidth) return;
+      viewer.setSize(cv.clientWidth, cv.clientHeight);
+      cam.aspect = ROOM.w / ROOM.h; cam.setViewOffset(ROOM.w, ROOM.h, PIECE.x, PIECE.y, PIECE.w, PIECE.h);
+    };
+    /* warm light from the room, and the fire behind the player */
+    viewer.globalLight.color.set(0xffd9b8); viewer.globalLight.intensity = 2.5;
+    viewer.cameraLight.color.set(0xffc492); viewer.cameraLight.intensity = .45;
+    const fire = new viewer.cameraLight.constructor(0xff7a1c, 900, 0, 2);
+    fire.position.set(spotX + 16, -6, -16); viewer.scene.add(fire);
+    groundShadow(spotX + STEP.right, -STEP.back, away, eye, perUnit);
+    fit(); new ResizeObserver(fit).observe(cv);
+    face(tab === "skin" ? FRONT : BACK, true);
     showCurrent();
   }
+  /* What makes the player stand on the carpet and not float over it. #lkShadow is a flat canvas under the 3D one, covering the piece
+     SHADE of the room picture. Each of its pixels is looked up on the floor (the same camera as the player's), and gets darker the
+     closer it is to the feet: tight around them, and soft along a trail away from the fire. It's redrawn only when the player turns.
+     The shoes also get darker toward the floor (feetDim), except while walking, when the legs swing out of it. */
+  const SHADE = {x: 400, y: 570, w: 460, h: 170, scale: .5};
+  let feetDim = null;
+  function groundShadow(x, z, away, eye, perUnit) {
+    const cv = $("#lkShadow"), g = cv.getContext("2d"), w = cv.width = SHADE.w * SHADE.scale, h = cv.height = SHADE.h * SHADE.scale;
+    const pic = g.createImageData(w, h), px = pic.data, focal = away * perUnit, high = eye + 16;
+    const ax = -.16, az = .987, LONG = 13, STEPS = 13; /* away from the fire, and how far the trail goes */
+    const soft = (d, r) => { const t = d >= r ? 0 : 1 - d / r; return t * t * (3 - 2 * t); };
+    let last = null;
+    const draw = yaw => {
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      /* how far a spot on the floor is from the feet, a box hw by hd to each side that turns with the player */
+      const far = (dx, dz, hw, hd) => { const a = Math.max(0, Math.abs(dx * c - dz * s) - hw), b = Math.max(0, Math.abs(dx * s + dz * c) - hd); return Math.sqrt(a * a + b * b); };
+      for (let j = 0, o = 0; j < h; j++) {
+        const dist = high * focal / (SHADE.y + (j + .5) / SHADE.scale - ROOM.h / 2), dz = away - dist - z;
+        for (let i = 0; i < w; i++, o += 4) {
+          const dx = (SHADE.x + (i + .5) / SHADE.scale - ROOM.w / 2) * dist / focal - x, d = far(dx, dz, 4, 2);
+          let trail = 0;
+          for (let k = 0; k <= STEPS; k++) {
+            const t = k / STEPS, v = (1 - t) * soft(far(dx - ax * LONG * t, dz - az * LONG * t, 4 + t, 2), 1 + 5 * t);
+            if (v > trail) trail = v;
+          }
+          px[o] = 8; px[o + 3] = 255 * (1 - (1 - .8 * soft(d, 1.3)) * (1 - .35 * soft(d, 5)) * (1 - .62 * trail));
+        }
+      }
+      g.putImageData(pic, 0, 0);
+    };
+    const part = viewer.playerObject.skin.body.innerLayer, Mesh = part.constructor, Box = part.geometry.constructor, Mat = [].concat(part.material)[0].constructor;
+    part.onBeforeRender = () => { const yaw = viewer.playerWrapper.rotation.y; if (yaw !== last) draw(last = yaw); };
+    feetDim = new viewer.playerWrapper.constructor(); viewer.playerWrapper.add(feetDim);
+    [1.2, 2.2, 3.4, 5].forEach((tall, i) => {
+      const m = new Mesh(new Box(8.12 - i * .02, tall, 4.12 - i * .02), new Mat({color: 0x000000, roughness: 1, metalness: 0, transparent: true, opacity: .16, depthWrite: false}));
+      m.position.y = -16 + tall / 2; m.renderOrder = 10 + i; feetDim.add(m);
+    });
+    feetDim.visible = !walk;
+  }
+  /* turns the player (not the camera: the room stays still) */
+  function face(to, now) {
+    cancelAnimationFrame(turning); yaw = to;
+    if (!viewer) return;
+    if (viewer.autoRotate) { viewer.autoRotate = false; $("#lkSpin").setAttribute("aria-pressed", false); }
+    const r = viewer.playerWrapper.rotation, from = r.y, full = Math.PI * 2;
+    if (now || matchMedia("(prefers-reduced-motion: reduce)").matches) { r.y = to; return; }
+    let by = (to - from) % full; if (by > Math.PI + .01) by -= full; if (by < -Math.PI - .01) by += full;
+    const t0 = performance.now();
+    const step = t => { const p = Math.max(0, Math.min(1, (t - t0) / 420)), e = 1 - Math.pow(1 - p, 3); r.y = from + by * e; if (p < 1) turning = requestAnimationFrame(step); };
+    turning = requestAnimationFrame(step);
+  }
+  const facingBack = () => Math.cos(viewer ? viewer.playerWrapper.rotation.y : yaw) < 0;
+  $("#lkTurn").onclick = () => face(facingBack() ? FRONT : BACK);
+  const view = $("#lkView"); let drag = null;
+  view.addEventListener("pointerdown", e => { if (!viewer || e.button || e.target.closest("button")) return; cancelAnimationFrame(turning); drag = e.clientX; view.setPointerCapture(e.pointerId); });
+  view.addEventListener("pointermove", e => { if (drag === null) return; viewer.playerWrapper.rotation.y += (e.clientX - drag) * .012; drag = e.clientX; });
+  ["pointerup", "pointercancel"].forEach(k => view.addEventListener(k, () => { drag = null; }));
   function showCurrent() {
-    const rec = F.saved();
-    const src = rec ? rec.png : "images/skins/steve.png";
-    if (viewer) viewer.loadSkin(src, {model: rec && rec.slim ? "slim" : "default"});
+    $("#lkTag").textContent = nameNow();
+    if (!viewer) return;
+    const rec = skinNow(), cape = C.find(capeNow());
+    viewer.loadSkin(rec ? rec.png : "images/skins/steve.png", {model: rec && rec.slim ? "slim" : "default"});
+    viewer.loadCape(cape ? C.texture(cape) : null);
   }
 
-  /* ---------- use a skin ---------- */
-  async function use(canvas, opt, msg) {
-    const rec = await F.setSkin(canvas, {slim: !!opt.slim, name: opt.name || ""});
-    const l = lib();
-    let it = opt.id ? l.find(x => x.id === opt.id) : l.find(x => x.png === rec.png);
-    if (it) { it.slim = !!opt.slim; it.used = Date.now(); }
-    else { it = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: opt.name || "unnamed-" + (l.length + 1), png: rec.png, slim: !!opt.slim, at: Date.now(), used: Date.now(), fav: false}; l.unshift(it); }
-    setLib(l);
-    showCurrent(); paint(); N.paintMe();
-    if (msg) toast(msg);
+  /* ---------- tabs ---------- */
+  let tab = "capes";
+  function pickTab(t) {
+    const turn = t !== tab && t !== "name"; tab = t;
+    $$("#lkTabs button").forEach(b => { const on = b.dataset.t === t; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("#lkP-" + b.dataset.t).hidden = !on; });
+    $(".lk-box").scrollTop = 0;
+    if (turn) face(t === "skin" ? FRONT : BACK); /* the cape is on the back */
   }
+  $("#lkTabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) pickTab(b.dataset.t); };
+  $("#lkTabs").onkeydown = e => {
+    const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (!d) return;
+    const all = $$("#lkTabs button"), b = all[(all.findIndex(x => x.dataset.t === tab) + d + all.length) % all.length];
+    pickTab(b.dataset.t); b.focus();
+  };
+
+  /* ---------- capes ---------- */
+  $("#lkCapes").innerHTML = C.list.map(c => `<button type="button" data-c="${c.id}" title="${esc(c.name)}" aria-label="${esc(c.name)} cape"><canvas></canvas></button>`).join("") + `<button type="button" data-c="">None</button>`;
+  {
+    const none = [...new Set((window.ALL_VERSIONS || []).filter(v => v.noCape || v.syncs !== "full").map(v => v.ver))];
+    $("#lkCapeNote").textContent = "Your cape goes into the games before they start" + (none.length ? `. These versions can't show it: ${none.join(", ")}.` : ".");
+  }
+  C.list.forEach(c => C.front(c, $(`#lkCapes [data-c="${c.id}"] canvas`)));
+  $("#lkCapes").onclick = e => { const b = e.target.closest("[data-c]"); if (!b) return; tryOn({cape: b.dataset.c}); if (!facingBack()) face(BACK); };
 
   /* ---------- rows ---------- */
-  const page = {fav: 0, lat: 0};
   function card(it, cur) {
     return `<div class="sk ${cur ? "cur" : ""}" data-id="${esc(it.id)}" title="Use ${esc(it.name)}"><span class="star ${it.fav ? "on" : ""}" data-star>★</span><button class="del" data-del title="Delete">${ICON.trash}</button>
       <canvas data-png="${esc(it.id)}"></canvas><span class="nm"><span>${esc(it.name)}</span><span>${esc(short(it.at))}</span></span></div>`;
   }
   const short = t => { const d = Math.floor((Date.now() - t) / 86400000); return d < 1 ? "today" : d + "d"; };
-  function row(el, items, per, key) {
-    const pages = Math.max(1, Math.ceil(items.length / per)); page[key] = Math.min(page[key], pages - 1);
-    const cur = F.saved();
-    const vis = items.slice(page[key] * per, page[key] * per + per);
-    el.innerHTML = vis.map(it => card(it, cur && cur.png === it.png)).join("") + Array.from({length: per - vis.length}, () => `<div class="sk blank"><span class="nm"><span></span><span>-</span></span></div>`).join("");
+  function row(el, items) {
+    const cur = skinNow();
+    el.innerHTML = items.map(it => card(it, cur && cur.png === it.png)).join("");
     el.querySelectorAll("canvas[data-png]").forEach(async cv => { const it = items.find(x => x.id === cv.dataset.png); try { drawFront(cv, await imgOf(it.png), it.slim); } catch (e) {} });
   }
   function paint() {
-    const l = lib();
-    row($("#lkFav"), l.filter(x => x.fav), innerWidth < 980 ? 2 : 4, "fav");
-    row($("#lkLatest"), [...l].sort((a, b) => (b.used || b.at) - (a.used || a.at)), innerWidth < 980 ? 2 : innerWidth < 1350 ? 4 : 6, "lat");
-    $("#lkName").value = N.S.name;
-    $("#lkSync").innerHTML = `${ICON.cloud.replace("<svg", '<svg style="width:17px;height:17px"')}Your username and skin are put into every version before it starts`;
-    const rec = F.saved(); $("#lkModel").title = "Model: " + (rec && rec.slim ? "Slim" : "Wide") + " (click to switch)";
+    const l = lib(), favs = l.filter(x => x.fav);
+    $("#lkFavBox").hidden = !favs.length; $("#lkLatBox").hidden = !l.length;
+    row($("#lkFav"), favs);
+    row($("#lkLatest"), [...l].sort((a, b) => (b.used || b.at) - (a.used || a.at)));
+    if (document.activeElement !== $("#lkName")) $("#lkName").value = nameNow();
+    $$("#lkCapes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === capeNow()));
+    const rec = skinNow(); $("#lkModel").title = "Model: " + (rec && rec.slim ? "Slim" : "Wide") + " (click to switch)";
+    $("#lkSave").hidden = !Object.keys(draft).length;
   }
-  $$(".pg").forEach(b => b.onclick = () => { page[b.dataset.pg] += +b.dataset.d; if (page[b.dataset.pg] < 0) page[b.dataset.pg] = 0; paint(); });
   const rowClick = async e => {
     const c = e.target.closest(".sk[data-id]"); if (!c) return;
     const l = lib(), it = l.find(x => x.id === c.dataset.id); if (!it) return;
     if (e.target.closest("[data-star]")) { it.fav = !it.fav; setLib(l); paint(); return; }
     if (e.target.closest("[data-del]")) {
       setLib(l.filter(x => x !== it));
+      if (draft.skin && draft.skin.png === it.png) { delete draft.skin; showCurrent(); }
       const cur = F.saved(); if (cur && cur.png === it.png) { await F.clearSkin(); showCurrent(); N.paintMe(); toast("Skin deleted. Games go back to their default skin."); } else toast("Skin deleted");
       paint(); return;
     }
-    const cv = document.createElement("canvas"); cv.width = cv.height = 64; const g = cv.getContext("2d"); g.drawImage(await imgOf(it.png), 0, 0);
-    use(cv, {slim: it.slim, name: it.name, id: it.id}, `Now wearing ${it.name}`);
+    tryOn({skin: {png: it.png, slim: it.slim, name: it.name, id: it.id}});
   };
   $("#lkFav").onclick = rowClick; $("#lkLatest").onclick = rowClick;
 
@@ -112,10 +243,10 @@
           <label>File</label><input type="text" value="${esc(file.name)}" disabled>
           <label>Player Model</label>
           <div class="rr"><label class="radio"><input type="radio" name="upM" value="0" ${slim ? "" : "checked"}>Wide</label><label class="radio"><input type="radio" name="upM" value="1" ${slim ? "checked" : ""}>Slim</label>
-          <button class="btn btn-green" id="upSave"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>Save</button></div></div></div>`);
+          <button class="btn btn-green" id="upSave"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>Add skin</button></div></div></div>`);
       const prev = () => drawFront($("#upCv", box), c, slim); prev();
       box.querySelectorAll("input[name=upM]").forEach(r => r.onchange = () => { slim = r.value === "1"; prev(); });
-      $("#upSave", box).onclick = () => { const nm = $("#upName", box).value.trim() || "unnamed-" + (lib().length + 1); closeModal(); use(c, {slim, name: nm}, "Skin saved"); };
+      $("#upSave", box).onclick = () => { const nm = $("#upName", box).value.trim() || "unnamed-" + (lib().length + 1); closeModal(); const it = addToLib({png: c.toDataURL("image/png"), slim, name: nm}); tryOn({skin: {...it, slim}}); };
     };
     fr.readAsDataURL(file);
   }
@@ -137,7 +268,7 @@
     }
     btn.disabled = false; btn.textContent = "Get skin";
     if (!img) { toast("Couldn't find that player's skin"); return; }
-    try { const c = F.to64(img); use(c, {slim: img.height === 64 && isSlim(c), name}, `Got ${name}'s skin`); $("#lkFetchName").value = ""; } catch (err) { toast(err.message); }
+    try { const c = F.to64(img); const it = addToLib({png: c.toDataURL("image/png"), slim: img.height === 64 && isSlim(c), name}); tryOn({skin: {...it}}); $("#lkFetchName").value = ""; } catch (err) { toast(err.message); }
   };
 
   /* ---------- starters ---------- */
@@ -146,32 +277,31 @@
   $("#lkStarters").onclick = async e => {
     const b = e.target.closest("[data-s]"); if (!b) return;
     const s = STARTERS.find(x => x[0] === b.dataset.s);
-    use(F.to64(await imgOf(`images/skins/${s[0]}.png`)), {slim: !!s[2], name: s[1]}, `${s[1]} skin saved`);
+    tryOn({skin: {png: F.to64(await imgOf(`images/skins/${s[0]}.png`)).toDataURL("image/png"), slim: !!s[2], name: s[1]}});
   };
 
   /* ---------- viewer buttons ---------- */
-  $("#lkWalk").onclick = () => { if (!viewer) return; walk = !walk; viewer.animation = walk ? new skinview3d.WalkingAnimation() : null; $("#lkWalk").setAttribute("aria-pressed", walk); };
-  $("#lkSpin").onclick = () => { if (viewer) viewer.autoRotate = !viewer.autoRotate; };
+  $("#lkWalk").onclick = () => { if (!viewer) return; walk = !walk; viewer.animation = walk ? new skinview3d.WalkingAnimation() : null; feetDim.visible = !walk; $("#lkWalk").setAttribute("aria-pressed", walk); };
+  $("#lkSpin").onclick = () => { if (!viewer) return; cancelAnimationFrame(turning); viewer.autoRotate = !viewer.autoRotate; $("#lkSpin").setAttribute("aria-pressed", viewer.autoRotate); };
   $("#lkLayer").onclick = () => { if (!viewer) return; const on = $("#lkLayer").getAttribute("aria-pressed") !== "true"; viewer.playerObject.skin.setOuterLayerVisible(on); $("#lkLayer").setAttribute("aria-pressed", on); };
-  $("#lkModel").onclick = async () => {
-    const rec = F.saved(); if (!rec) { toast("Pick a skin first"); return; }
-    const c = F.to64(await imgOf(rec.png)); const it = lib().find(x => x.png === rec.png);
-    use(c, {slim: !rec.slim, name: rec.name, id: it && it.id}, "Model: " + (rec.slim ? "Wide" : "Slim"));
+  $("#lkModel").onclick = () => {
+    const rec = skinNow(); if (!rec) { toast("Pick a skin first"); return; }
+    tryOn({skin: {...rec, slim: !rec.slim}});
   };
-  $("#lkDown").onclick = () => { const rec = F.saved(); const a = document.createElement("a"); a.href = rec ? rec.png : "images/skins/steve.png"; a.download = ((rec && rec.name) || "skin") + ".png"; a.click(); };
+  $("#lkDown").onclick = () => { const rec = skinNow(); const a = document.createElement("a"); a.href = rec ? rec.png : "images/skins/steve.png"; a.download = ((rec && rec.name) || "skin") + ".png"; a.click(); };
 
   /* ---------- username ---------- */
-  const saveName = async () => { if (await setName($("#lkName").value.trim())) toast("Username saved"); };
-  $("#lkNameSave").onclick = saveName;
-  $("#lkName").onkeydown = e => { if (e.key === "Enter") saveName(); };
+  $("#lkName").oninput = () => tryOn({name: $("#lkName").value});
+  $("#lkName").onkeydown = e => { if (e.key === "Enter" && "name" in draft) $("#lkGo").click(); };
 
   /* the current skin is in the library too (e.g. one picked before the library existed) */
   F.ready.then(() => { const rec = F.saved(); if (rec && !lib().some(x => x.png === rec.png)) { const l = lib(); l.unshift({id: "cur" + rec.at, name: rec.name || "my-skin", png: rec.png, slim: rec.slim, at: rec.at, used: rec.at}); setLib(l); } });
 
   addEventListener("nexus:view", e => {
-    if (e.detail === "locker") { paint(); initViewer(); showCurrent(); }
+    if (e.detail === "locker") { initViewer(); showCurrent(); paint(); }
     else if (viewer) viewer.renderPaused = true;
   });
-  addEventListener("nexus:profile", () => { if (location.hash.startsWith("#locker")) paint(); });
-  if (location.hash.startsWith("#locker")) { paint(); initViewer(); }
+  addEventListener("nexus:profile", () => { if (location.hash.startsWith("#locker")) { showCurrent(); paint(); } });
+  pickTab(tab);
+  if (location.hash.startsWith("#locker")) { paint(); initViewer(); showCurrent(); }
 })();
