@@ -19,7 +19,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 - **Servers**: top Eaglercraft servers, numbered by rank, with one-click Join. Clicking a server opens its own page (`#servers/<address>`): description, tags, compatible versions (read from the owner's own text by Feather Launcher's `scripts/server-versions.mjs`), similar servers, and its live status, message and players, which the page asks the server for (`askServer` in `js/app.js`).
 - **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
 - **Crash dialog**: if a game crashes, Nexus shows the cause and lets you relaunch, copy or open the log, or report it with the Support link.
-- **Settings**: game options, account, privacy, storage usage and notifications. **Clear the gallery** has to be held down for 2 seconds (`js/hold.js`).
+- **Settings**: game options, account, privacy, storage usage and notifications. Clearing the gallery or the saved game files means holding the button down for 2 seconds (`js/hold.js`).
 
 ## Versions
 
