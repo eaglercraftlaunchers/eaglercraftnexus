@@ -297,7 +297,7 @@
     await chromium263();
   }
   async function setCape(png, opt) {
-    const rec = {png, id: opt.id || "", name: opt.name || "", at: Date.now()};
+    const rec = {png, id: opt.id || "", name: opt.name || "", v: opt.v, at: Date.now()};
     localStorage.setItem(CAPE, JSON.stringify(rec));
     await syncAll();
     await chromium263();

@@ -405,7 +405,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .lk-tools{position:absolute;left:14px;top:16px;display:flex;flex-direction:column;gap:4px;z-index:2}
 .lk-tools button{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:#ddb7ff;background:rgba(10,7,13,.72)} .lk-tools button:hover{background:#2a1a3b} .lk-tools button[aria-pressed=false]{color:#9a86ab}
 .lk-tools svg{width:23px;height:23px}
-.lk-side{width:440px;flex:none;display:flex;flex-direction:column;min-height:0}
+.lk-side{width:570px;flex:none;display:flex;flex-direction:column;min-height:0}
 .lk-tabs{display:flex;gap:4px;margin-bottom:12px}
 .lk-tabs button{height:40px;padding:0 16px;border-radius:10px;font-size:15.5px;font-weight:600;color:var(--muted)} .lk-tabs button:hover{color:var(--text)}
 .lk-tabs button[aria-selected=true]{background:var(--acc-bg);color:#fff}
@@ -413,11 +413,17 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .lk-box{flex:1;min-height:0;overflow-y:auto;padding:20px}
 .lk-h{margin:26px 0 12px;font-size:14px;font-weight:600;color:var(--muted)}
 .lk-note{font-size:13px;line-height:19px;color:var(--muted);margin:18px 0 0}
-.lk-capes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-.lk-capes button{position:relative;aspect-ratio:10/16;border-radius:9px;background:var(--panel3);color:var(--muted);font-size:13.5px;transition:transform .12s}
-.lk-capes canvas{display:block;width:100%;height:100%;border-radius:9px;image-rendering:pixelated}
-.lk-capes button:hover{transform:translateY(-2px)}
-.lk-capes button[aria-pressed=true]{box-shadow:0 0 0 2px var(--panel),0 0 0 4.5px var(--acc)}
+.lk-capes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+/* the cards of all the Locker's tabs: skins (.sk) and capes. A soft light behind what's on them, purple when picked */
+.sk,.lk-capes button{--lit:#43305a;position:relative;min-width:0;border-radius:12px;background:radial-gradient(ellipse 85% 62% at 50% 40%,var(--lit),#211a2b 70%,#1a1522);border:2px solid #33293f;background-origin:border-box;overflow:hidden;cursor:pointer;color:#cfc8d6;transition:border-color .15s,box-shadow .15s}
+.sk:hover,.lk-capes button:hover{--lit:#5f3f85;border-color:var(--acc-line);color:#fff}
+.sk.cur,.lk-capes button[aria-pressed=true]{--lit:#7443a8;border-color:var(--acc);box-shadow:0 0 18px rgba(160,80,230,.28);color:#fff}
+.sk:focus-visible,.lk-capes button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lk-capes button{padding:12px 4px 9px;font-size:14px;font-weight:500}
+.lk-capes canvas,.lk-capes i{display:block;width:66%;aspect-ratio:10/16;margin:0 auto 9px;border-radius:3px;image-rendering:pixelated;filter:drop-shadow(0 5px 7px rgba(0,0,0,.5));transition:transform .15s}
+.lk-capes i{border:2px dashed #6d6079;filter:none}
+.lk-capes button:hover canvas{transform:translateY(-2px)}
+.lk-capes span{display:block;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk-save{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 20px;background:#1b1323;border-top:1px solid rgba(180,108,240,.3)} .lk-save[hidden]{display:none}
 .lk-save span{flex:1;font-size:15px}
 .lk-undo,.lk-go{height:42px;padding:0 16px;border-radius:10px;font-size:15px;font-weight:600}
@@ -432,26 +438,22 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .lk-fetch{display:flex;gap:10px;margin-top:12px}
 .lk-fetch input{flex:1;min-width:0;height:42px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:0 12px;outline:0}
 .lk-fetch button{height:42px;padding:0 14px;border-radius:9px;background:var(--panel3);border:1px solid var(--line2);font-weight:600}
-.lk-starters{display:flex;gap:8px;flex-wrap:wrap}
-.lk-starters button{width:46px;height:62px;border-radius:9px;background:#0f0f0f;border:1px solid var(--line2);display:grid;place-items:center}
-.lk-starters button:hover{border-color:var(--acc-line)}
-.lk-starters canvas{width:24px;height:48px;image-rendering:pixelated}
 .skrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.sk{position:relative;height:172px;border-radius:10px;background:#101010;border:1.5px solid #212121;overflow:hidden;cursor:pointer}
-.sk:hover{border-color:#3d3545}
-.sk.cur{border-color:var(--acc)}
-.sk canvas{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);height:112px;image-rendering:pixelated}
+.sk{display:block;width:100%;aspect-ratio:10/13;padding:0}
+.sk canvas{position:absolute;left:50%;bottom:0;height:93%;transform:translateX(-50%);transform-origin:50% 100%;transition:transform .15s} .sk:hover canvas{transform:translateX(-50%) scale(1.04)}
+.sk::after{content:"";position:absolute;inset:auto 0 -1px;height:43%;background:linear-gradient(transparent,rgba(20,14,27,.94) 72%)}
 .sk .star,.sk .del{position:absolute;top:4px;width:30px;height:30px;display:grid;place-items:center;z-index:1}
-.sk .star{left:4px;color:#5b5561;font-size:17px;line-height:1}
+.sk .star{left:4px;color:#85788f;font-size:17px;line-height:1}
 .sk .star.on{color:var(--gold)}
-.sk .del{right:4px;color:#6c6672;opacity:0} .sk:hover .del,.sk .del:focus-visible{opacity:1} @media (hover:none){.sk .del{opacity:1}}
+.sk .del{right:4px;color:#a99cb3;opacity:0} .sk .del:hover{color:#ff8e8e} .sk:hover .del,.sk .del:focus-visible{opacity:1} @media (hover:none){.sk .del{opacity:1}}
 .sk .del svg{width:17px;height:17px}
-.sk .nm{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;font-size:12px;color:#bdb8c2}
-.sk .nm span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}
-@media (max-width:1250px){.lk-side{width:360px} .lk-capes{grid-template-columns:repeat(4,minmax(0,1fr))} .skrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sk .nm{position:absolute;left:10px;right:10px;bottom:11px;z-index:1;display:flex;justify-content:center;gap:8px;font-size:15px;font-weight:500}
+.sk .nm span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sk .nm span+span{margin-left:auto;color:#9a8fa3;font-weight:400}
+@media (max-width:1250px){.lk-side{width:500px} .lk-box{padding:16px} .skrow,.lk-capes{gap:10px} .sk .nm{font-size:13px} .lk-capes button{font-size:12.5px}}
 .up-pop{display:flex;gap:30px;padding:48px 44px 40px;background:#0c0c0c;border:1px solid var(--line2);border-radius:16px;position:relative;width:min(780px,100%)}
 .up-prev{width:270px;height:270px;flex:none;border-radius:10px;background:#151515;display:grid;place-items:center}
-.up-prev canvas{height:220px;image-rendering:pixelated}
+.up-prev canvas{height:236px;align-self:end}
 .up-f{flex:1;display:flex;flex-direction:column;gap:8px}
 .up-f label{font-size:19px;font-weight:600;margin-top:6px}
 .up-f input[type=text]{height:42px;background:#131313;border:1px solid var(--line2);border-radius:8px;padding:0 12px;font-size:17px;outline:0}
@@ -852,3 +854,4 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .hold-d{opacity:0;transform:translateY(8px)} .hold.done .hold-d{opacity:1;transform:none} .hold.done .hold-l{opacity:0;transform:translateY(-8px)}
 @media (prefers-reduced-motion:reduce){.hold,.hold-l,.hold-d{transition:none} .hold.on{transform:none}}
 @media (max-width:560px){.mrow:has(>.hold){flex-wrap:wrap} .mrow:has(>.hold) .t{flex-basis:calc(100% - 70px)} .mrow>.hold{width:100%}}
+@media (max-width:480px){.sk .nm{font-size:13px} .lk-capes button{font-size:11px;padding-inline:0} .lk-capes span{letter-spacing:-.03em}}

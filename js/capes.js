@@ -1,11 +1,14 @@
 /* Eaglercraft Nexus: the Locker's capes. All of them were drawn for Nexus.
    Each cape is the 10x16 picture on the outside of the cape, one letter per pixel. "." is the background, which fades
    through the bg colors from top to bottom. To add one, add a line to CAPES; the id is what's saved, so don't change it later.
-   NXCapes.texture(cape) draws the 64x32 picture the games and the 3D preview use. */
+   NXCapes.texture(cape) draws the 64x32 picture the games use: none of them takes a bigger one.
+   hd: a 256x128 picture of the same cape, which the Locker shows instead (NXCapes.load(cape), then NXCapes.look(cape)).
+   side: the color of the cape's edges and inside, if not a darker background. */
 (function () {
   const CAPES = [
-    {id: "nexus", name: "Nexus", bg: ["#5b22a8", "#2b0e5c"], pal: {w: "#ffffff", l: "#cfa2ff", d: "#1d083f"}, px: [
-      "llllllllll", "..........", "..........", ".ww....ww.", ".www...ww.", ".wwww..ww.", ".wwdww.ww.", ".ww.dwwww.", ".ww..dwww.", ".ww...dww.", ".ll....ll.", ".dd....dd.", "..........", "..........", "..........", "llllllllll"]},
+    /* the Nexus logo; v goes up when a cape is redrawn, so saved ones are brought up to date (js/locker.js) */
+    {id: "nexus", v: 3, name: "Nexus", hd: "images/capes/nexus.png", side: "#221529", bg: ["#100e13"], pal: {w: "#ece4e4", k: "#2c2b32", p: "#dc4fe8", v: "#9038ea", d: "#451078"}, px: [
+      "kwwww.....", "kwk.......", "kwww......", "kwk.......", "kwwww.....", "kkdp...p..", "..dpp..p..", "..dp.p.p..", "..dp..pp..", "..dp...p..", "..dddv...v", "....d.v.v.", "......dv..", "....d.v.v.", "....dv...v", "....dd..dd"]},
     {id: "amethyst", name: "Amethyst", bg: ["#17131f", "#2a2140"], pal: {a: "#f3d9ff", b: "#c187f5", c: "#8447c9", d: "#55298c", s: "#3d3a47", t: "#57535f"}, px: [
       "..........", "....a.....", "...abc....", "...abc....", "...abc..a.", ".a.abc.abc", "abcabc.abc", "abcabcdabc", "abcabcdabc", "dbcabcdbcd", ".dcabcdbc.", ".dcbbcdcd.", "..dcbcdd..", ".sdccdds..", "sttsddstts", "tsttssttst"]},
     {id: "honeycomb", name: "Honeycomb", bg: ["#ffc83d", "#e98a15"], pal: {o: "#9a4d08", h: "#ffe9a0", d: "#fff0b8"}, px: [
@@ -46,8 +49,11 @@
   }
   const pixel = (c, x, y) => { const k = c.px[y][x]; return k === "." ? bgAt(c, y) : rgb(c.pal[k]); };
 
+  const load = c => c.hd ? new Promise((ok, no) => { const i = new Image(); i.onload = () => { c.img = i; ok(c); }; i.onerror = no; i.src = c.hd; }) : Promise.resolve(c);
+  const look = c => c.img || texture(c);
   /* just the picture, for the buttons */
   function front(c, cv) {
+    if (c.img) { cv.width = 40; cv.height = 64; cv.getContext("2d").drawImage(c.img, -4, -4); return cv; }
     cv.width = 10; cv.height = 16;
     const g = cv.getContext("2d");
     for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) { g.fillStyle = css(pixel(c, x, y)); g.fillRect(x, y, 1, 1); }
@@ -56,13 +62,13 @@
   /* the whole cape: outside at (1,1), its four edges around that, and a plain dark inside at (12,1) */
   function texture(c) {
     const cv = document.createElement("canvas"); cv.width = 64; cv.height = 32;
-    const g = cv.getContext("2d"), dark = [10, 6, 14], dot = (x, y, col) => { g.fillStyle = css(col); g.fillRect(x, y, 1, 1); };
+    const g = cv.getContext("2d"), dark = [10, 6, 14], side = c.side && rgb(c.side), dot = (x, y, col) => { g.fillStyle = css(col); g.fillRect(x, y, 1, 1); };
     for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 10; x++) { dot(1 + x, 1 + y, pixel(c, x, y)); dot(12 + x, 1 + y, mix(bgAt(c, y), dark, .45)); }
-      dot(0, 1 + y, mix(pixel(c, 0, y), dark, .25)); dot(11, 1 + y, mix(pixel(c, 9, y), dark, .25));
+      for (let x = 0; x < 10; x++) { dot(1 + x, 1 + y, pixel(c, x, y)); dot(12 + x, 1 + y, side || mix(bgAt(c, y), dark, .45)); }
+      dot(0, 1 + y, side || mix(pixel(c, 0, y), dark, .25)); dot(11, 1 + y, side || mix(pixel(c, 9, y), dark, .25));
     }
-    for (let x = 0; x < 10; x++) { dot(1 + x, 0, pixel(c, x, 0)); dot(11 + x, 0, mix(pixel(c, x, 15), dark, .25)); }
+    for (let x = 0; x < 10; x++) { dot(1 + x, 0, side || pixel(c, x, 0)); dot(11 + x, 0, side || mix(pixel(c, x, 15), dark, .25)); }
     return cv;
   }
-  window.NXCapes = {list: CAPES, find: id => CAPES.find(c => c.id === id) || null, front, texture};
+  window.NXCapes = {list: CAPES, find: id => CAPES.find(c => c.id === id) || null, front, texture, load, look};
 })();
