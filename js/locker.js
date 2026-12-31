@@ -77,8 +77,9 @@
   }));
   /* The room (images/locker-room.webp) is a flat picture, 1344x756. The 3D camera is set up like the one the picture was drawn
      with: level, in the middle of the picture, with this field of view. The player's feet are at SPOT.x, SPOT.y in the picture and
-     the player is SPOT.tall pixels high there. Only the piece x, y, w, h of the picture is drawn, in #lkCanvas (.lk-room canvas in the CSS has the same numbers). */
-  const ROOM = {w: 1344, h: 756, fov: 50}, SPOT = {x: 555, y: 655, tall: 440}, PIECE = {x: 315, y: 90, w: 480, h: 640};
+     the player is SPOT.tall pixels high there. From SPOT they stand STEP.right and STEP.back
+     Minecraft pixels away (back is toward the fire); .lk-tag and .lk-shadow in the CSS are placed to match, so move those too. Only the piece x, y, w, h of the picture is drawn, in #lkCanvas (.lk-room canvas in the CSS has the same numbers). */
+  const ROOM = {w: 1344, h: 756, fov: 50}, SPOT = {x: 555, y: 655, tall: 440}, STEP = {right: 5, back: 4}, PIECE = {x: 315, y: 90, w: 480, h: 640};
   function initViewer() {
     if (viewer) { viewer.renderPaused = false; return; }
     if (!window.skinview3d) { loadViewer().then(() => { if (location.hash.startsWith("#locker")) initViewer(); }, () => {}); return; }
@@ -89,7 +90,8 @@
     const away = ROOM.h / 2 / Math.tan(ROOM.fov * Math.PI / 360) / perUnit, eye = (SPOT.y - ROOM.h / 2) / perUnit - 16;
     viewer.fov = ROOM.fov;
     cam.position.set(0, eye, away); viewer.controls.target.set(0, eye, 0);
-    viewer.playerWrapper.position.x = (SPOT.x - ROOM.w / 2) / perUnit;
+    const spotX = (SPOT.x - ROOM.w / 2) / perUnit;
+    viewer.playerWrapper.position.set(spotX + STEP.right, 0, -STEP.back);
     const fit = () => {
       if (!cv.clientWidth) return;
       viewer.setSize(cv.clientWidth, cv.clientHeight);
@@ -99,7 +101,7 @@
     viewer.globalLight.color.set(0xffd9b8); viewer.globalLight.intensity = 2.5;
     viewer.cameraLight.color.set(0xffc492); viewer.cameraLight.intensity = .45;
     const fire = new viewer.cameraLight.constructor(0xff7a1c, 900, 0, 2);
-    fire.position.set(viewer.playerWrapper.position.x + 16, -6, -16); viewer.scene.add(fire);
+    fire.position.set(spotX + 16, -6, -16); viewer.scene.add(fire);
     fit(); new ResizeObserver(fit).observe(cv);
     face(tab === "skin" ? FRONT : BACK, true);
     showCurrent();
