@@ -1,6 +1,7 @@
 /* Eaglercraft Nexus: the Locker skin and username, written into every game profile on this address.
    Taken from Feather Launcher (js/skins.js) unchanged in how it writes, because the hosted games and their patches
-   read these same keys ("eag.name", "eag.skin", "<namespace>.p"). Do not rename them. */
+   read these same keys ("eag.name", "eag.skin", "<namespace>.p"). Do not rename them.
+   Added for Nexus: the Locker's cape ("eag.cape"), written into the same profiles. */
 /* FeatherLauncher skins: one skin, saved into every client that keeps its skin where the launcher can reach it.
    Eaglercraft clients keep the player profile (username, chosen skin, custom skins, capes) in localStorage under
    "<namespace>.p" as base64 NBT: gzipped in EaglercraftX 1.8.8 / 1.12.2 and their clients, plain in Eaglercraft 26.x.
@@ -92,6 +93,15 @@
     for (let y = 20; y < 32; y++) for (let x = 16; x < 40; x++) out[(y << 8) | (x << 2)] = 255;
     return out;
   }
+  /* 64x32 (or 32x32) cape picture -> the 1173 bytes the game keeps: 23x17 pixels as B,G,R. The cape is the first 22 columns;
+     column 23 holds a strip of the elytra (same as SkinConverter.convertCape32x32RGBAto23x17RGB). Clear pixels are black. */
+  function rawCape(c) {
+    const px = c.getContext("2d").getImageData(0, 0, 32, 32).data, out = new Uint8Array(1173);
+    const put = (sx, sy, dx, dy) => { const i = (sy * 32 + sx) * 4, j = (dy * 23 + dx) * 3; if (px[i + 3]) { out[j] = px[i + 2]; out[j + 1] = px[i + 1]; out[j + 2] = px[i]; } };
+    for (let y = 0; y < 17; y++) for (let x = 0; x < 22; x++) put(x, y, x, y);
+    for (let y = 0; y < 11; y++) put(22, y + 11, 22, y + 6);
+    return out;
+  }
   const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("That file isn't a picture the browser can open")); i.src = src; });
 
   /* ---------- profiles ---------- */
@@ -114,9 +124,10 @@
     {ns: "_eaglercraft1.13", gz: true, name: true, label: "EaglercraftX 1.13.2"},
     /* Nexus: EaglercraftX 1.9.4 (Beacon Launcher's port) keeps the same profile under its own name, but saves its skin
        and cape lists as a compound {count, "0", "1", ...} instead of a list (counted: true). Like 1.13.2 it makes up a random name until one is saved. Checked in the game. */
-    {ns: "_net_norshare_eaglercraft_1.9.4_", gz: true, counted: true, name: true, label: "EaglercraftX 1.9.4"},
+    {ns: "_net_norshare_eaglercraft_1.9.4_", gz: true, counted: true, rgb: true, name: true, label: "EaglercraftX 1.9.4"},
+    /* rgb: 1.9.4 (WASM) and 1.19.4 keep red first and blue last, the other way round from the rest. Seen in the games. */
     /* 1.19.4 U1 (WASM and JS) keeps the same kind of profile as 1.9.4. Checked in both. */
-    {ns: "_net_norshare_eaglercraft_1.19.4_", gz: true, counted: true, name: true, label: "EaglercraftX 1.19.4"},
+    {ns: "_net_norshare_eaglercraft_1.19.4_", gz: true, counted: true, rgb: true, name: true, label: "EaglercraftX 1.19.4"},
     /* 26.2 clients with a profile of their own (localStorageNamespace in each one's page). Like 26.4, they start the
        game as the name in "<ns>.username", or a random one without it. Checked in the games. */
     {ns: "_eaglercraftOpus", gz: false, user: true, label: "Opus Client"},
@@ -128,6 +139,8 @@
     {ns: "_chromium_onetwelve", gz: true, name: true, label: "Chromium 1.12.2"},
     {ns: "_chromium_1161", gz: true, name: true, session: true, label: "Chromium 1.16.1"}
   ];
+  /* skin or cape bytes with red and blue traded. step: bytes per pixel, at: where the first of the three colors is */
+  const flipRB = (d, step, at) => { const o = d.slice(); for (let i = 0; i < o.length; i += step) { o[i + at] = d[i + at + 2]; o[i + at + 2] = d[i + at]; } return o; };
   /* skin/cape lists: a plain NBT list, or 1.9.4's and 1.19.4's {count, "0", "1", ...} */
   const listOf = v => !v ? [] : v.t === 9 ? v.v : v.t === 10 ? Array.from({length: Math.max(0, +(v.v.get("count") || {v: 0}).v)}, (_, i) => v.v.get(String(i))).filter(Boolean) : [];
   const listTag = (items, counted) => counted ? {t: 10, v: new Map([["count", {t: 3, v: items.length}], ...items.map((x, i) => [String(i), x])])} : {t: 9, et: 10, v: items};
@@ -142,19 +155,24 @@
     return {t: 10, v: new Map([["presetSkin", {t: 3, v: 0}], ["customSkin", {t: 3, v: -1}], ["presetCape", {t: 3, v: 0}], ["customCape", {t: 3, v: -1}],
       ["username", {t: 8, v: username}], ["skins", listTag([], counted)], ["capes", listTag([], counted)]])};
   }
-  /* puts the skin into one client family's profile, keeping its username, other skins and capes */
-  async function applyTo(t, skin, username) {
+  /* puts one skin or cape into a profile's list, in place of the one Nexus put there before, and picks it */
+  const isOurs = s => s.t === 10 && s.v.get("name") && s.v.get("name").v === SKIN_NAME;
+  function wear(m, list, preset, custom, fields, counted) {
+    const items = listOf(m.get(list)), entry = {t: 10, v: new Map([["name", {t: 8, v: SKIN_NAME}], ...fields])};
+    let i = items.findIndex(isOurs);
+    if (i < 0) { items.push(entry); i = items.length - 1; } else items[i] = entry;
+    m.set(list, listTag(items, counted));
+    m.set(preset, {t: 3, v: -1});
+    m.set(custom, {t: 3, v: i});
+  }
+  /* puts the skin and the cape (either can be missing) into one client family's profile, keeping its username, other skins and capes */
+  async function applyTo(t, skin, cape, username) {
     let prof = null;
     try { prof = await readProfile(t.ns); } catch (e) { prof = null; }
     const root = prof ? prof.root : newRoot(username || "", t.counted);
     const m = root.v;
-    const items = listOf(m.get("skins"));
-    let i = items.findIndex(s => s.t === 10 && s.v.get("name") && s.v.get("name").v === SKIN_NAME);
-    const entry = {t: 10, v: new Map([["name", {t: 8, v: SKIN_NAME}], ["data", {t: 7, v: skin.data}], ["model", {t: 1, v: skin.slim ? 1 : 0}]])};
-    if (i < 0) { items.push(entry); i = items.length - 1; } else items[i] = entry;
-    m.set("skins", listTag(items, t.counted));
-    m.set("presetSkin", {t: 3, v: -1});
-    m.set("customSkin", {t: 3, v: i});
+    if (skin) wear(m, "skins", "presetSkin", "customSkin", [["data", {t: 7, v: t.rgb ? flipRB(skin.data, 4, 1) : skin.data}], ["model", {t: 1, v: skin.slim ? 1 : 0}]], t.counted);
+    if (cape) wear(m, "capes", "presetCape", "customCape", [["data", {t: 7, v: t.rgb ? flipRB(cape, 3, 0) : cape}]], t.counted);
     if (username && (t.user || t.name || !m.get("username") || !m.get("username").v)) m.set("username", {t: 8, v: username});
     if (username && t.user) localStorage.setItem(t.ns + ".username", toB64(new TextEncoder().encode(username)));
     if (username && t.name) localStorage.setItem("featherapp.name" + t.ns, username);
@@ -162,20 +180,20 @@
     if (prof ? prof.gz : t.gz) bytes = await gzip(bytes);
     localStorage.setItem(t.ns + ".p", toB64(bytes));
   }
-  /* takes the FeatherLauncher skin back out of one client family's profile */
-  async function removeFrom(t) {
+  /* takes the launcher's skin (or cape) back out of one client family's profile. Preset 0 is Steve, or no cape. */
+  async function removeFrom(t, lists = "skins", preset = "presetSkin", custom = "customSkin") {
     let prof; try { prof = await readProfile(t.ns); } catch (e) { return; }
     if (!prof) return;
-    const m = prof.root.v, list = m.get("skins");
+    const m = prof.root.v, list = m.get(lists);
     if (!list) return;
     const items = listOf(list);
-    const i = items.findIndex(s => s.t === 10 && s.v.get("name") && s.v.get("name").v === SKIN_NAME);
+    const i = items.findIndex(isOurs);
     if (i < 0) return;
     items.splice(i, 1);
-    m.set("skins", listTag(items, list.t === 10));
-    const cur = m.get("customSkin") ? m.get("customSkin").v : -1, pre = m.get("presetSkin") ? m.get("presetSkin").v : 0;
-    if (pre === -1 && cur === i) { m.set("presetSkin", {t: 3, v: 0}); m.set("customSkin", {t: 3, v: -1}); }
-    else if (cur > i) m.set("customSkin", {t: 3, v: cur - 1});
+    m.set(lists, listTag(items, list.t === 10));
+    const cur = m.get(custom) ? m.get(custom).v : -1, pre = m.get(preset) ? m.get(preset).v : 0;
+    if (pre === -1 && cur === i) { m.set(preset, {t: 3, v: 0}); m.set(custom, {t: 3, v: -1}); }
+    else if (cur > i) m.set(custom, {t: 3, v: cur - 1});
     let bytes = writeNBT(prof.root);
     if (prof.gz) bytes = await gzip(bytes);
     localStorage.setItem(t.ns + ".p", toB64(bytes));
@@ -184,17 +202,27 @@
   /* the launcher's own copy: {png: data URL of the 64x64 skin, slim, name, at}.
      "eag." so a signed-in player's skin follows them to other devices (js/account.js). */
   const KEY = "eag.skin", APPLIED = "featherapp.skinApplied";
+  /* the cape, the same way: {png: data URL of the 64x32 cape, id (js/capes.js), name, at} */
+  const CAPE = "eag.cape", CAPE_APPLIED = "nexus.capeApplied";
+  const savedCape = () => { try { return JSON.parse(localStorage.getItem(CAPE) || "null"); } catch (e) { return null; } };
+  async function capeCanvas(src) {
+    const img = await loadImg(src), c = document.createElement("canvas"); c.width = 64; c.height = 32;
+    c.getContext("2d").drawImage(img, 0, 0); return c;
+  }
   const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
   async function fromSrc(src) { return to64(await loadImg(src)); }
-  /* (re)writes the saved skin into every profile */
+  /* (re)writes the saved skin and cape into every profile */
   const launcherName = () => { try { return (localStorage.getItem("eag.name") || "").replace(/[^A-Za-z0-9_]/g, "_").slice(0, 16); } catch (e) { return ""; } };
   /* only: write just these targets (a client added since the skin was last written) */
   async function syncAll(rec, only) {
     rec = rec || saved();
-    if (!rec) return;
-    const data = rawSkin(await fromSrc(rec.png)), user = launcherName();
-    for (const t of only || TARGETS) { try { await applyTo(t, {data, slim: rec.slim}, user); } catch (e) { console.warn("[skins]", t.ns, e); } }
-    if (!only) localStorage.setItem(APPLIED, String(rec.at));
+    const cape = savedCape();
+    if (!rec && !cape) return;
+    const skin = rec && {data: rawSkin(await fromSrc(rec.png)), slim: rec.slim}, capeData = cape && rawCape(await capeCanvas(cape.png)), user = launcherName();
+    for (const t of only || TARGETS) { try { await applyTo(t, skin, capeData, user); } catch (e) { console.warn("[skins]", t.ns, e); } }
+    if (only) return;
+    if (rec) localStorage.setItem(APPLIED, String(rec.at));
+    if (cape) localStorage.setItem(CAPE_APPLIED, String(cape.at));
   }
   /* clients that play as "<ns>.username" (26.4), or that take the launcher's name (1.21.11), follow it whenever it changes */
   async function syncNames(force) { /* force: the player just renamed in the launcher, so every profile takes it */
@@ -229,18 +257,18 @@
       localStorage.setItem(t.ns + ".p", toB64(bytes));
     }
   }
-  /* Chromium 26.3 (WASM) keeps its name and skin as files in the browser's private file storage. Written when the
-     launcher's name or skin changes, so what the player picks in the game stays until then. */
+  /* Chromium 26.3 (WASM) keeps its name, skin and cape as files in the browser's private file storage. Written when the
+     launcher's name, skin or cape changes, so what the player picks in the game stays until then. */
   const C263 = "featherapp.chromium263", C263_SKIN = SKIN_NAME.toLowerCase() + ".png"; /* the game only loads lower-case names */
   async function syncChromium263() {
-    const rec = saved(), user = launcherName(), name = /^\w{3,16}$/.test(user) ? user : "", want = name + "|" + (rec ? rec.at : "");
-    let done = ""; try { done = localStorage.getItem(C263) || "|"; } catch (e) { return; }
+    const rec = saved(), cape = savedCape(), user = launcherName(), name = /^\w{3,16}$/.test(user) ? user : "", want = name + "|" + (rec ? rec.at : "") + "|" + (cape ? cape.at : "");
+    let done = ""; try { done = localStorage.getItem(C263) || "||"; } catch (e) { return; }
     if (want === done || !navigator.storage || !navigator.storage.getDirectory) return;
     let dir = await navigator.storage.getDirectory();
     const sub = async (d, n) => d.getDirectoryHandle(n, {create: true});
     const put = async (d, n, data) => { const w = await (await d.getFileHandle(n, {create: true})).createWritable(); await w.write(data); await w.close(); };
     for (const n of ["chromium", "game", "chromium"]) dir = await sub(dir, n);
-    const [oldName, oldSkin] = done.split("|");
+    const [oldName, oldSkin, oldCape = ""] = done.split("|");
     if (name && name !== oldName) await put(dir, "profile.properties", "# Chromium: the name this player plays under offline\nname=" + name + "\n");
     if (rec && String(rec.at) !== oldSkin) {
       const skin = await sub(dir, "skin"), png = await (await fetch(rec.png)).blob();
@@ -250,6 +278,8 @@
       const skin = await sub(dir, "skin");
       await put(skin, "skin.properties", "# Chromium: the skin this player wears\nskin=default:wide/steve\n");
     }
+    if (cape && String(cape.at) !== oldCape) await put(await sub(dir, "skin"), "cape.png", await (await fetch(cape.png)).blob());
+    else if (!cape && oldCape) await (await sub(dir, "skin")).removeEntry("cape.png").catch(() => {}); /* already taken off in the game */
     localStorage.setItem(C263, want);
   }
   const chromium263 = () => syncChromium263().catch(e => console.warn("[skins] Chromium 26.3", e));
@@ -266,17 +296,31 @@
     localStorage.removeItem(APPLIED);
     await chromium263();
   }
-  /* every launcher page: if the skin changed since it was last written (picked on another device and synced
+  async function setCape(png, opt) {
+    const rec = {png, id: opt.id || "", name: opt.name || "", at: Date.now()};
+    localStorage.setItem(CAPE, JSON.stringify(rec));
+    await syncAll();
+    await chromium263();
+    return rec;
+  }
+  async function clearCape() {
+    localStorage.removeItem(CAPE);
+    for (const t of TARGETS) { try { await removeFrom(t, "capes", "presetCape", "customCape"); } catch (e) {} }
+    localStorage.removeItem(CAPE_APPLIED);
+    await chromium263();
+  }
+  /* every launcher page: if the skin or cape changed since it was last written (picked on another device and synced
      by sign-in, or removed there), bring the game profiles up to date. A skin picked inside a game stays picked
      until the skin here changes again. */
   const ready = (async () => {
     try {
-      const rec = saved(), done = localStorage.getItem(APPLIED);
-      if (rec && done !== String(rec.at)) await syncAll(rec);
-      else if (!rec && done) await clearSkin();
-      else if (rec) { const missing = TARGETS.filter(t => localStorage.getItem(t.ns + ".p") === null); if (missing.length) await syncAll(rec, missing); }
+      const rec = saved(), done = localStorage.getItem(APPLIED), cape = savedCape(), capeDone = localStorage.getItem(CAPE_APPLIED);
+      if (!rec && done) await clearSkin();
+      if (!cape && capeDone) await clearCape();
+      if ((rec && done !== String(rec.at)) || (cape && capeDone !== String(cape.at))) await syncAll(rec);
+      else if (rec || cape) { const missing = TARGETS.filter(t => localStorage.getItem(t.ns + ".p") === null); if (missing.length) await syncAll(rec, missing); }
       await syncNames();
     } catch (e) { console.warn("[skins]", e); }
   })();
-  window.FSkins = {TARGETS, SKIN_NAME, readNBT, writeNBT, readProfile, to64, rawSkin, fromSrc, setSkin, syncAll, syncNames, clearSkin, saved, ready};
+  window.FSkins = {TARGETS, SKIN_NAME, readNBT, writeNBT, readProfile, to64, rawSkin, fromSrc, setSkin, setCape, syncAll, syncNames, clearSkin, clearCape, saved, savedCape, ready};
 })();

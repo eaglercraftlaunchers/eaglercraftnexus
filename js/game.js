@@ -25,7 +25,7 @@
   /* the Locker name and skin go into every game profile before a game starts (js/skins.js) */
   async function syncProfile() {
     if (!window.FSkins) return;
-    try { await FSkins.ready; const rec = FSkins.saved(); if (rec) await FSkins.syncAll(rec); await FSkins.syncNames(); } catch (e) { console.warn("[nexus] profile sync", e); }
+    try { await FSkins.ready; await FSkins.syncAll(); await FSkins.syncNames(); } catch (e) { console.warn("[nexus] profile sync", e); }
   }
 
   function remember(v, b) {
