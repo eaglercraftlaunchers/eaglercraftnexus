@@ -193,7 +193,7 @@
     if (!viewer) return;
     const rec = skinNow(), cape = C.find(capeNow());
     viewer.loadSkin(rec ? rec.png : "images/skins/steve.png", {model: rec && rec.slim ? "slim" : "default"});
-    viewer.loadCape(cape ? C.texture(cape) : null);
+    viewer.loadCape(cape ? C.look(cape) : null);
   }
 
   /* ---------- tabs ---------- */
@@ -217,7 +217,10 @@
     const none = [...new Set((window.ALL_VERSIONS || []).filter(v => v.noCape || v.syncs !== "full").map(v => v.ver))];
     $("#lkCapeNote").textContent = "Your cape goes into the games before they start" + (none.length ? `. These versions can't show it: ${none.join(", ")}.` : ".");
   }
-  C.list.forEach(c => C.front(c, $(`#lkCapes [data-c="${c.id}"] canvas`)));
+  const drawCape = c => C.front(c, $(`#lkCapes [data-c="${c.id}"] canvas`));
+  C.list.forEach(drawCape);
+  /* the detailed pictures, when they're in; without them the small ones stay */
+  C.list.filter(c => c.hd).forEach(c => C.load(c).then(() => { drawCape(c); if (capeNow() === c.id) showCurrent(); }).catch(() => {}));
   $("#lkCapes").onclick = e => { const b = e.target.closest("[data-c]"); if (!b) return; tryOn({cape: b.dataset.c}); if (!facingBack()) face(BACK); };
 
   /* ---------- rows ---------- */
