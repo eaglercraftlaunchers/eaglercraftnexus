@@ -102,28 +102,48 @@
     viewer.cameraLight.color.set(0xffc492); viewer.cameraLight.intensity = .45;
     const fire = new viewer.cameraLight.constructor(0xff7a1c, 900, 0, 2);
     fire.position.set(spotX + 16, -6, -16); viewer.scene.add(fire);
-    groundShadow(spotX + STEP.right, -STEP.back);
+    groundShadow(spotX + STEP.right, -STEP.back, away, eye, perUnit);
     fit(); new ResizeObserver(fit).observe(cv);
     face(tab === "skin" ? FRONT : BACK, true);
     showCurrent();
   }
-  /* What makes the player stand on the carpet and not float over it: a tight dark shadow the shape of the two feet, which turns with
-     the player, and a softer one falling away from the fire, which stays put. Both are thin see-through black boxes on the floor,
-     each a little bigger than the last, so the edges fade in steps. feetDim are the same around the shoes, which are darkest at the floor. */
+  /* What makes the player stand on the carpet and not float over it. #lkShadow is a flat canvas under the 3D one, covering the piece
+     SHADE of the room picture. Each of its pixels is looked up on the floor (the same camera as the player's), and gets darker the
+     closer it is to the feet: tight around them, and soft along a trail away from the fire. It's redrawn only when the player turns.
+     The shoes also get darker toward the floor (feetDim), except while walking, when the legs swing out of it. */
+  const SHADE = {x: 400, y: 570, w: 460, h: 170, scale: .5};
   let feetDim = null;
-  function groundShadow(x, z) {
-    const part = viewer.playerObject.skin.body.innerLayer, Mesh = part.constructor, Box = part.geometry.constructor, Mat = [].concat(part.material)[0].constructor;
-    let n = 0;
-    const slab = (to, w, d, dx, dz, dark, tall = .01) => {
-      const m = new Mesh(new Box(w, tall, d), new Mat({color: 0x000000, roughness: 1, metalness: 0, transparent: true, opacity: dark, depthWrite: false}));
-      m.position.set(dx, tall > 1 ? -16 + tall / 2 : -16.02 - n * .004, dz); m.renderOrder = -10 + n * .01; n++; to.add(m); return m;
+  function groundShadow(x, z, away, eye, perUnit) {
+    const cv = $("#lkShadow"), g = cv.getContext("2d"), w = cv.width = SHADE.w * SHADE.scale, h = cv.height = SHADE.h * SHADE.scale;
+    const pic = g.createImageData(w, h), px = pic.data, focal = away * perUnit, high = eye + 16;
+    const ax = -.16, az = .987, LONG = 13, STEPS = 13; /* away from the fire, and how far the trail goes */
+    const soft = (d, r) => { const t = d >= r ? 0 : 1 - d / r; return t * t * (3 - 2 * t); };
+    let last = null;
+    const draw = yaw => {
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      /* how far a spot on the floor is from the feet, a box hw by hd to each side that turns with the player */
+      const far = (dx, dz, hw, hd) => { const a = Math.max(0, Math.abs(dx * c - dz * s) - hw), b = Math.max(0, Math.abs(dx * s + dz * c) - hd); return Math.sqrt(a * a + b * b); };
+      for (let j = 0, o = 0; j < h; j++) {
+        const dist = high * focal / (SHADE.y + (j + .5) / SHADE.scale - ROOM.h / 2), dz = away - dist - z;
+        for (let i = 0; i < w; i++, o += 4) {
+          const dx = (SHADE.x + (i + .5) / SHADE.scale - ROOM.w / 2) * dist / focal - x, d = far(dx, dz, 4, 2);
+          let trail = 0;
+          for (let k = 0; k <= STEPS; k++) {
+            const t = k / STEPS, v = (1 - t) * soft(far(dx - ax * LONG * t, dz - az * LONG * t, 4 + t, 2), 1 + 5 * t);
+            if (v > trail) trail = v;
+          }
+          px[o] = 8; px[o + 3] = 255 * (1 - (1 - .8 * soft(d, 1.3)) * (1 - .35 * soft(d, 5)) * (1 - .62 * trail));
+        }
+      }
+      g.putImageData(pic, 0, 0);
     };
-    [[.4, .75], [.9, .45], [1.6, .3], [2.4, .2], [3.4, .12], [4.6, .08]].forEach(([grow, dark]) => slab(viewer.playerWrapper, 8 + grow, 4 + grow, 0, 0, dark));
-    const cast = new viewer.playerWrapper.constructor(); /* turned away from the fire */
-    cast.position.set(x, 0, z); cast.rotation.y = -.16; viewer.scene.add(cast);
-    for (let i = 0; i < 14; i++) { const long = 2.5 + i * .62; slab(cast, 7.4 + i * .26, long, 0, long / 2, .085); }
+    const part = viewer.playerObject.skin.body.innerLayer, Mesh = part.constructor, Box = part.geometry.constructor, Mat = [].concat(part.material)[0].constructor;
+    part.onBeforeRender = () => { const yaw = viewer.playerWrapper.rotation.y; if (yaw !== last) draw(last = yaw); };
     feetDim = new viewer.playerWrapper.constructor(); viewer.playerWrapper.add(feetDim);
-    [1.2, 2.2, 3.4, 5].forEach((tall, i) => slab(feetDim, 8.12 - i * .02, 4.12 - i * .02, 0, 0, .16, tall).renderOrder = 10 + i);
+    [1.2, 2.2, 3.4, 5].forEach((tall, i) => {
+      const m = new Mesh(new Box(8.12 - i * .02, tall, 4.12 - i * .02), new Mat({color: 0x000000, roughness: 1, metalness: 0, transparent: true, opacity: .16, depthWrite: false}));
+      m.position.y = -16 + tall / 2; m.renderOrder = 10 + i; feetDim.add(m);
+    });
     feetDim.visible = !walk;
   }
   /* turns the player (not the camera: the room stays still) */
