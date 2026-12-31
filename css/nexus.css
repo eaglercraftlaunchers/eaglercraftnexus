@@ -388,48 +388,65 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .stor-leg em{width:10px;height:10px;border-radius:3px}
 
 /* ---------- locker ---------- */
-.lk-name{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:13px;color:var(--muted)}
-.lk-name input{width:190px;height:40px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:0 12px;outline:0;font-size:15px;font-weight:600}
-.lk-name button{height:40px;padding:0 16px;border-radius:9px;background:#1f6b37;color:#fff;font-weight:600}
-.lk-top{display:flex;gap:64px;margin-bottom:56px}
-.lk-cur{width:470px;flex:none}
-.lk-view{position:relative;height:560px;border-radius:12px;border:1.5px solid rgba(180,108,240,.45);background:radial-gradient(ellipse at 50% 45%,#1e1e1e,#111111 70%);overflow:hidden}
-.lk-view canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
-.lk-tools{position:absolute;left:18px;top:20px;display:flex;flex-direction:column;gap:12px;z-index:2}
-.lk-tools button,.lk-bot button{color:#ddb7ff;opacity:.9} .lk-tools button[aria-pressed=false]{opacity:.4}
-.lk-tools svg,.lk-bot svg{width:26px;height:26px}
-.lk-bot{position:absolute;left:18px;right:18px;bottom:18px;display:flex;gap:16px;z-index:2}
-.lk-side{flex:1;min-width:0}
-.lk-uprow{display:flex;gap:36px}
-.lk-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:226px;height:124px;border-radius:12px;background:#0f0f0f;border:1px solid var(--line2);cursor:pointer;color:var(--muted);font-size:13px}
-.lk-drop:hover,.lk-drop.over{border-color:var(--acc-line);color:#d8d4dc}
-.lk-drop .plus{width:80px;height:52px;border:1.5px dashed #6a6370;border-radius:9px;display:grid;place-items:center;color:#d8d4dc}
-.lk-vsep{width:1.5px;background:var(--line2);margin:58px 0 10px}
-.lk-capes{flex:1;min-width:0}
-.lk-fetch{display:flex;gap:10px;margin-bottom:12px}
-.lk-fetch input{flex:1;min-width:0;height:40px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:0 12px;outline:0}
-.lk-fetch button{height:40px;padding:0 14px;border-radius:9px;background:var(--panel3);border:1px solid var(--line2);font-weight:600}
+/* the player on the left, the tabs on the right; both as tall as the window, and the tab's own list scrolls */
+.view[data-view=locker].on{display:flex;flex-direction:column;padding-bottom:36px} [data-view=locker] .title-row{margin-bottom:26px}
+.lk-top{display:flex;gap:18px;flex:1;min-height:520px}
+/* .lk-room is the whole room picture (1344x756), sized to cover the box like background-size:cover. What's in it is placed in
+   percent of the picture, so the player stays on the red carpet, left of the fox, at every window size. The box shows the part around the two. */
+.lk-view{position:relative;flex:1;min-width:0;border-radius:16px;border:1.5px solid rgba(180,108,240,.45);background:#160a06;overflow:hidden;container-type:size;cursor:grab;touch-action:pan-y;user-select:none} .lk-view:active{cursor:grabbing}
+.lk-room{--w:max(100cqw,100cqh*1344/756);position:absolute;bottom:0;width:var(--w);aspect-ratio:1344/756;left:clamp(100cqw - var(--w),50cqw - var(--w)*.45,0px);background:url(../images/locker-room.webp) 0 0/100% 100%}
+/* the canvas is the 480x640 piece of the picture around the player (SPOT in js/locker.js) */
+.lk-room canvas{position:absolute;left:23.44%;top:11.9%;width:35.714%!important;height:84.656%!important}
+.lk-tag,.lk-turn{background:rgba(10,7,13,.78);border-radius:9px;z-index:2;white-space:nowrap}
+.lk-tag{position:absolute;left:46.6%;top:26.3%;transform:translate(-50%,-100%);padding:5px 13px;font-size:17px;font-weight:600;pointer-events:none}
+.lk-turn{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;height:38px;padding:0 18px;font-size:15px;font-weight:600} .lk-turn:hover{background:#2a1a3b}
+.lk-tools{position:absolute;left:14px;top:16px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.lk-tools button{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:#ddb7ff;background:rgba(10,7,13,.72)} .lk-tools button:hover{background:#2a1a3b} .lk-tools button[aria-pressed=false]{color:#9a86ab}
+.lk-tools svg{width:23px;height:23px}
+.lk-side{width:440px;flex:none;display:flex;flex-direction:column;min-height:0}
+.lk-tabs{display:flex;gap:4px;margin-bottom:12px}
+.lk-tabs button{height:40px;padding:0 16px;border-radius:10px;font-size:15.5px;font-weight:600;color:var(--muted)} .lk-tabs button:hover{color:var(--text)}
+.lk-tabs button[aria-selected=true]{background:var(--acc-bg);color:#fff}
+.lk-panel{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;border-radius:16px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.lk-box{flex:1;min-height:0;overflow-y:auto;padding:20px}
+.lk-h{margin:26px 0 12px;font-size:14px;font-weight:600;color:var(--muted)}
+.lk-note{font-size:13px;line-height:19px;color:var(--muted);margin:18px 0 0}
+.lk-capes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.lk-capes button{position:relative;aspect-ratio:10/16;border-radius:9px;background:var(--panel3);color:var(--muted);font-size:13.5px;transition:transform .12s}
+.lk-capes canvas{display:block;width:100%;height:100%;border-radius:9px;image-rendering:pixelated}
+.lk-capes button:hover{transform:translateY(-2px)}
+.lk-capes button[aria-pressed=true]{box-shadow:0 0 0 2px var(--panel),0 0 0 4.5px var(--acc)}
+.lk-save{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 20px;background:#1b1323;border-top:1px solid rgba(180,108,240,.3)} .lk-save[hidden]{display:none}
+.lk-save span{flex:1;font-size:15px}
+.lk-undo,.lk-go{height:42px;padding:0 16px;border-radius:10px;font-size:15px;font-weight:600}
+.lk-undo{color:var(--mid)} .lk-undo:hover{background:rgba(255,255,255,.07);color:#fff}
+.lk-go{background:var(--acc2);color:#fff} .lk-go:hover{background:#8a3fcb} .lk-save button:disabled{opacity:.55;cursor:default}
+.lk-name{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600;color:var(--muted)}
+.lk-name input{height:46px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:0 14px;outline:0;font-size:17px;font-weight:600;color:var(--text)} .lk-name input:focus{border-color:var(--acc-line)}
+.lk-drop{display:flex;align-items:center;gap:16px;padding:14px;border-radius:12px;background:#0f0f0f;border:1px solid var(--line2);cursor:pointer;color:var(--muted)}
+.lk-drop b,.lk-drop small{display:block} .lk-drop b{font-size:15px;font-weight:600;color:var(--text)} .lk-drop small{font-size:13px}
+.lk-drop:hover,.lk-drop.over{border-color:var(--acc-line)}
+.lk-drop .plus{width:58px;height:46px;flex:none;border:1.5px dashed #6a6370;border-radius:9px;display:grid;place-items:center;color:#d8d4dc} .lk-drop .plus svg{width:22px;height:22px}
+.lk-fetch{display:flex;gap:10px;margin-top:12px}
+.lk-fetch input{flex:1;min-width:0;height:42px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:0 12px;outline:0}
+.lk-fetch button{height:42px;padding:0 14px;border-radius:9px;background:var(--panel3);border:1px solid var(--line2);font-weight:600}
 .lk-starters{display:flex;gap:8px;flex-wrap:wrap}
 .lk-starters button{width:46px;height:62px;border-radius:9px;background:#0f0f0f;border:1px solid var(--line2);display:grid;place-items:center}
 .lk-starters button:hover{border-color:var(--acc-line)}
 .lk-starters canvas{width:24px;height:48px;image-rendering:pixelated}
-.lk-sync{font-size:13px;color:var(--muted);text-align:center;margin:20px 0 44px;display:flex;align-items:center;justify-content:center;gap:8px}
-.lk-sync svg{width:17px;height:17px}
-.skrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
-.skrow-wide{grid-template-columns:repeat(6,minmax(0,1fr))}
-.sk{position:relative;height:300px;border-radius:10px;background:#101010;border:1.5px solid #212121;overflow:hidden;cursor:pointer}
-.skrow-wide .sk{height:240px}
+.skrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sk{position:relative;height:172px;border-radius:10px;background:#101010;border:1.5px solid #212121;overflow:hidden;cursor:pointer}
 .sk:hover{border-color:#3d3545}
-.sk.cur{border-color:rgba(180,108,240,.6)}
-.sk canvas{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);height:66%;image-rendering:pixelated}
-.sk .star{position:absolute;left:12px;top:12px;color:#5b5561;font-size:17px;line-height:1}
+.sk.cur{border-color:var(--acc)}
+.sk canvas{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);height:112px;image-rendering:pixelated}
+.sk .star,.sk .del{position:absolute;top:4px;width:30px;height:30px;display:grid;place-items:center;z-index:1}
+.sk .star{left:4px;color:#5b5561;font-size:17px;line-height:1}
 .sk .star.on{color:var(--gold)}
-.sk .del{position:absolute;right:10px;top:10px;color:#6c6672;display:none}
-.sk:hover .del{display:block}
+.sk .del{right:4px;color:#6c6672;opacity:0} .sk:hover .del,.sk .del:focus-visible{opacity:1} @media (hover:none){.sk .del{opacity:1}}
 .sk .del svg{width:17px;height:17px}
-.sk .nm{position:absolute;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-between;font-size:12.5px;color:#bdb8c2}
+.sk .nm{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;font-size:12px;color:#bdb8c2}
 .sk .nm span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}
-.sk.blank{cursor:default}
+@media (max-width:1250px){.lk-side{width:360px} .lk-capes{grid-template-columns:repeat(4,minmax(0,1fr))} .skrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .up-pop{display:flex;gap:30px;padding:48px 44px 40px;background:#0c0c0c;border:1px solid var(--line2);border-radius:16px;position:relative;width:min(780px,100%)}
 .up-prev{width:270px;height:270px;flex:none;border-radius:10px;background:#151515;display:grid;place-items:center}
 .up-prev canvas{height:220px;image-rendering:pixelated}
@@ -714,10 +731,8 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .news{grid-template-columns:1fr} .vgrid{grid-template-columns:1fr} .hello,.hello-me{font-size:24px}
   .vt-t{flex:1 0 100%;min-width:0;min-height:42px} .vt-row .search{flex:1 1 0;min-width:0} .vt{margin-left:0} .vt-b{min-width:122px}
   .title{font-size:22px;margin-bottom:24px} .title-row{flex-wrap:wrap;gap:14px}
-  /* the preview sits above the upload box and skins; swiping up or down on it scrolls the page, sideways turns the skin */
-  .lk-top{flex-direction:column;gap:28px;margin-bottom:40px} .lk-side{flex:none;width:100%} .lk-view{height:340px} .lk-view canvas{touch-action:pan-y!important}
-  .lk-name{min-width:0} .lk-name input{min-width:0;flex:0 1 190px}
-  .lk-cur{width:100%} .lk-uprow{flex-direction:column} .lk-vsep{display:none} .skrow,.skrow-wide{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* the player sits above the tabs; swiping up or down on it scrolls the page, sideways turns the player */
+  .lk-top{flex-direction:column;flex:none;min-height:0} .lk-view{flex:none;height:400px} .lk-side{width:100%} .lk-panel{overflow:visible} .lk-box{overflow:visible;padding:16px} .lk-save{position:sticky;bottom:0;border-radius:0 0 16px 16px;z-index:3}
   .gagrid{grid-template-columns:1fr} 
   /* phones: the list and the open chat take turns */
   .view-relay .rl-list{width:100%;border-right:0} .view-relay .rl-chat{display:none}

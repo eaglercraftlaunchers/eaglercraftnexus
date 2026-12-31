@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png?v=2">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/nexus.css?v=35">
+<link rel="stylesheet" href="css/nexus.css?v=38">
 </head>
 <body>
 <!-- ================= first run: pick a name ================= -->
@@ -134,43 +134,48 @@
 
       <!-- ---------- LOCKER ---------- -->
       <section class="view view-pad" data-view="locker">
-        <div class="title-row"><h1 class="title">LOCKER</h1>
-          <label class="lk-name"><span>Username</span><input id="lkName" maxlength="16" spellcheck="false" autocomplete="off"><button type="button" id="lkNameSave">Save</button></label>
-        </div>
+        <div class="title-row"><h1 class="title">LOCKER</h1></div>
         <div class="lk-top">
-          <div class="lk-cur">
-            <h2 class="sub">CURRENT SKIN</h2>
-            <div class="lk-view" id="lkView">
-              <div class="lk-tools"><button type="button" id="lkLayer" title="Show or hide the outer layer" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 4c-2 0-4 1.5-4 4.5S6 14 8 14s2-2 2-5-1-5-2-5zM16 4c2 0 4 1.5 4 4.5S18 14 16 14s-2-2-2-5 1-5 2-5z"/></svg></button><button type="button" id="lkModel" title="Switch Wide / Slim"><svg viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/></svg></button></div>
-              <canvas id="lkCanvas"></canvas>
-              <div class="lk-bot">
-                <button type="button" id="lkSpin" title="Spin"><svg viewBox="0 0 24 24"><path d="M4 12c0-2.5 3.6-4.5 8-4.5s8 2 8 4.5-3.6 4.5-8 4.5"/><path d="m9 14 3 2.5L9 19"/></svg></button>
-                <span class="fill"></span>
-                <button type="button" id="lkDown" title="Download skin"><svg viewBox="0 0 24 24"><path d="M12 4v13M6 11l6 6 6-6"/></svg></button>
-                <button type="button" id="lkWalk" title="Walk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button>
-              </div>
+          <div class="lk-view" id="lkView">
+            <div class="lk-room"><canvas id="lkCanvas"></canvas><b class="lk-tag" id="lkTag"></b></div>
+            <div class="lk-tools">
+              <button type="button" id="lkLayer" title="Show or hide the outer layer" aria-label="Outer layer" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 4c-2 0-4 1.5-4 4.5S6 14 8 14s2-2 2-5-1-5-2-5zM16 4c2 0 4 1.5 4 4.5S18 14 16 14s-2-2-2-5 1-5 2-5z"/></svg></button>
+              <button type="button" id="lkModel" title="Switch Wide / Slim" aria-label="Switch Wide or Slim"><svg viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/></svg></button>
+              <button type="button" id="lkWalk" title="Walk" aria-label="Walk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+              <button type="button" id="lkSpin" title="Spin" aria-label="Spin" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 12c0-2.5 3.6-4.5 8-4.5s8 2 8 4.5-3.6 4.5-8 4.5"/><path d="m9 14 3 2.5L9 19"/></svg></button>
+              <button type="button" id="lkDown" title="Download skin" aria-label="Download skin"><svg viewBox="0 0 24 24"><path d="M12 4v13M6 11l6 6 6-6"/></svg></button>
             </div>
+            <button type="button" class="lk-turn" id="lkTurn">Turn around</button>
           </div>
           <div class="lk-side">
-            <div class="lk-uprow">
-              <div>
-                <h2 class="sub">UPLOAD SKIN</h2>
-                <label class="lk-drop" id="lkDrop"><input type="file" id="lkFile" accept="image/png" hidden><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span><small>Drag &amp; drop file or browse</small></label>
-              </div>
-              <i class="lk-vsep"></i>
-              <div class="lk-capes">
-                <div class="sub-row"><h2 class="sub">FROM A PLAYER</h2></div>
-                <form class="lk-fetch" id="lkFetch"><input id="lkFetchName" placeholder="Java player name…" maxlength="16" spellcheck="false" autocomplete="off"><button type="submit">Get skin</button></form>
-                <div class="lk-starters" id="lkStarters"></div>
-              </div>
+            <div class="lk-tabs" role="tablist" id="lkTabs">
+              <button type="button" role="tab" id="lkT-capes" aria-controls="lkP-capes" data-t="capes">Capes</button>
+              <button type="button" role="tab" id="lkT-skin" aria-controls="lkP-skin" data-t="skin">Skin</button>
+              <button type="button" role="tab" id="lkT-name" aria-controls="lkP-name" data-t="name">Name</button>
             </div>
-            <p class="lk-sync" id="lkSync"></p>
-            <div class="sub-row"><h2 class="sub">FAVORITES</h2><i class="line"></i><button type="button" class="pg" data-pg="fav" data-d="-1">‹</button><button type="button" class="pg" data-pg="fav" data-d="1">›</button></div>
-            <div class="skrow" id="lkFav"></div>
+            <div class="lk-panel">
+              <div class="lk-box">
+                <div role="tabpanel" id="lkP-capes" aria-labelledby="lkT-capes">
+                  <div class="lk-capes" id="lkCapes"></div>
+                  <p class="lk-note" id="lkCapeNote"></p>
+                </div>
+                <div role="tabpanel" id="lkP-skin" aria-labelledby="lkT-skin" hidden>
+                  <label class="lk-drop" id="lkDrop"><input type="file" id="lkFile" accept="image/png" hidden><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span><span><b>Upload a skin</b><small>Drop a file here or browse</small></span></label>
+                  <form class="lk-fetch" id="lkFetch"><input id="lkFetchName" placeholder="Java player name…" aria-label="Java player name" maxlength="16" spellcheck="false" autocomplete="off"><button type="submit">Get skin</button></form>
+                  <h2 class="lk-h">Starters</h2>
+                  <div class="lk-starters" id="lkStarters"></div>
+                  <div id="lkFavBox"><h2 class="lk-h">Favorites</h2><div class="skrow" id="lkFav"></div></div>
+                  <div id="lkLatBox"><h2 class="lk-h">Latest</h2><div class="skrow" id="lkLatest"></div></div>
+                </div>
+                <div role="tabpanel" id="lkP-name" aria-labelledby="lkT-name" hidden>
+                  <label class="lk-name"><span>Username</span><input id="lkName" maxlength="16" spellcheck="false" autocomplete="off"></label>
+                  <p class="lk-note">3 to 16 letters, numbers or _. Every version in Nexus plays as this name.</p>
+                </div>
+              </div>
+              <div class="lk-save" id="lkSave" hidden><span role="status">Not saved yet</span><button type="button" class="lk-undo" id="lkUndo">Undo</button><button type="button" class="lk-go" id="lkGo">Save look</button></div>
+            </div>
           </div>
         </div>
-        <div class="sub-row"><h2 class="sub">LATEST</h2><i class="line"></i><button type="button" class="pg" data-pg="lat" data-d="-1">‹</button><button type="button" class="pg" data-pg="lat" data-d="1">›</button></div>
-        <div class="skrow skrow-wide" id="lkLatest"></div>
       </section>
 
       <!-- ---------- RELAY ---------- -->
@@ -258,20 +263,21 @@
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="anyFile" hidden>
 
-<script src="js/versions.js?v=26"></script>
-<script src="js/skins.js?v=20"></script>
+<script src="js/versions.js?v=27"></script>
+<script src="js/skins.js?v=21"></script>
 <script type="module" src="js/account.js?v=17"></script>
 <script src="js/analytics.js?v=3"></script>
 <script src="js/chatfilter.js?v=1"></script>
 <script src="js/friends.js?v=5"></script>
 <script src="js/activity.js?v=1"></script>
-<script src="js/app.js?v=42"></script>
+<script src="js/app.js?v=43"></script>
 <script src="js/install.js?v=1"></script>
 <script src="js/relay.js?v=4"></script>
 <script src="js/fworlds.js?v=18"></script>
 <script src="js/import.js?v=16"></script>
 <script src="js/games.js?v=4"></script>
-<script src="js/game.js?v=19"></script>
-<script src="js/locker.js?v=17" defer></script>
+<script src="js/game.js?v=20"></script>
+<script src="js/capes.js?v=1" defer></script>
+<script src="js/locker.js?v=20" defer></script>
 </body>
 </html>
