@@ -880,10 +880,14 @@
           <div class="stor-bar" style="margin-top:12px">${parts.map(p => `<i style="width:${pct(p[1])}%;background:${p[2]}"></i>`).join("")}</div>
           <div class="stor-leg">${parts.map(p => `<span><em style="background:${p[2]}"></em>${p[0]} (${mb(p[1])})</span>`).join("")}<span><em style="background:#2b2630"></em>Free (${((quota - used) / 1073741824).toFixed(1)} GB)</span></div></div>
           <div class="mlist" style="flex:none;margin-top:18px">` +
-          row(ICON.trash, "Clear the gallery", "Deletes every screenshot you added to the Gallery.", `<button class="btn btn-red" id="asGal">Clear</button>`) +
-          row(ICON.folder, "Saved game files", "Versions you've played are kept here so they start without downloading again. Clearing them doesn't touch your worlds or settings.", `<button class="btn btn-red" id="asGames">Clear</button>`) + `</div>`;
-        $("#asGal", body).onclick = async () => { if (confirm("Delete every screenshot in the Gallery?")) { await NGallery.clear(); show("storage"); toast("Gallery cleared"); } };
-        $("#asGames", body).onclick = async () => { await NGames.clear(); show("storage"); toast("Saved game files cleared"); };
+          row(ICON.trash, "Clear the gallery", "Deletes every screenshot you added to the Gallery.", `<button id="asGal"></button>`) +
+          row(ICON.folder, "Saved game files", "Versions you've played are kept here so they start without downloading again. Clearing them doesn't touch your worlds or settings.", `<button id="asGames"></button>`) + `</div>`;
+        const hold = (id, what, ask, clear, cleared) => NHold($(id, body), {label: "Hold to clear", done: "Cleared", name: "Hold to clear " + what, ask,
+          onHold: async () => { await clear(); toast(cleared); },
+          onError: () => toast(`Couldn't clear ${what}. Try again.`),
+          onDone: async () => { const had = document.activeElement === $(id, body); await show("storage"); if (had) $(id, body)?.focus(); }});
+        hold("#asGal", "the gallery", "Delete every screenshot in the Gallery?", () => NGallery.clear(), "Gallery cleared");
+        hold("#asGames", "the saved game files", "Clear the saved game files? Your worlds and settings stay.", () => NGames.clear(), "Saved game files cleared");
       } else if (t === "import") {
         body.innerHTML = H("Import", "", "FROM FEATHERLAUNCHER.PAGES.DEV") + `<div class="mlist" style="flex:none;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
           <p style="margin:0">Bring your stuff over from <b>featherlauncher.pages.dev</b>. A small window from that site opens for a moment, then you pick what to import.</p>
