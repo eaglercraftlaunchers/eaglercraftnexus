@@ -28,10 +28,14 @@
   /* 1.18.2 is stored gzipped in five parts next to each build's page */
   const GAME5 = ["game-0.bin", "game-1.bin", "game-2.bin", "game-3.bin", "game-4.bin"];
 
+  /* 26.4.1's files. Its sounds.epk isn't listed: the game gets that itself once it's running */
+  const GAME2641 = ["classes.wasm.gz.bin", "mesh-worker.wasm.gz.bin", "server-worker.wasm.gz.bin", "assets.epk", "classes.wasm-runtime.js", "worker-bootstrap.js", "epk-store.js", "epk-index.js", "eagler-account.js", "srv-resolver.js", "zeus-runtime.js"];
+
   window.NEXUS_GAME_HOST = GH;
   window.VERSION_GROUPS = [
     {id: "26", label: "26", items: [
-      v("26.4", "Eaglercraft 26.4", "26-4", [b("WASM", V1 + "26.4-wasm/index.html", 81972333)], {tag: "Newest"}),
+      v("26.4.1", "Eaglercraft 26.4.1", "26-4", [Object.assign(b("WASM", V3 + "26.4.1-wasm/index.html", 51018309), {files: GAME2641})], {tag: "Newest", note: "Made by q13x"}),
+      v("26.4", "Eaglercraft 26.4", "26-4", [b("WASM", V1 + "26.4-wasm/index.html", 81972333)]),
       v("26.3", "Eaglercraft 26.3", "26-3", [b("", FL + "26.3/index.html", 77840072)]),
       v("26.2", "Eaglercraft 26.2", "26-2", [b("", FL + "26.2/index.html", 76803445)]),
       v("26.1.2", "Eaglercraft 26.1.2", "26-2", [b("WASM", V1 + "26.1.2-wasm/index.html", 12980148)], {syncs: "none", note: "Needs WebGPU", noJoin: true})

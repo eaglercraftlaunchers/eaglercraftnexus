@@ -114,6 +114,8 @@
     /* 26.4 has its own name so it doesn't read the 1.8.8 clients' settings (it crashed on them). It plays as the
        name in "<ns>.username" (base64), so the launcher's name is written there and into the profile too. */
     {ns: "_eaglercraft26", gz: false, user: true, label: "Eaglercraft 26.4"},
+    /* 26.4.1 (q13x's port) has its own name too, and works the same way. Checked in the game. */
+    {ns: "_eaglercraftX_26_4", gz: false, user: true, label: "Eaglercraft 26.4.1"},
     /* 1.21.11 (WASM and JS) keeps its own profile; it makes up a random name until one is saved, so the
        launcher's name is always written into it (name: true). */
     {ns: "_eaglercraft_1.21", gz: true, name: true, label: "Eaglercraft 1.21.11"},
