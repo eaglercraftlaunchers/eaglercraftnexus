@@ -143,7 +143,7 @@
     box.appendChild(f);
     cur = {v, b, url, mod, frame: f, started: Date.now(), log: [], crashed: false};
     remember(v, b);
-    $("#pbImg").src = v.img; $("#pbName").textContent = v.name; $("#pbSub").textContent = [b.label, mod ? "With " + mod.name : "Runs in Nexus"].filter(Boolean).join(" · ");
+    $("#pbName").textContent = v.name; $("#pbSub").textContent = [b.label, mod ? "With " + mod.name : "Runs in Nexus"].filter(Boolean).join(" · ");
     $("#topGame").textContent = "Playing " + v.name;
     N.paintMe();
     f.addEventListener("load", () => {

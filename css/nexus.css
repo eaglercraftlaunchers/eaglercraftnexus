@@ -670,7 +670,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .play-load.gone{opacity:0;pointer-events:none}
 .play-bar{display:flex;align-items:center;gap:14px;height:68px;padding:0 20px;border-top:1px solid var(--line);flex:none}
 .pb-who{display:flex;align-items:center;gap:12px}
-.pb-who img{width:40px;height:40px;border-radius:8px;object-fit:cover}
+.pb-who img{width:40px;height:40px;object-fit:contain}
 .pb-who b,.pb-me b{display:block;font-size:15px} .pb-who small,.pb-me small{display:block;font-size:12px;color:var(--muted)}
 .pb-me{display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);margin-left:16px}
 .pb-me canvas{width:28px;height:28px}
