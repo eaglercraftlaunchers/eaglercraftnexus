@@ -481,7 +481,7 @@
     $("#news [data-news=changelog]").onclick = e => { e.preventDefault(); openModal(`<div class="up-pop" style="width:min(560px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
       <h2 style="margin:0;font-size:26px">Nexus 1.0.0</h2>
       <ul style="margin:0;padding-left:18px;line-height:1.7;color:#cfcad4">
-      <li>Play Eaglercraft 26.4.1, 26.4, 26.3, 26.2, 26.1.2, 1.21.11, 1.20.6, 1.19.4, 1.18.2, 1.16.5, 1.16.1, 1.15.2, 1.14.4, 1.13.2, 1.12.2, 1.9.4 and 1.8.8.</li>
+      <li>Play Eaglercraft 26.4.1, 26.4, 26.3, 26.2, 26.1.2, 1.21.11, 1.20.6, 1.19.4, 1.18.2, 1.17.1, 1.16.5, 1.16.1, 1.15.2, 1.14.4, 1.13.2, 1.12.2, 1.11.2, 1.10.2, 1.9.4 and 1.8.8.</li>
       <li>${new Set(CLIENTS.map(g => g.label)).size} modded clients: pick Modded on the Versions page.</li>
       <li>Pick WASM or JS for versions that have both.</li>
       <li>The Locker's username, skin and cape are put into most versions before they start.</li>

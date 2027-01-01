@@ -116,6 +116,11 @@
     {ns: "_eaglercraft26", gz: false, user: true, label: "Eaglercraft 26.4"},
     /* 26.4.1 (q13x's port) has its own name too, and works the same way. Checked in the game. */
     {ns: "_eaglercraftX_26_4", gz: false, user: true, label: "Eaglercraft 26.4.1"},
+    /* 1.17.1 (q13x's port) works the same way as 26.4.1, with a gzipped profile. Checked in the game. */
+    {ns: "_eaglercraftX_1_17_1", gz: true, user: true, name: true, label: "Eaglercraft 1.17.1"},
+    /* 1.10.2 and 1.11.2 (q13x's ports, WASM and JS) keep their own profiles the same way as 1.21.11. Checked in all four. */
+    {ns: "_eaglercraftX_1_10_2", gz: true, name: true, label: "Eaglercraft 1.10.2"},
+    {ns: "_eaglercraftX_1_11_2", gz: true, name: true, label: "Eaglercraft 1.11.2"},
     /* 1.21.11 (WASM and JS) keeps its own profile; it makes up a random name until one is saved, so the
        launcher's name is always written into it (name: true). */
     {ns: "_eaglercraft_1.21", gz: true, name: true, label: "Eaglercraft 1.21.11"},
