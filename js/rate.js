@@ -117,11 +117,11 @@
       s.addEventListener("focus", () => { if (s.matches(":focus-visible")) hover(i + 1); });
       s.addEventListener("click", e => {
         if (!user()) { N.authModal("in"); N.toast("Sign in to rate " + el._v.name); hover(0); return; }
-        s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop");
+        s.classList.remove("rt-pop"); void s.offsetWidth; s.classList.add("rt-pop");
         hover(i + 1); rate(el._v.id, i + 1);
         if (e.pointerType === "touch") el._t = setTimeout(hover, 1400, 0); /* no pointer stays on a star there */
       });
-      s.addEventListener("animationend", () => s.classList.remove("pop"));
+      s.addEventListener("animationend", () => s.classList.remove("rt-pop"));
     });
     el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hover(0); });
     el.addEventListener("focusout", e => { if (!el.contains(e.relatedTarget)) hover(0); });
