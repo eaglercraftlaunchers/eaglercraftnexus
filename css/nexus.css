@@ -414,10 +414,10 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .lk-h{margin:26px 0 12px;font-size:14px;font-weight:600;color:var(--muted)}
 .lk-note{font-size:13px;line-height:19px;color:var(--muted);margin:18px 0 0}
 .lk-capes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-/* the cards of all the Locker's tabs: skins (.sk) and capes. A soft light behind what's on them, purple when picked */
-.sk,.lk-capes button{--lit:#43305a;position:relative;min-width:0;border-radius:12px;background:radial-gradient(ellipse 85% 62% at 50% 40%,var(--lit),#211a2b 70%,#1a1522);border:2px solid #33293f;background-origin:border-box;overflow:hidden;cursor:pointer;color:#cfc8d6;transition:border-color .15s,box-shadow .15s}
-.sk:hover,.lk-capes button:hover{--lit:#5f3f85;border-color:var(--acc-line);color:#fff}
-.sk.cur,.lk-capes button[aria-pressed=true]{--lit:#7443a8;border-color:var(--acc);box-shadow:0 0 18px rgba(160,80,230,.28);color:#fff}
+/* the cards of all the Locker's tabs: skins (.sk) and capes. Black like the page, with a purple ring when picked */
+.sk,.lk-capes button{position:relative;min-width:0;border-radius:12px;background:var(--bg);border:2px solid #2a272c;overflow:hidden;cursor:pointer;color:#cfc8d6;transition:border-color .15s,box-shadow .15s}
+.sk:hover,.lk-capes button:hover{border-color:var(--acc-line);color:#fff}
+.sk.cur,.lk-capes button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 18px rgba(160,80,230,.28);color:#fff}
 .sk:focus-visible,.lk-capes button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .lk-capes button{padding:12px 4px 9px;font-size:14px;font-weight:500}
 .lk-capes canvas,.lk-capes i{display:block;width:66%;aspect-ratio:10/16;margin:0 auto 9px;border-radius:3px;image-rendering:pixelated;filter:drop-shadow(0 5px 7px rgba(0,0,0,.5));transition:transform .15s}
@@ -441,7 +441,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .skrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .sk{display:block;width:100%;aspect-ratio:10/13;padding:0}
 .sk canvas{position:absolute;left:50%;bottom:0;height:93%;transform:translateX(-50%);transform-origin:50% 100%;transition:transform .15s} .sk:hover canvas{transform:translateX(-50%) scale(1.04)}
-.sk::after{content:"";position:absolute;inset:auto 0 -1px;height:43%;background:linear-gradient(transparent,rgba(20,14,27,.94) 72%)}
+.sk::after{content:"";position:absolute;inset:auto 0 -1px;height:43%;background:linear-gradient(transparent,rgba(6,4,6,.94) 72%)}
 .sk .star,.sk .del{position:absolute;top:4px;width:30px;height:30px;display:grid;place-items:center;z-index:1}
 .sk .star{left:4px;color:#85788f;font-size:17px;line-height:1}
 .sk .star.on{color:var(--gold)}
