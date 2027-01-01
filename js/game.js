@@ -124,7 +124,7 @@
   }
   function modHelp(mod) {
     const bar = $("#playTip");
-    bar.innerHTML = `<span>Playing with the <b>${esc(mod.name)}</b> data pack. Press <b>Singleplayer</b> and make a new world. If it warns about experimental features, press <b>Yes</b>. Worlds made with this data pack are kept apart from your other worlds.</span><button type="button" class="msg" data-x aria-label="Close">${ICON.x}</button>`;
+    bar.innerHTML = `<span>Playing with the <b>${esc(mod.name)}</b> data pack. Press <b>Singleplayer</b> and make a new world. If the game warns about experimental features, press <b>Yes</b> or <b>Proceed</b>. Worlds made with this data pack are kept apart from your other worlds.</span><button type="button" class="msg" data-x aria-label="Close">${ICON.x}</button>`;
     bar.hidden = false;
     bar.onclick = e => { if (e.target.closest("[data-x]")) bar.hidden = true; };
   }

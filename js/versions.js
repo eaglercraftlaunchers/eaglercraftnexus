@@ -11,9 +11,12 @@
    for the download bar), syncs: what of the Locker profile the game picks up ("full" = name, skin and cape, "name" = name only,
    "none" = not yet: these ports keep the profile in their own file system, see README), note: something to know before playing,
    noCape: it takes the name and skin, but never draws a custom cape (seen in a world). noJoin: it can't open a server by itself.
-   packs: it can play with data packs (js/mods.js): the Minecraft version to look for on Modrinth its data pack format and its
-   DataVersion (all in version.json in the game's assets.epk). FIX in
-   js/modgame.js goes with that exact game file, so it needs a new entry when the game is replaced.
+   packs: it can play with data packs (js/mods.js): mc: the Minecraft version to look for on Modrinth, format: its data pack format,
+   data: its DataVersion (the last two are in version.json in the game's assets.epk). The rest is for js/modgame.js:
+   folder: where the pack goes in a world's files (* is the world), as a .zip or as loose files. With none, the pack is merged into
+   the game's data, and FIX there goes with that exact game file, so it needs a new entry when the game is replaced.
+   db: the databases the worlds are in, if it isn't the usual one. stored: its zip can't be compressed.
+   first: where an empty pack goes, before it (1.16.5). list: the file that lists the packs (1.21.11).
    CLIENTS: the same, for the modded clients (Modded on the Versions page).
    ============================================================ */
 (function () {
@@ -41,42 +44,42 @@
   window.NEXUS_GAME_HOST = GH;
   window.VERSION_GROUPS = [
     {id: "26", label: "26", items: [
-      v("26.4.1", "Eaglercraft 26.4.1", "26-4", [Object.assign(b("WASM", V3 + "26.4.1-wasm/index.html", 51018309), {files: GAME2641})], {tag: "Newest", note: "Made by q13x"}),
+      v("26.4.1", "Eaglercraft 26.4.1", "26-4", [Object.assign(b("WASM", V3 + "26.4.1-wasm/index.html", 51018309), {files: GAME2641})], {tag: "Newest", note: "Made by q13x", packs: {mc: "26.4.1", format: 129, data: 5141}}),
       v("26.4", "Eaglercraft 26.4", "26-4", [b("WASM", V1 + "26.4-wasm/index.html", 81972333)], {packs: {mc: "26.4", format: 129, data: 5136}}),
       v("26.3", "Eaglercraft 26.3", "26-3", [b("", FL + "26.3/index.html", 77840072)], {packs: {mc: "26.3", format: 121, data: 5023}}),
-      v("26.2", "Eaglercraft 26.2", "26-2", [b("", FL + "26.2/index.html", 76803445)]),
+      v("26.2", "Eaglercraft 26.2", "26-2", [b("", FL + "26.2/index.html", 76803445)], {packs: {mc: "26.2", format: 107, data: 4903}}),
       v("26.1.2", "Eaglercraft 26.1.2", "26-2", [b("WASM", V1 + "26.1.2-wasm/index.html", 12980148)], {syncs: "none", note: "Needs WebGPU", noJoin: true})
     ]},
     {id: "1.21", label: "1.21", items: [
-      v("1.21.11", "Eaglercraft 1.21.11", "1-21-11", [b("WASM", FL + "1.21.11-wasm/index.html", 48845084), b("JS", FL + "1.21.11-js/index.html", 36927625)])
+      v("1.21.11", "Eaglercraft 1.21.11", "1-21-11", [b("WASM", FL + "1.21.11-wasm/index.html", 48845084), b("JS", FL + "1.21.11-js/index.html", 36927625)], {packs: {mc: "1.21.11", format: 94, data: 4671, folder: ["datapacks/nexus.zip", "datapacks/nexus"], list: "datapacks/manifest.json"}})
     ]},
     {id: "1.20", label: "1.20", items: [
-      v("1.20.6", "EaglercraftX 1.20.6", "1-20-6", [b("WASM", X + "1.20.6-wasm/index.html", 55586111)], {syncs: "none"})
+      v("1.20.6", "EaglercraftX 1.20.6", "1-20-6", [b("WASM", X + "1.20.6-wasm/index.html", 55586111)], {syncs: "none", packs: {mc: "1.20.6", format: 41, data: 3839, folder: "*/datapacks/nexus", db: ["_net_eymenwsmc_eaglercraft_v1_20_internal_PlatformFilesystem_1_20_6_"]}})
     ]},
     /* 1.19.4 U1: the JS build is stored gzipped in two parts */
     {id: "1.19", label: "1.19", items: [
-      v("1.19.4", "EaglercraftX 1.19.4", "1-19-4", [b("WASM", V3 + "1.19.4-u1-wasm/index.html", 83942150), Object.assign(b("JS", V3 + "1.19.4-u1-js/index.html", 60605909), {files: ["game-0.bin", "game-1.bin"]})])
+      v("1.19.4", "EaglercraftX 1.19.4", "1-19-4", [b("WASM", V3 + "1.19.4-u1-wasm/index.html", 83942150), Object.assign(b("JS", V3 + "1.19.4-u1-js/index.html", 60605909), {files: ["game-0.bin", "game-1.bin"]})], {packs: {mc: "1.19.4", format: 12, data: 3337, folder: "java-game-v1/files/minecraft/saves/*/datapacks/nexus.zip", db: ["_net_norshare_eaglercraft_1.19.4_"], stored: true}})
     ]},
     {id: "1.18", label: "1.18", items: [
-      v("1.18.2", "Eaglercraft 1.18.2", "1-18-2", [Object.assign(b("WASM", V3 + "1.18.2-wasm/index.html", 200458159), {files: GAME5}), Object.assign(b("JS", V3 + "1.18.2-js/index.html", 218237148), {files: GAME5})], {note: "Big download", noCape: true})
+      v("1.18.2", "Eaglercraft 1.18.2", "1-18-2", [Object.assign(b("WASM", V3 + "1.18.2-wasm/index.html", 200458159), {files: GAME5}), Object.assign(b("JS", V3 + "1.18.2-js/index.html", 218237148), {files: GAME5})], {note: "Big download", noCape: true, packs: {mc: "1.18.2", format: 9, data: 2975, folder: "*/datapacks/nexus.zip", db: ["_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_18_2_"]}})
     ]},
     {id: "1.17", label: "1.17", items: [
-      v("1.17.1", "Eaglercraft 1.17.1", "1-17-1", [Object.assign(b("WASM", V4 + "1.17.1-wasm/index.html", 99599619), {files: GAME1171})], {note: "Made by q13x", noJoin: true})
+      v("1.17.1", "Eaglercraft 1.17.1", "1-17-1", [Object.assign(b("WASM", V4 + "1.17.1-wasm/index.html", 99599619), {files: GAME1171})], {note: "Made by q13x", noJoin: true, packs: {mc: "1.17.1", format: 7, data: 2730, folder: "saves/*/datapacks/nexus.zip", db: ["_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_17_1_"]}})
     ]},
     {id: "1.16", label: "1.16", items: [
-      v("1.16.5", "EaglercraftX 1.16.5", "1-16-5", [b("JS", V2 + "1.16.5/index.html", 39966220)], {syncs: "none"}),
+      v("1.16.5", "EaglercraftX 1.16.5", "1-16-5", [b("JS", V2 + "1.16.5/index.html", 39966220)], {syncs: "none", packs: {mc: "1.16.5", format: 6, data: 2586, folder: "saves/*/datapacks/nexus", first: "saves/*/datapacks/a-nexus"}}),
       /* Chromium Client's 1.16.1. It's plain Minecraft, so it's here and not with the clients */
-      v("1.16.1", "Eaglercraft 1.16.1", "1-16-5", [Object.assign(b("WASM", X + "chromium-1.16.1-wasm/index.html", 71788820), {files: ["chromium-0.bin", "chromium-1.bin"]})], {note: "Made by Chromium Client"})
+      v("1.16.1", "Eaglercraft 1.16.1", "1-16-5", [Object.assign(b("WASM", X + "chromium-1.16.1-wasm/index.html", 71788820), {files: ["chromium-0.bin", "chromium-1.bin"]})], {note: "Made by Chromium Client", packs: {mc: "1.16.1", format: 5, data: 2567, folder: "saves/*/datapacks/nexus.zip"}})
     ]},
     {id: "1.15", label: "1.15", items: [
-      v("1.15.2", "EaglercraftX 1.15.2", "1-15-2", [b("WASM", V1 + "1.15.2-wasm/index.html", 41015636), b("JS", V2 + "1.15.2/index.html", 38699114)], {syncs: "none"})
+      v("1.15.2", "EaglercraftX 1.15.2", "1-15-2", [b("WASM", V1 + "1.15.2-wasm/index.html", 41015636), b("JS", V2 + "1.15.2/index.html", 38699114)], {syncs: "none", packs: {mc: "1.15.2", format: 5, data: 2230, folder: ["worlds/*/datapacks-nexus.zip", "worlds/*/datapacks/nexus.zip"], db: ["_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_", "_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_12_2_"]}})
     ]},
     {id: "1.14", label: "1.14", items: [
       /* 1.14.4 keeps its name in its own options file and never saves custom skins */
-      v("1.14.4", "EaglercraftX 1.14.4", "1-14-4", [b("WASM", V1 + "1.14.4-wasm/index.html", 36010201)], {syncs: "none"})
+      v("1.14.4", "EaglercraftX 1.14.4", "1-14-4", [b("WASM", V1 + "1.14.4-wasm/index.html", 36010201)], {syncs: "none", packs: {mc: "1.14.4", format: 4, data: 1976, folder: "*/datapacks/nexus"}})
     ]},
     {id: "1.13", label: "1.13", items: [
-      v("1.13.2", "EaglercraftX 1.13.2", "1-13-2", [b("WASM", V1 + "1.13.2-wasm/index.html", 46508946)])
+      v("1.13.2", "EaglercraftX 1.13.2", "1-13-2", [b("WASM", V1 + "1.13.2-wasm/index.html", 46508946)], {packs: {mc: "1.13.2", format: 4, data: 1631, folder: "worlds/*/datapacks/nexus"}})
     ]},
     {id: "1.12", label: "1.12", items: [
       v("1.12.2", "Eaglercraft 1.12.2", "1-12-2", [b("WASM", FL + "1.12.2-wasm/index.html", 23308600), b("JS", FL + "1.12.2-js/index.html", 44291911)])
