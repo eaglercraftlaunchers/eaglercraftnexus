@@ -154,7 +154,7 @@
     const can = window.ALL_VERSIONS.filter(x => x.packs);
     if (!v.packs) {
       body.innerHTML = `<div class="mlist"><div class="mempty"><b>${esc(v.short)} can't load data packs</b>They work in these versions:
-        <div class="md-go">${can.map(x => `<button type="button" class="btn" data-ver="${esc(x.id)}">Data packs for ${esc(x.short)}</button>`).join("")}</div></div></div>`;
+        <div class="md-go">${can.map(x => `<button type="button" class="btn" data-ver="${esc(x.id)}" aria-label="Data packs for ${esc(x.short)}">${esc(x.short)}</button>`).join("")}</div></div></div>`;
       $$("[data-ver]", body).forEach(b => b.onclick = () => { const s = $("#msVer"); s.value = b.dataset.ver; s.dispatchEvent(new Event("change")); });
       return;
     }
