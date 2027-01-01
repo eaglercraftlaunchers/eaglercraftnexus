@@ -13,7 +13,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 ## What's inside
 
 - **Home**: the Launch button (with a download bar), your latest versions, the busiest servers, and a news feed. The Friends button at the top right opens the friends list on the right.
-- **Versions**: every version as a card, with a search and a dropdown next to it, Vanilla or Modded (the modded clients, see Clients below). Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch).
+- **Versions**: every version as a card, with a search and a dropdown next to it, Vanilla or Modded (the modded clients, see Clients below). Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch). The stars show a version's average rating; see Ratings below.
 - **Locker**: your player in 3D in the fireplace room (`images/locker-room.webp`), with tabs for capes, skins (upload, a Java player's skin, starters, favorites and history) and your username. Picking something only tries it on; **Save look** keeps it. The capes are Nexus's own pixel art, in `js/capes.js`.
 - **Messages**: text messages between friends, laid out like Discord's direct messages. See Friends and messages below.
 - **Servers**: top Eaglercraft servers, numbered by rank, with one-click Join. Clicking a server opens its own page (`#servers/<address>`): description, tags, compatible versions (read from the owner's own text by Feather Launcher's `scripts/server-versions.mjs`), similar servers, and its live status, message and players, which the page asks the server for (`askServer` in `js/app.js`).
@@ -120,6 +120,12 @@ Each new account is labelled with the launcher it was made in (Firestore `signup
 - **Servers**: Join opens the friend's version on the same server (`?joinServer=`). Versions with `noJoin` can't open a server by themselves.
 - **Worlds**: only a world opened to LAN and not set to Hidden can be joined, and the last step is in the game. Up to 1.12 the world is put in the Multiplayer list (`?nxWorld=`); newer versions ask for the code, which Nexus shows above the game. 1.12.2 has no shared worlds and doesn't give its worlds' names.
 - None of this works where `sw.js` doesn't open the games, such as on localhost.
+
+## Ratings
+
+`js/rate.js` puts five stars on every version's and client's card. Everyone sees the average; signed-in players can rate from 1 to 5, once per account. Another star changes their rating and the same star takes it back. The version picked in a card's list is the one that's rated, by its id in `js/versions.js`, so changing an id loses its ratings.
+
+The totals are one Firestore document (`nexusratings/all`), and each account's own ratings are in `nexusrated/<uid>`, which only that account can read. Feather's `firestore.rules` only accepts both written together and adding up. Until those rules are published in Firebase, no stars are shown.
 
 ## Admin page
 

@@ -715,6 +715,7 @@
       if (!el) { el = document.createElement("div"); el.innerHTML = `<div class="vc-art"><img alt="" draggable="false"></div><div class="vc-in"></div>`; el.dataset.g = g.id; cardEls.set(key, el); }
       el.className = "vc" + (sel ? " sel" : "") + (cur.client ? " vc-client" : "");
       el.dataset.id = cur.id; el.dataset.b = b.label;
+      NRate.draw(el, cur);
       if (el._img !== cur.img) { el._img = cur.img; $(".vc-art img", el).src = cur.img; }
       const inner = `${cur.client ? `<b class="vc-name">${esc(cur.client)}</b>` : `<div class="vc-big">${esc(big)}</div>`}
         ${cur.tag ? `<span class="vc-tag">${esc(cur.tag)}</span>` : ""}
