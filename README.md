@@ -19,7 +19,11 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 - **Servers**: top Eaglercraft servers, numbered by rank, with one-click Join. Clicking a server opens its own page (`#servers/<address>`): description, tags, compatible versions (read from the owner's own text by Feather Launcher's `scripts/server-versions.mjs`), similar servers, and its live status, message and players, which the page asks the server for (`askServer` in `js/app.js`).
 - **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
 - **Crash dialog**: if a game crashes, Nexus shows the cause and lets you relaunch, copy or open the log, or report it with the Support link.
-- **Settings**: game options, account, privacy, storage usage and notifications. Clearing the gallery or the saved game files means holding the button down for 2 seconds (`js/hold.js`).
+- **Settings**: game options, account, light or dark mode, privacy, storage usage and notifications. Clearing the gallery or the saved game files means holding the button down for 2 seconds (`js/hold.js`).
+
+## Light mode
+
+Settings > Appearance switches between dark (the default) and light, saved in this browser (`nexus.settings`). Light mode is the class `light` on the `html` element, and its colours are in one block near the top of `css/nexus.css`. Colours written `var(--l-name,#dark)` use the one after the comma in dark mode and `--l-name` in light mode: write new ones the same way. The games, the Locker's room and the crash dialog stay dark.
 
 ## Versions
 
