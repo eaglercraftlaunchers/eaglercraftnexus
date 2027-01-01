@@ -81,7 +81,7 @@
     } catch (e) {}
   }
 
-  async function clear() { if (window.caches) await caches.delete(CACHE); try { localStorage.removeItem(INFO); } catch (e) {} }
+  async function clear() { if (window.caches) { await caches.delete(CACHE); await NMods.clear(); } try { localStorage.removeItem(INFO); } catch (e) {} }
 
   window.NGames = {ready, saved, local, fetchInto, check, clear, played: url => note(url, {at: Date.now()}), stale: url => !!(info()[url] || {}).stale};
 })();

@@ -1,6 +1,6 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: launching and running a game.
-   NGame.launch(id, build, {join, world}) (join: a server's address, world: a friend's shared world, see js/ingame.js) writes the Locker profile into the game's storage, downloads the game page with
+   NGame.launch(id, build, {join, world, mod}) (join: a server's address, world: a friend's shared world, see js/ingame.js, mod: {key, name}, see js/mods.js) writes the Locker profile into the game's storage, downloads the game page with
    the green DOWNLOADING bar on Home, then runs it in the Play view (or a new tab, if that's switched on).
    The download is kept (js/games.js), so a version that's been played starts without downloading again.
    While a game runs, its console is watched (it's on the same address as Nexus) so a crash opens the crash dialog,
@@ -87,8 +87,8 @@
     S.sel = {id: v.id, build: b.label};
     if (cur) quit(true);
     const vs = S.vset(v.id), join = opt.join || vs.join || "";
-    const world = opt.world || null;
-    const query = world ? "?nxWorld=" + encodeURIComponent(JSON.stringify(world)) : join ? "?joinServer=" + encodeURIComponent(join) : "";
+    const world = opt.world || null, mod = opt.mod || null;
+    const query = mod ? "?nxMod=" + encodeURIComponent(mod.key) : world ? "?nxWorld=" + encodeURIComponent(JSON.stringify(world)) : join ? "?joinServer=" + encodeURIComponent(join) : "";
     const newTab = vs.newTab == null ? S.settings.newTab : vs.newTab;
     if (newTab) {
       const w = window.open("about:blank", "_blank");
@@ -98,14 +98,18 @@
       remember(v, b); count(v, b);
       if (w) w.location.href = url; else location.href = url;
       if (world) worldHelp(v, world);
+      if (mod) toast("Press Singleplayer to play with " + mod.name);
       return;
     }
     if (location.hash !== "#home") location.hash = "#home";
     const [from] = await Promise.all([download(b, v), syncProfile()]);
     if (!from) { toast("Download cancelled"); return; }
+    /* only sw.js can put a mod into the game, and it only sees the saved copy's address */
+    if (mod && !from.startsWith(NGames.local(b.url))) { toast("The game couldn't be saved on this device, and data packs need that. Free up some space and try again."); return; }
     count(v, b);
-    mount(v, b, from + query);
+    mount(v, b, from + query, mod);
     if (world) worldHelp(v, world);
+    if (mod) modHelp(mod);
   }
   /* games can't open a friend's world by themselves. Up to 1.12 it's in the Multiplayer list (js/ingame.js puts it there);
      newer ones have no such list and ask for the code. The code also helps when the player's game uses another relay. */
@@ -118,10 +122,18 @@
     bar.hidden = false;
     bar.onclick = e => { if (e.target.closest("[data-x]")) bar.hidden = true; if (e.target.closest("[data-code]")) { navigator.clipboard?.writeText(w.code).catch(() => {}); toast("World code copied"); } };
   }
+  function modHelp(mod) {
+    const bar = $("#playTip");
+    bar.innerHTML = `<span>Playing with the <b>${esc(mod.name)}</b> data pack. Press <b>Singleplayer</b> and make a new world. If it warns about experimental features, press <b>Yes</b>. Worlds made with this data pack are kept apart from your other worlds.</span><button type="button" class="msg" data-x aria-label="Close">${ICON.x}</button>`;
+    bar.hidden = false;
+    bar.onclick = e => { if (e.target.closest("[data-x]")) bar.hidden = true; };
+  }
+  /* js/modgame.js, when something about a mod didn't work */
+  addEventListener("message", e => { if (e.origin === location.origin && cur && cur.mod && e.source === cur.frame.contentWindow && e.data && e.data.nexusMod === cur.mod.key) toast(String(e.data.problem)); });
   const changed = () => dispatchEvent(new Event("nexus:game"));
   const count = (v, b) => { if (window.NFeedback) NFeedback.countPlay(v, b); };
 
-  function mount(v, b, url) {
+  function mount(v, b, url, mod) {
     const box = $("#playBox");
     box.innerHTML = `<div class="play-load" id="playLoad"><img src="images/logo.webp" alt=""><b>STARTING ${esc(v.short)}</b><small>Click the game once it appears to give it your keyboard.</small></div>`;
     const f = document.createElement("iframe");
@@ -129,9 +141,9 @@
     f.setAttribute("allowfullscreen", "");
     f.src = url;
     box.appendChild(f);
-    cur = {v, b, url, frame: f, started: Date.now(), log: [], crashed: false};
+    cur = {v, b, url, mod, frame: f, started: Date.now(), log: [], crashed: false};
     remember(v, b);
-    $("#pbImg").src = v.img; $("#pbName").textContent = v.name; $("#pbSub").textContent = [b.label, "Runs in Nexus"].filter(Boolean).join(" · ");
+    $("#pbImg").src = v.img; $("#pbName").textContent = v.name; $("#pbSub").textContent = [b.label, mod ? "With " + mod.name : "Runs in Nexus"].filter(Boolean).join(" · ");
     $("#topGame").textContent = "Playing " + v.name;
     N.paintMe();
     f.addEventListener("load", () => {
@@ -185,7 +197,7 @@
   function crashDialog(c) {
     if (!cur || cur !== c) return;
     notify("Game crash: " + c.v.name, c.cause || "The game stopped with an error.");
-    const log = () => [`Eaglercraft Nexus 1.0.0 crash log`, `Version: ${c.v.name} (${c.b.label || "default"})`, `Game: ${c.url}`, `Browser: ${navigator.userAgent}`, `Time: ${new Date().toString()}`, "", ...c.log].join("\n");
+    const log = () => [`Eaglercraft Nexus 1.0.0 crash log`, `Version: ${c.v.name} (${c.b.label || "default"})`, `Game: ${c.url}`, ...(c.mod ? [`Data pack: ${c.mod.name}`] : []), `Browser: ${navigator.userAgent}`, `Time: ${new Date().toString()}`, "", ...c.log].join("\n");
     const box = openModal(`<div class="crash"><button class="modal-x" data-close>${ICON.x}</button>
       <img class="crash-icon" src="images/crash-icon.webp" alt="">
       <h2>Game Crash Detected</h2>
@@ -198,7 +210,7 @@
         <button class="btn" id="crCopy">${ICON.copy}Copy Crash Log</button><button class="btn" id="crOpen"><svg viewBox="0 0 24 24"><path d="M3 18V6a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM8 13.5h7M12.5 11l2.5 2.5-2.5 2.5"/></svg>Open Crash Log</button>
       </div>
       <p class="foot">If this issue persists, please reach out to <button type="button" id="crReport">Support</button>.</p></div>`);
-    $("#crRe", box).onclick = () => { closeModal(); launch(c.v.id, c.b.label); };
+    $("#crRe", box).onclick = () => { closeModal(); launch(c.v.id, c.b.label, {mod: c.mod}); };
     $("#crCopy", box).onclick = () => { navigator.clipboard?.writeText(log()); toast("Crash log copied"); };
     $("#crOpen", box).onclick = () => { const u = URL.createObjectURL(new Blob([log()], {type: "text/plain"})); window.open(u, "_blank"); };
     $("#crReport", box).onclick = () => NFeedback.open({id: c.v.id, kind: "Crashes or freezes"});
@@ -215,7 +227,7 @@
 
   /* play bar */
   $("#pbFull").onclick = () => { const el = $("#playBox"); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).then(() => { try { cur.frame.contentWindow.focus(); } catch (e) {} }).catch(() => toast("Fullscreen isn't available here")); };
-  $("#pbReload").onclick = () => { if (!cur) return; const {v, b, url} = cur; addPlaytime(); mount(v, b, url); };
+  $("#pbReload").onclick = () => { if (!cur) return; const {v, b, url, mod} = cur; addPlaytime(); mount(v, b, url, mod); if (mod) modHelp(mod); };
   $("#pbTab").onclick = () => { if (!cur) return; const u = cur.url; quit(); window.open(u, "_blank"); };
   $("#pbReport").onclick = () => NFeedback.open();
   $("#pbQuit").onclick = () => quit();

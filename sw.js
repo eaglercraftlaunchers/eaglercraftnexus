@@ -1,5 +1,5 @@
 /* Eaglercraft Nexus: starts saved games from this device instead of downloading them again (service worker), and adds
-   js/ingame.js to each game's page, which tells Nexus what server or world the player is in.
+   js/ingame.js to each game's page, which tells Nexus what server or world the player is in, and js/modgame.js when the game starts with a mod (?nxMod=).
    js/games.js downloads a game into the "nexus-games-v1" cache; the game then opens as games/<path>, which only exists
    here: <path> is the game's own path on the same address (featherlauncher/clients/1.8.8-wasm/index.html).
    Nothing else is touched: Nexus's own pages always come from the network. */
@@ -9,7 +9,7 @@ const ROOT = new URL("games/", self.registration.scope).href;
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
-  if (e.request.method === "GET" && e.request.url.startsWith(ROOT)) e.respondWith(e.request.mode === "navigate" ? game(e).then(watched) : game(e));
+  if (e.request.method === "GET" && e.request.url.startsWith(ROOT)) e.respondWith(e.request.mode === "navigate" ? game(e).then(res => watched(res, new URL(e.request.url).searchParams.has("nxMod"))) : game(e));
 });
 
 async function game(e) {
@@ -25,8 +25,9 @@ async function game(e) {
 
 /* the game's page with js/ingame.js at the start of its <head>. Only the first piece of the page is looked at; if there's
    no <head> in it, the page is left as it is. */
-const HEAD = new TextEncoder().encode(`<script src="${new URL("js/ingame.js?v=1", self.registration.scope).pathname}"></script>`);
-function watched(res) {
+const script = f => `<script src="${new URL(f, self.registration.scope).pathname}?v=1"></script>`;
+const HEAD = new TextEncoder().encode(script("js/ingame.js")), HEAD_MOD = new TextEncoder().encode(script("js/ingame.js") + script("js/modgame.js"));
+function watched(res, mod) {
   if (!res.ok || !res.body || !/html/i.test(res.headers.get("content-type") || "")) return res;
   const headers = new Headers(res.headers);
   headers.delete("content-length");
@@ -37,6 +38,6 @@ function watched(res) {
     const m = /<head(\s[^>]*)?>/i.exec(new TextDecoder("latin1").decode(chunk.subarray(0, 4096)));
     if (!m) return out.enqueue(chunk);
     const at = m.index + m[0].length;
-    out.enqueue(chunk.slice(0, at)); out.enqueue(HEAD); out.enqueue(chunk.subarray(at));
+    out.enqueue(chunk.slice(0, at)); out.enqueue(mod ? HEAD_MOD : HEAD); out.enqueue(chunk.subarray(at));
   }})), {status: res.status, statusText: res.statusText, headers});
 }
