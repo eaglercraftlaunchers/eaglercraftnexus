@@ -260,7 +260,7 @@
     openModal(`<div class="up-pop imp-pop"><button class="modal-x" data-close>${N.ICON.x}</button>
       <h2>${failed.length ? "Import finished with problems" : "Imported from Feather"}</h2>
       ${said.length ? `<p style="margin:0">Brought in: ${esc(said.join(", "))}.</p>` : ""}
-      ${failed.length ? `<p style="margin:0;color:#e5605f">Couldn't import: ${esc(failed.join(", "))}. If a game is open in another tab, close it and import again.</p>` : ""}
+      ${failed.length ? `<p style="margin:0;color:var(--l-red,#e5605f)">Couldn't import: ${esc(failed.join(", "))}. If a game is open in another tab, close it and import again.</p>` : ""}
       ${worlds ? `<p class="muted sm" style="margin:0">Your worlds show up in the Singleplayer list of the version they came from.</p>` : ""}
       <div class="imp-btns"><button class="btn btn-acc" data-close>Done</button></div></div>`);
   }

@@ -39,7 +39,7 @@
   };
 
   /* ---------- state ---------- */
-  const DEF_SETTINGS = {newTab: false, notify: true, sound: true};
+  const DEF_SETTINGS = {theme: "dark", newTab: false, notify: true, sound: true};
   const S = {
     get name() { try { return localStorage.getItem("eag.name") || ""; } catch (e) { return ""; } },
     set name(v) { try { localStorage.setItem("eag.name", v); } catch (e) {} },
@@ -50,6 +50,14 @@
     vset(id) { return Object.assign({build: "", join: "", newTab: null}, (load("nexus.vset", {}))[id] || {}); },
     setVset(id, patch) { const all = load("nexus.vset", {}); all[id] = Object.assign(S.vset(id), patch); save("nexus.vset", all); }
   };
+  /* Light or dark (Settings > Appearance). The colours are in css/nexus.css; a small script in launcher.html's head does
+     this first, so the page never shows in the wrong one. */
+  const paintTheme = () => {
+    const light = S.settings.theme === "light";
+    document.documentElement.classList.toggle("light", light);
+    $('meta[name="theme-color"]').content = light ? "#f6f5f9" : "#0b090d";
+  };
+  addEventListener("storage", e => { if (e.key === "nexus.settings") paintTheme(); });
   const buildOf = (v, label) => v.builds.find(b => b.label === label) || v.builds[0];
   /* a saved version id as people know it: "26.4", "Resent Client" */
   const verName = id => (findVersion(id) || {short: id}).short;
@@ -445,7 +453,7 @@
       <h2 style="margin:0;font-size:24px">Join ${esc(name)}</h2>
       <p class="muted" style="margin:0;font-size:13px">${esc(addr)}</p>
       <label class="muted" style="margin-top:8px">Play with</label>
-      <select id="jnVer" style="height:44px;border-radius:9px;background:#18151b;border:1px solid var(--line2);padding:0 10px;font-size:15px">${ALL_VERSIONS.map(v => v.builds.map(b => `<option value="${esc(v.id)}|${esc(b.label)}" ${v.id === s.id && b.label === buildOf(v, s.build).label ? "selected" : ""}>${esc(v.name)}${b.label ? " (" + esc(b.label) + ")" : ""}</option>`).join("")).join("")}</select>
+      <select id="jnVer" style="height:44px;border-radius:9px;background:var(--l-box,#18151b);border:1px solid var(--line2);padding:0 10px;font-size:15px">${ALL_VERSIONS.map(v => v.builds.map(b => `<option value="${esc(v.id)}|${esc(b.label)}" ${v.id === s.id && b.label === buildOf(v, s.build).label ? "selected" : ""}>${esc(v.name)}${b.label ? " (" + esc(b.label) + ")" : ""}</option>`).join("")).join("")}</select>
       <p class="muted" style="margin:0;font-size:12.5px">Most servers are made for 1.8.8. Some versions open the server list instead of joining straight away.</p>
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px"><button class="btn" id="jnCopy">${ICON.copy}Copy address</button><button class="btn btn-green" id="jnGo">Join</button></div></div>`);
     $("#jnCopy", box).onclick = () => { navigator.clipboard?.writeText(addr).catch(() => {}); toast("Address copied"); };
@@ -480,7 +488,7 @@
         <span class="nw-s">Resent, Astra, Tuff and more</span></a>`;
     $("#news [data-news=changelog]").onclick = e => { e.preventDefault(); openModal(`<div class="up-pop" style="width:min(560px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
       <h2 style="margin:0;font-size:26px">Nexus 1.0.0</h2>
-      <ul style="margin:0;padding-left:18px;line-height:1.7;color:#cfcad4">
+      <ul style="margin:0;padding-left:18px;line-height:1.7;color:var(--l-ink,#cfcad4)">
       <li>Play Eaglercraft 26.4.1, 26.4, 26.3, 26.2, 26.1.2, 1.21.11, 1.20.6, 1.19.4, 1.18.2, 1.17.1, 1.16.5, 1.16.1, 1.15.2, 1.14.4, 1.13.2, 1.12.2, 1.11.2, 1.10.2, 1.9.4 and 1.8.8.</li>
       <li>${new Set(CLIENTS.map(g => g.label)).size} modded clients: pick Modded on the Versions page.</li>
       <li>Pick WASM or JS for versions that have both.</li>
@@ -775,7 +783,7 @@
         $$("input[name=msB]", body).forEach(r => r.onchange = () => { S.setVset(v.id, {build: r.value}); if (S.sel.id === v.id) S.sel = {id: v.id, build: r.value}; paintLaunch(); toast("Build saved"); });
       } else if (t === "mods" || t === "shaders" || t === "resources") {
         const word = {mods: "mod", shaders: "shader pack", resources: "resource pack"}[t];
-        body.innerHTML = bar(`Find a ${word}…`, t === "mods" ? `<button class="sq" title="Up to date" style="color:#4fbf62">${'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.35-5.65M20 4v5h-5"/></svg>'}</button>` : "") + `<p class="mhint">${v.client && t !== "resources" ? "Built into the client" : `0 ${word}s loaded`}</p><div class="mlist">` +
+        body.innerHTML = bar(`Find a ${word}…`, t === "mods" ? `<button class="sq" title="Up to date" style="color:var(--l-green,#4fbf62)">${'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.35-5.65M20 4v5h-5"/></svg>'}</button>` : "") + `<p class="mhint">${v.client && t !== "resources" ? "Built into the client" : `0 ${word}s loaded`}</p><div class="mlist">` +
           head(ICON.plus, t === "mods" ? "3rd Party Mods" : t === "shaders" ? "Shader Packs" : "Resource Packs",
             t === "resources" ? "Add resource packs inside the game: Options > Resource Packs." : v.client ? "This client's " + word + "s are inside the game. Look for its own menu there." : "Vanilla Eaglercraft can't load " + word + "s. The modded clients on the Versions page can.") +
           `<div class="mempty"><b>Nothing here yet</b>${t === "resources" ? "Packs you add in the game stay with this version." : "Nexus can't add " + word + "s to " + esc(v.short) + " from here."}</div></div>`;
@@ -808,7 +816,7 @@
   /* ================= APP SETTINGS ================= */
   const SI = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
   const STABS = [["game", "Game", SI('<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/>')], ["account", "Account", SI('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>')],
-    ["privacy", "Privacy", SI('<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/>')], ["storage", "Storage", SI('<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>')],
+    ["look", "Appearance", SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>')], ["privacy", "Privacy", SI('<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/>')], ["storage", "Storage", SI('<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>')],
     ["import", "Import", SI('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')], ["notifications", "Notifications", SI('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/>')], ["report", "Report a problem", SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/>')], ["about", "About", SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>')]];
   async function appSettings(tab) {
     tab = tab || "game";
@@ -828,6 +836,15 @@
           row(ICON.open, "Open games in a new tab", "Run every version in its own tab instead of inside Nexus. Each version can override this in its own settings.", `<label class="ck">Enabled <input type="checkbox" data-k="newTab" ${st.newTab ? "checked" : ""}></label>`) +
           row('<svg viewBox="0 0 24 24"><path d="M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6"/></svg>', "Sounds", "Play a short sound when a download finishes.", `<label class="ck">Enabled <input type="checkbox" data-k="sound" ${st.sound ? "checked" : ""}></label>`) +
           row('<svg viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/></svg>', "Home version", `Launch on the Home page starts <b>${esc(findVersion(S.sel.id).name)}</b>.`, `<a class="btn" href="#versions" data-close>Change</a>`) + `</div>`;
+      } else if (t === "look") {
+        const mode = (k, name, ico) => `<button type="button" data-theme="${k}" aria-pressed="${st.theme === k}">${SI(ico)}${name}</button>`;
+        body.innerHTML = H("Appearance", "", "") + `<div class="mlist" style="flex:none">` +
+          row(SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>'), "Light or dark", "How Nexus looks. Games keep their own look. This browser remembers what you pick.",
+            `<span class="seg" role="group" aria-label="Light or dark">${mode("light", "Light", '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>')}${mode("dark", "Dark", '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>')}</span>`) + `</div>`;
+        $$("[data-theme]", body).forEach(b => b.onclick = () => {
+          S.settings = Object.assign(S.settings, {theme: b.dataset.theme}); paintTheme();
+          $$("[data-theme]", body).forEach(x => x.setAttribute("aria-pressed", x === b));
+        });
       } else if (t === "account") {
         const a = ACC(), u = a && a.user;
         const pic = u && u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer" style="width:52px;height:52px;border-radius:10px">` : `<span class="ico">${SI('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>')}</span>`;
@@ -879,7 +896,7 @@
         const pct = n => Math.max(n ? .4 : 0, n / quota * 100);
         body.innerHTML = H("Nexus", " Storage", "THIS BROWSER") + `<div class="stor"><div style="display:flex;align-items:center;gap:16px"><b style="font-size:19px">Storage</b><span class="fill"></span><span class="muted sm">${mb(used)} / ${(quota / 1073741824).toFixed(1)} GB used</span></div>
           <div class="stor-bar" style="margin-top:12px">${parts.map(p => `<i style="width:${pct(p[1])}%;background:${p[2]}"></i>`).join("")}</div>
-          <div class="stor-leg">${parts.map(p => `<span><em style="background:${p[2]}"></em>${p[0]} (${mb(p[1])})</span>`).join("")}<span><em style="background:#2b2630"></em>Free (${((quota - used) / 1073741824).toFixed(1)} GB)</span></div></div>
+          <div class="stor-leg">${parts.map(p => `<span><em style="background:${p[2]}"></em>${p[0]} (${mb(p[1])})</span>`).join("")}<span><em style="background:var(--l-edge,#2b2630)"></em>Free (${((quota - used) / 1073741824).toFixed(1)} GB)</span></div></div>
           <div class="mlist" style="flex:none;margin-top:18px">` +
           row(ICON.trash, "Clear the gallery", "Deletes every screenshot you added to the Gallery.", `<button id="asGal"></button>`) +
           row(ICON.folder, "Saved game files", "Versions you've played are kept here so they start without downloading again. Clearing them doesn't touch your worlds or settings.", `<button id="asGames"></button>`) + `</div>`;
@@ -901,7 +918,7 @@
           row(ICON.trash, "Clear notifications", "Empties the list under the bell.", `<button class="btn" id="asNt">Clear</button>`) + `</div>`;
         $("#asNt", body).onclick = () => { save("nexus.notifs", []); paintBell(); toast("Cleared"); };
       } else {
-        body.innerHTML = H("Eaglercraft", " Nexus", "BUILD 1.0.0") + `<div class="mlist" style="flex:none;padding:20px;line-height:1.6;color:#cfcad4">
+        body.innerHTML = H("Eaglercraft", " Nexus", "BUILD 1.0.0") + `<div class="mlist" style="flex:none;padding:20px;line-height:1.6;color:var(--l-ink,#cfcad4)">
           Eaglercraft Nexus plays Eaglercraft right in your browser. The game files are Feather Launcher's copies.
           <br><br>Fan-made. Not affiliated with Mojang or Microsoft. 3D skin viewer: skinview3d (MIT).
           <br><br><a class="btn" href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">View code on GitHub</a></div>`;
@@ -1125,7 +1142,7 @@
     if (a === "del") { await NGallery.del(shot.id); paintGallery(); toast("Deleted"); return; }
     if (a === "dl") { const l = document.createElement("a"); l.href = URL.createObjectURL(shot.blob); l.download = shot.name || "screenshot.png"; l.click(); return; }
     if (a === "copy") { try { const png = shot.blob.type === "image/png" ? shot.blob : await new Promise(ok => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d").drawImage(i, 0, 0); c.toBlob(ok, "image/png"); }; i.src = URL.createObjectURL(shot.blob); }); await navigator.clipboard.write([new ClipboardItem({"image/png": png})]); toast("Copied"); } catch (err) { toast("Your browser can't copy pictures"); } return; }
-    openModal(`<div style="position:relative;max-width:92vw;max-height:88vh"><button class="modal-x" data-close style="background:rgba(0,0,0,.6)">${ICON.x}</button><img src="${it.querySelector("img").src}" alt="" style="max-width:92vw;max-height:88vh;border-radius:10px;display:block"></div>`);
+    openModal(`<div style="position:relative;max-width:92vw;max-height:88vh"><button class="modal-x" data-close style="background:rgba(0,0,0,.6);color:#fff">${ICON.x}</button><img src="${it.querySelector("img").src}" alt="" style="max-width:92vw;max-height:88vh;border-radius:10px;display:block"></div>`);
   };
   $("#gfView").onclick = e => { const b = e.target.closest("[data-v]"); if (b) { GF.view = b.dataset.v; $$("#gfView button").forEach(x => x.classList.toggle("on", x === b)); paintGallery(); } };
   $("#gfSort").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { GF.sort = b.dataset.s; $$("#gfSort button").forEach(x => x.classList.toggle("on", x === b)); paintGallery(); } };
