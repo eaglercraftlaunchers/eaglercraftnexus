@@ -439,15 +439,15 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .view[data-view=locker].on{display:flex;flex-direction:column;padding-bottom:36px} [data-view=locker] .title-row{margin-bottom:26px}
 .lk-top{display:flex;gap:18px;flex:1;min-height:520px}
 /* .lk-room is the whole room picture (1344x756), sized to cover the box like background-size:cover. What's in it is placed in
-   percent of the picture, so the player stays on the red carpet, left of the fox, at every window size. The box shows the part around the two. */
+   percent of the picture, so the player stays on the red carpet, in front of the middle of the fireplace, at every window size. The box shows the part around the two. */
 .lk-view{position:relative;flex:1;min-width:0;border-radius:16px;border:1.5px solid rgba(180,108,240,.45);background:#160a06;overflow:hidden;container-type:size;cursor:grab;touch-action:pan-y;user-select:none} .lk-view:active{cursor:grabbing}
-.lk-room{--w:max(100cqw,100cqh*1344/756);position:absolute;bottom:0;width:var(--w);aspect-ratio:1344/756;left:clamp(100cqw - var(--w),50cqw - var(--w)*.45,0px);background:url(../images/locker-room.webp) 0 0/100% 100%}
+.lk-room{--w:max(100cqw,100cqh*1344/756);position:absolute;bottom:0;width:var(--w);aspect-ratio:1344/756;left:clamp(100cqw - var(--w),50cqw - var(--w)*.4835,0px);background:url(../images/locker-room.webp) 0 0/100% 100%}
 /* the canvas is the 480x640 piece of the picture around the player (SPOT in js/locker.js) */
-.lk-room canvas{position:absolute;left:23.44%;top:11.9%;width:35.714%!important;height:84.656%!important}
+.lk-room canvas{position:absolute;left:26.786%;top:11.9%;width:35.714%!important;height:84.656%!important}
 /* the piece of the picture the shadow is drawn on (SHADE in js/locker.js) */
-.lk-room .lk-shadow{left:29.762%;top:75.397%;width:34.226%!important;height:22.487%!important}
+.lk-room .lk-shadow{left:33.11%;top:75.397%;width:34.226%!important;height:22.487%!important}
 .lk-tag,.lk-turn{background:rgba(10,7,13,.78);border-radius:9px;z-index:2;white-space:nowrap}
-.lk-tag{position:absolute;left:46.6%;top:26.3%;transform:translate(-50%,-100%);padding:5px 13px;font-size:17px;font-weight:600;pointer-events:none}
+.lk-tag{position:absolute;left:49.95%;top:26.3%;transform:translate(-50%,-100%);padding:5px 13px;font-size:17px;font-weight:600;pointer-events:none}
 .lk-turn{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;height:38px;padding:0 18px;font-size:15px;font-weight:600} .lk-turn:hover{background:#2a1a3b}
 .lk-tools{position:absolute;left:14px;top:16px;display:flex;flex-direction:column;gap:4px;z-index:2}
 .lk-tools button{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:#ddb7ff;background:rgba(10,7,13,.72)} .lk-tools button:hover{background:#2a1a3b} .lk-tools button[aria-pressed=false]{color:#9a86ab}

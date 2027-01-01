@@ -92,7 +92,7 @@
   /* the 3D viewer (~470 KB) loads the first time the Locker opens, not with the launcher,
      and stops drawing while another page is showing */
   let viewer = null, walk = false, svLoad = null, yaw = 0, turning = 0;
-  const FRONT = -.35, BACK = Math.PI - .35;
+  const FRONT = -.41, BACK = Math.PI - .41;
   const loadViewer = () => svLoad || (svLoad = new Promise((ok, no) => {
     if (window.skinview3d) return ok();
     const s = document.createElement("script"); s.src = "vendor/skinview3d.bundle.js"; s.async = true;
@@ -103,7 +103,7 @@
      with: level, in the middle of the picture, with this field of view. The player's feet are at SPOT.x, SPOT.y in the picture and
      the player is SPOT.tall pixels high there. From SPOT they stand STEP.right and STEP.back
      Minecraft pixels away (back is toward the fire); .lk-tag in the CSS is placed to match, so move it too. Only the piece x, y, w, h of the picture is drawn, in #lkCanvas (.lk-room canvas in the CSS has the same numbers). */
-  const ROOM = {w: 1344, h: 756, fov: 50}, SPOT = {x: 555, y: 655, tall: 440}, STEP = {right: 5, back: 4}, PIECE = {x: 315, y: 90, w: 480, h: 640};
+  const ROOM = {w: 1344, h: 756, fov: 50}, SPOT = {x: 603, y: 655, tall: 440}, STEP = {right: 5, back: 4}, PIECE = {x: 360, y: 90, w: 480, h: 640};
   function initViewer() {
     if (viewer) { viewer.renderPaused = false; return; }
     if (!window.skinview3d) { loadViewer().then(() => { if (location.hash.startsWith("#locker")) initViewer(); }, () => {}); return; }
@@ -135,7 +135,7 @@
      SHADE of the room picture. Each of its pixels is looked up on the floor (the same camera as the player's), and gets darker the
      closer it is to the feet: tight around them, and soft along a trail away from the fire. It's redrawn only when the player turns.
      The shoes also get darker toward the floor (feetDim), except while walking, when the legs swing out of it. */
-  const SHADE = {x: 400, y: 570, w: 460, h: 170, scale: .5};
+  const SHADE = {x: 445, y: 570, w: 460, h: 170, scale: .5};
   let feetDim = null;
   function groundShadow(x, z, away, eye, perUnit) {
     const cv = $("#lkShadow"), g = cv.getContext("2d"), w = cv.width = SHADE.w * SHADE.scale, h = cv.height = SHADE.h * SHADE.scale;
