@@ -764,6 +764,8 @@
       <div class="mbody" id="msBody"></div></div>`);
     const body = $("#msBody", box);
     const show = t => {
+      /* a client has real mods inside it; every other version gets data packs (js/mods.js), which aren't mods */
+      $(".mnav [data-t=mods]", box).lastChild.textContent = v.client ? "Mods" : "Data Packs";
       tab = t; $$(".mnav [data-t]", box).forEach(b => b.classList.toggle("on", b.dataset.t === t));
       const vs = S.vset(v.id), b = buildOf(v, vs.build || S.sel.build);
       const bar = (ph, extra) => `<div class="mbar"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="${ph}" id="msQ"></label><span class="fill"></span>${extra || ""}<button class="sq" title="Filter">${ICON.filter}</button></div>`;
@@ -773,6 +775,8 @@
         body.innerHTML = bar("Find a build…") + `<p class="mhint">${v.builds.length} build${v.builds.length > 1 ? "s" : ""} available</p><div class="mlist">` +
           v.builds.map(x => `<label class="mrow" style="cursor:pointer"><span class="ico">${x.label === "JS" ? "JS" : "WA"}</span><span class="t"><b>${esc(v.name)}${x.label ? " · " + esc(x.label) : ""}</b><small>${x.label === "JS" ? "JavaScript: works in more browsers, a bit slower" : "WebAssembly: fastest, needs a recent Chrome, Edge or Firefox"}</small></span><span class="r">${mb(x.size)}</span><span class="radio"><input type="radio" name="msB" value="${esc(x.label)}" ${x === b ? "checked" : ""}></span></label>`).join("") + `</div>`;
         $$("input[name=msB]", body).forEach(r => r.onchange = () => { S.setVset(v.id, {build: r.value}); if (S.sel.id === v.id) S.sel = {id: v.id, build: r.value}; paintLaunch(); toast("Build saved"); });
+      } else if (t === "mods" && !v.client) {
+        NMods.tab(v, body);
       } else if (t === "mods" || t === "shaders" || t === "resources") {
         const word = {mods: "mod", shaders: "shader pack", resources: "resource pack"}[t];
         body.innerHTML = bar(`Find a ${word}…`, t === "mods" ? `<button class="sq" title="Up to date" style="color:#4fbf62">${'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.35-5.65M20 4v5h-5"/></svg>'}</button>` : "") + `<p class="mhint">${v.client && t !== "resources" ? "Built into the client" : `0 ${word}s loaded`}</p><div class="mlist">` +

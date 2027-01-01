@@ -855,3 +855,16 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 @media (prefers-reduced-motion:reduce){.hold,.hold-l,.hold-d{transition:none} .hold.on{transform:none}}
 @media (max-width:560px){.mrow:has(>.hold){flex-wrap:wrap} .mrow:has(>.hold) .t{flex-basis:calc(100% - 70px)} .mrow>.hold{width:100%}}
 @media (max-width:480px){.sk .nm{font-size:13px} .lk-capes button{font-size:11px;padding-inline:0} .lk-capes span{letter-spacing:-.03em}}
+
+/* ---------- Data Packs tab (js/mods.js) ---------- */
+.md img.ico{object-fit:cover;image-rendering:auto}
+.md .t a{color:inherit;text-decoration:none} .md .t a:hover{text-decoration:underline}
+.md .t small:not(.md-by){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.4}
+.mrow .md-by{margin-top:5px} .mrow .t .md-by b{color:#cfcad4}
+.md-play{flex:none;min-width:150px;justify-content:center;font-size:13px} .md-play:disabled{opacity:.6;cursor:default}
+.md-filt{padding-top:14px} .md-filt .chips{padding:0 0 8px;gap:8px} .md-filt[hidden]{display:none}
+.md-more{display:flex;margin:16px auto 0} .md-more[hidden]{display:none}
+.md-note{font-size:13px;color:var(--muted);margin:0 0 14px;line-height:1.5} .md-note b{color:#fff}
+.md-src{font-size:12.5px;color:var(--muted);text-align:center;margin:16px 0 12px;line-height:1.5} .md-src a{color:#cfcad4}
+.md-go{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px}
+@media (max-width:640px){.modal .mbar{margin-right:0} .mbar .search{min-width:0} .modal .mnav{padding-right:60px} .modal .mbody{padding:18px 16px;min-height:0} .mlist:has(.md),.mlist:has(.md-go){padding:0 12px} .md-filt .chips{flex-wrap:nowrap;overflow-x:auto} .md-filt .chips button{flex:none} .md{flex-wrap:wrap} .md .t{flex-basis:calc(100% - 70px)} .md-play{width:100%}}
