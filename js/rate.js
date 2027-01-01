@@ -99,13 +99,13 @@
       s.setAttribute("aria-pressed", i + 1 === me);
       s.tabIndex = i + 1 === (hot || me || 1) ? 0 : -1;
     });
-    el.querySelector(".rt-n").innerHTML = avg ? `<b>${avg.toFixed(1)}</b> (${short(t.n)})` : "";
+    el.querySelector(".rt-n").innerHTML = avg ? `<b>${avg.toFixed(1)}</b><span> (${short(t.n)})</span>` : "";
     el.classList.toggle("hot", !!hot);
     if (!hot) return;
     const tip = el.querySelector(".rt-tip"), s = el.querySelectorAll(".rt-s")[hot - 1];
     tip.textContent = LABELS[hot - 1] + (hot === me ? " (yours, pick again to undo)" : "");
-    /* over its star, but never past the card's left edge, which would cut it off */
-    tip.style.left = Math.max(0, s.offsetLeft + s.offsetWidth / 2 - tip.offsetWidth / 2) + "px";
+    /* under its star, but never past the card's right edge, which would cut it off */
+    tip.style.left = Math.min(el.offsetWidth - tip.offsetWidth, s.offsetLeft + s.offsetWidth / 2 - tip.offsetWidth / 2) + "px";
   }
   function make() {
     const el = document.createElement("div");
