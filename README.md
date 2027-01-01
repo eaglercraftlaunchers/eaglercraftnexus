@@ -32,11 +32,13 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 | 1.21.11 | WASM, JS | featherlauncher |
 | 1.20.6 | WASM | featherlauncher-clientextras |
 | 1.19.4 (update U1), 1.18.2 | WASM, JS | featherlauncher-versions3 |
+| 1.17.1 (made by q13x) | WASM | featherlauncher-versions4 |
 | 1.15.2 | WASM, JS | featherlauncher-versions1 / -versions2 |
 | 1.16.5 | JS | featherlauncher-versions2 |
 | 1.16.1 (made by Chromium Client) | WASM | featherlauncher-clientextras |
 | 1.14.4, 1.13.2 | WASM | featherlauncher-versions1 |
 | 1.12.2, 1.8.8 | WASM, JS | featherlauncher |
+| 1.11.2, 1.10.2 (made by q13x) | WASM, JS | featherlauncher-versions3 |
 | 1.9.4 | WASM, JS | featherlauncher-versions1 / -versions2 |
 
 The list lives in `js/versions.js`.
@@ -64,7 +66,7 @@ Eaglercraft keeps its profile in the browser's `localStorage`, which is separate
 
 | Syncs name + skin + cape | Not yet (set them inside the game) |
 |---|---|
-| 1.8.8, 1.9.4, 1.12.2, 1.13.2, 1.16.1, 1.18.2, 1.19.4, 1.21.11, 26.2, 26.3, 26.4, 26.4.1 | 1.14.4, 1.15.2, 1.16.5, 1.20.6, 26.1.2 |
+| 1.8.8, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2, 1.16.1, 1.17.1, 1.18.2, 1.19.4, 1.21.11, 26.2, 26.3, 26.4, 26.4.1 | 1.14.4, 1.15.2, 1.16.5, 1.20.6, 26.1.2 |
 
 1.18.2 takes the name and skin but never draws a custom cape (`noCape` in `js/versions.js`). 1.9.4 (WASM) and 1.19.4 keep the red and blue of a skin or cape the other way round (`rgb` in `TARGETS`).
 

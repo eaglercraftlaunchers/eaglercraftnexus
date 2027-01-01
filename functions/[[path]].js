@@ -6,7 +6,7 @@
    _routes.json limits this to those folders (every call counts towards Cloudflare's free daily limit). Everything else
    is a plain file. A new game repo has to be added both there and in REPOS. */
 const OWNER = "eaglercraftlaunchers";
-const REPOS = ["featherlauncher", "featherlauncher-versions1", "featherlauncher-versions2", "featherlauncher-versions3", "featherlauncher-clientextras"];
+const REPOS = ["featherlauncher", "featherlauncher-versions1", "featherlauncher-versions2", "featherlauncher-versions3", "featherlauncher-versions4", "featherlauncher-clientextras"];
 const TYPES = {html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", wasm: "application/wasm", json: "application/json", png: "image/png"};
 const ASK = ["range", "if-range", "if-none-match", "if-modified-since", "accept-encoding"];
 const KEEP = ["content-type", "content-length", "content-encoding", "content-range", "accept-ranges", "etag", "last-modified", "vary"];

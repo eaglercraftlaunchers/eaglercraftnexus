@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/featherlauncher/*", "/featherlauncher-versions1/*", "/featherlauncher-versions2/*", "/featherlauncher-versions3/*", "/featherlauncher-clientextras/*", "/games/*"],
+  "include": ["/featherlauncher/*", "/featherlauncher-versions1/*", "/featherlauncher-versions2/*", "/featherlauncher-versions3/*", "/featherlauncher-versions4/*", "/featherlauncher-clientextras/*", "/games/*"],
   "exclude": []
 }

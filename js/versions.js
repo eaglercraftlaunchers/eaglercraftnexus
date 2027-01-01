@@ -20,6 +20,7 @@
   const V1 = GH + "featherlauncher-versions1/";
   const V2 = GH + "featherlauncher-versions2/";
   const V3 = GH + "featherlauncher-versions3/";
+  const V4 = GH + "featherlauncher-versions4/";
   const X = GH + "featherlauncher-clientextras/";
   const CR = X + "chromium-26.2/";
   const v = (id, name, img, builds, extra) => Object.assign({id, name, img: "images/versions/" + img + ".webp", builds, syncs: "full"}, extra || {});
@@ -30,6 +31,9 @@
 
   /* 26.4.1's files. Its sounds.epk isn't listed: the game gets that itself once it's running */
   const GAME2641 = ["classes.wasm.gz.bin", "mesh-worker.wasm.gz.bin", "server-worker.wasm.gz.bin", "assets.epk", "classes.wasm-runtime.js", "worker-bootstrap.js", "epk-store.js", "epk-index.js", "eagler-account.js", "srv-resolver.js", "zeus-runtime.js"];
+
+  /* 1.17.1's files, without its sounds.epk for the same reason */
+  const GAME1171 = ["classes.js", "classes.wasm", "assets.epk", "data.epk", "eagler-join.js", "eagler-account.js", "srv-resolver.js"];
 
   window.NEXUS_GAME_HOST = GH;
   window.VERSION_GROUPS = [
@@ -53,6 +57,9 @@
     {id: "1.18", label: "1.18", items: [
       v("1.18.2", "Eaglercraft 1.18.2", "1-18-2", [Object.assign(b("WASM", V3 + "1.18.2-wasm/index.html", 200458159), {files: GAME5}), Object.assign(b("JS", V3 + "1.18.2-js/index.html", 218237148), {files: GAME5})], {note: "Big download", noCape: true})
     ]},
+    {id: "1.17", label: "1.17", items: [
+      v("1.17.1", "Eaglercraft 1.17.1", "1-17-1", [Object.assign(b("WASM", V4 + "1.17.1-wasm/index.html", 99599619), {files: GAME1171})], {note: "Made by q13x", noJoin: true})
+    ]},
     {id: "1.16", label: "1.16", items: [
       v("1.16.5", "EaglercraftX 1.16.5", "1-16-5", [b("JS", V2 + "1.16.5/index.html", 39966220)], {syncs: "none"}),
       /* Chromium Client's 1.16.1. It's plain Minecraft, so it's here and not with the clients */
@@ -70,6 +77,12 @@
     ]},
     {id: "1.12", label: "1.12", items: [
       v("1.12.2", "Eaglercraft 1.12.2", "1-12-2", [b("WASM", FL + "1.12.2-wasm/index.html", 23308600), b("JS", FL + "1.12.2-js/index.html", 44291911)])
+    ]},
+    {id: "1.11", label: "1.11", items: [
+      v("1.11.2", "Eaglercraft 1.11.2", "1-11-2", [Object.assign(b("WASM", V3 + "1.11.2-wasm/index.html", 17407054), {files: ["game-0.bin"]}), Object.assign(b("JS", V3 + "1.11.2-js/index.html", 16126931), {files: ["game-0.bin"]})], {note: "Made by q13x"})
+    ]},
+    {id: "1.10", label: "1.10", items: [
+      v("1.10.2", "Eaglercraft 1.10.2", "1-10-2", [Object.assign(b("WASM", V3 + "1.10.2-wasm/index.html", 16132370), {files: ["game-0.bin"]}), Object.assign(b("JS", V3 + "1.10.2-js/index.html", 14893373), {files: ["game-0.bin"]})], {note: "Made by q13x"})
     ]},
     {id: "1.9", label: "1.9", items: [
       /* WASM keeps its own profile ("_net_norshare_eaglercraft_1.9.4_"); JS shares 1.8.8's ("_eaglercraftX"). Both checked in the game. */
