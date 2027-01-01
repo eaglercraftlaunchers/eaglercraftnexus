@@ -60,6 +60,15 @@ Picking Modded on the Versions page shows a card for each Minecraft version that
 
 To add one: put its art in `images/clients/` (960x540, logo in the middle and not too big, so the buttons don't cover it), add a card to `CLIENTS`, and check in the game that it follows the Locker. A client with its own `localStorageNamespace` needs a line in `TARGETS` in `js/skins.js`. If the game isn't a single page, list its other files in `files` so they're downloaded and saved with it. Chromium has one card on each Minecraft version's page (its 1.16.1 is plain Minecraft, so that's with the Vanilla versions); its 26.2 Standard and Shaders list files with a date in the name, so change those in `js/versions.js` when Feather replaces them. Rust and Live Mods are in featherlauncher-versions3.
 
+## Mods (data packs)
+
+The gear on a version's card > **Mods** lists the data packs on [Modrinth](https://modrinth.com/datapacks) for that version, with each one's maker and license, and **Play with this mod** starts the game with it. 26.3 and 26.4 can do this (`packs` in `js/versions.js`); the other versions say they can't. Data packs add things like world generation, structures, recipes and scripts. Forge and Fabric mods are Java code and can't run in Eaglercraft.
+
+- `js/mods.js`: the list, and getting a pack ready. The list and the files come from Modrinth straight to the player's browser; Nexus keeps no copies. Packs that a mod needs are added with it. The last 10 are kept in the `nexus-mods-v1` cache.
+- `js/modgame.js`: added to the game's page by `sw.js` when the address has `?nxMod=`. These games ignore packs in a world's folder, so it merges the pack into the game's own data (`assets.epk`) as the game reads it. It also works around a bug that crashes worlds when there are scripts. That fix (`FIX`) is made for the exact `server-worker.wasm` in each game file: **if 26.3 or 26.4 is replaced, `FIX` needs a new entry**, or mods with scripts won't open a world.
+- Worlds made with a mod are kept in a database of their own (`worlds_mod_<Modrinth id>`), so a pack can't break normal worlds.
+- Like saved games, this needs `sw.js`, so it doesn't work on localhost (`nexus.localhost` does).
+
 ## How the username, skin and cape reach the game
 
 Eaglercraft keeps its profile in the browser's `localStorage`, which is separate for every website. Nexus and the game files are all served from `eaglercraftlaunchers.github.io`, so they share it: `js/skins.js` (from Feather Launcher) writes the Locker name, skin and cape into every game's profile right before it launches.
