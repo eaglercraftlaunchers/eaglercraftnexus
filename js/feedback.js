@@ -52,6 +52,7 @@
       <div class="rp-go"><button type="submit" class="btn btn-acc" id="rpSend">Send report</button></div></form>`);
     const pickErr = () => err && err.text && err.id === $("#rpV", box).value ? err.text : "";
     const info = () => { $("#rpInfo", box).textContent = `Your browser and device (${device()})${pickErr() ? " and the game's error message are" : " are"} sent with it. Your name and account aren't.`; };
+    NGlide($("#rpV", box)); NGlide($("#rpK", box));
     $("#rpV", box).onchange = info; info();
     $("#rpT", box).focus();
     box.onsubmit = async e => {
