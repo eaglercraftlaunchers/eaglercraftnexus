@@ -1,5 +1,5 @@
 /* ============================================================
-   EAGLERCRAFT NEXUS: data packs, in the Mods tab of a version's settings (versionSettings in js/app.js).
+   EAGLERCRAFT NEXUS: data packs, in the Data Packs tab of a version's settings (versionSettings in js/app.js).
    The list and the packs come straight from Modrinth (modrinth.com) to the player's browser; Nexus keeps no copies.
    Only versions with `packs` in js/versions.js can load them. Play gets the pack (and the packs it needs), sorts out which
    of its files this Minecraft version uses, saves that in the "nexus-mods-v1" cache, and starts the game with ?nxMod=;
@@ -18,16 +18,16 @@
   async function unzip(buf) {
     const d = new Uint8Array(buf), v = new DataView(buf), out = new Map();
     let e = d.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
-    if (e < 0) throw nice("This mod's file isn't a zip Nexus can read.");
+    if (e < 0) throw nice("This data pack's file isn't a zip Nexus can read.");
     let p = v.getUint32(e + 16, true), total = 0;
     for (let n = v.getUint16(e + 10, true); n > 0 && v.getUint32(p, true) === 0x02014b50; n--) {
       const how = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), full = v.getUint32(p + 24, true), nl = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true);
       const name = new TextDecoder().decode(d.subarray(p + 46, p + 46 + nl)).replace(/\\/g, "/");
       p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
       if (name.endsWith("/") || !/^pack\.mcmeta$|(^|\/)data\//.test(name)) continue;
-      if ((total += full) > MAX) throw nice("This mod is too big to load in the browser.");
+      if ((total += full) > MAX) throw nice("This data pack is too big to load in the browser.");
       const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = d.subarray(from, from + size);
-      if (how !== 0 && how !== 8) throw nice("This mod's file isn't a zip Nexus can read.");
+      if (how !== 0 && how !== 8) throw nice("This data pack's file isn't a zip Nexus can read.");
       out.set(name, how ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()) : raw);
     }
     return out;
@@ -48,7 +48,7 @@
   const json = b => JSON.parse(new TextDecoder().decode(b).replace(/^\uFEFF/, ""));
   function choose(zip, fmt) {
     const meta = zip.get("pack.mcmeta"); let m = {};
-    if (!meta) throw nice("This mod's file has no data pack in it.");
+    if (!meta) throw nice("This data pack's file has nothing Nexus can load.");
     try { m = json(meta); } catch (e) { console.warn("[mods] pack.mcmeta", e); }
     const dirs = ["", ...((m.overlays && m.overlays.entries) || []).filter(o => covers(o, fmt)).map(o => o.directory + "/")];
     const files = new Map();
@@ -105,7 +105,7 @@
     }));
   }
 
-  /* ---------- getting a mod ready. Returns its key for ?nxMod= ---------- */
+  /* ---------- getting a pack ready. Returns its key for ?nxMod= ---------- */
   async function newest(project, packs, signal) {
     const all = await get(`project/${encodeURIComponent(project)}/version?loaders=${encodeURIComponent('["datapack"]')}&game_versions=${encodeURIComponent(JSON.stringify([packs.mc]))}`, signal);
     return all.find(x => x.version_type === "release") || all[0] || null;
@@ -115,7 +115,7 @@
     const collect = async (id, depth) => {
       if (seen.has(id)) return; seen.add(id);
       const ver = await newest(id, v.packs, signal);
-      if (!ver) throw nice(depth ? `This mod needs another mod that isn't out for ${v.packs.mc}.` : `This mod has no data pack for ${v.packs.mc}.`);
+      if (!ver) throw nice(depth ? `This data pack needs another one that isn't out for ${v.packs.mc}.` : `This data pack isn't out for ${v.packs.mc}.`);
       if (depth < 4) for (const d of ver.dependencies || []) if (d.dependency_type === "required" && d.project_id) await collect(d.project_id, depth + 1);
       found.push(ver);  /* after the packs it needs, so its files win */
     };
@@ -127,14 +127,14 @@
     const packs = [];
     for (const ver of found) {
       const f = ver.files.find(x => x.primary && /\.zip$/i.test(x.filename)) || ver.files.find(x => /\.zip$/i.test(x.filename)) || ver.files.find(x => x.primary) || ver.files[0];
-      if (!f) throw nice("This mod has no file to download.");
-      if (f.size > MAX) throw nice("This mod is too big to load in the browser.");
+      if (!f) throw nice("This data pack has no file to download.");
+      if (f.size > MAX) throw nice("This data pack is too big to load in the browser.");
       say(`Downloading ${N.mb(f.size)}…`);
       const r = await fetch(f.url, {signal}); if (!r.ok) throw new Error("HTTP " + r.status);
       packs.push(choose(await unzip(await r.arrayBuffer()), v.packs.format));
     }
     const {files, block} = join(packs);
-    if (!files.size) throw nice(`This mod has nothing in it that ${v.packs.mc} can use.`);
+    if (!files.size) throw nice(`This data pack has nothing in it that ${v.packs.mc} can use.`);
     say("Getting it ready…");
     await modernAll(files, v.packs.data);
     const head = new TextEncoder().encode(JSON.stringify({files: [...files].map(([n, d]) => [n, d.length]), block, scripts: [...files.keys()].some(n => /^data\/[^/]+\/function\/.+\.mcfunction$/.test(n))}));
@@ -152,43 +152,44 @@
   function tab(v, body) {
     const can = window.ALL_VERSIONS.filter(x => x.packs);
     if (!v.packs) {
-      body.innerHTML = `<div class="mlist"><div class="mempty"><b>${esc(v.short)} can't load mods from here</b>Data packs work in ${can.map(x => esc(x.short)).join(" and ")}.
-        <div class="md-go">${can.map(x => `<button type="button" class="btn" data-ver="${esc(x.id)}">Mods for ${esc(x.short)}</button>`).join("")}</div></div></div>`;
+      body.innerHTML = `<div class="mlist"><div class="mempty"><b>${esc(v.short)} can't load data packs</b>They work in ${can.map(x => esc(x.short)).join(" and ")}.
+        <div class="md-go">${can.map(x => `<button type="button" class="btn" data-ver="${esc(x.id)}">Data packs for ${esc(x.short)}</button>`).join("")}</div></div></div>`;
       $$("[data-ver]", body).forEach(b => b.onclick = () => { const s = $("#msVer"); s.value = b.dataset.ver; s.onchange({target: s}); });
       return;
     }
     const chips = (list, on, k) => list.map(([id, name]) => `<button type="button" data-${k}="${id}" class="${id === on ? "on" : ""}" aria-pressed="${id === on}">${name}</button>`).join("");
-    body.innerHTML = `<div class="mbar"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="Find a mod…" id="mdQ" aria-label="Find a mod" spellcheck="false" autocomplete="off"></label><span class="fill"></span>
+    body.innerHTML = `<div class="mbar"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="Find a data pack…" id="mdQ" aria-label="Find a data pack" spellcheck="false" autocomplete="off"></label><span class="fill"></span>
         <button type="button" class="sq" id="mdF" title="Filter" aria-label="Filter" aria-expanded="${filters}">${ICON.filter}</button></div>
       <div class="md-filt" id="mdFilt" ${filters ? "" : "hidden"}><div class="chips chips-s">${chips(SORTS, sort, "sort")}</div><div class="chips chips-s">${chips(CATS, cat, "cat")}</div></div>
-      <p class="mhint" id="mdN" role="status">Loading mods…</p>
+      <p class="mhint" id="mdN" role="status">Loading data packs…</p>
+      <p class="md-note"><b>These are data packs, not mods.</b> They add things like new worlds, structures, mobs and recipes. Forge and Fabric mods can't run in Eaglercraft.</p>
       <div class="mlist md-list"><div id="mdL"></div><button type="button" class="btn md-more" id="mdMore" hidden>Show more</button>
-      <p class="md-src">These are data packs from <a href="https://modrinth.com/datapacks" target="_blank" rel="noopener">Modrinth</a>, made by the people named on them. Forge and Fabric mods can't run in Eaglercraft.</p></div>`;
+      <p class="md-src">From <a href="https://modrinth.com/datapacks" target="_blank" rel="noopener">Modrinth</a>, made by the people named on them.</p></div>`;
     const list = $("#mdL", body), count = $("#mdN", body), more = $("#mdMore", body), q = $("#mdQ", body);
     let hits = [], ctl = null, wait;
     async function search(next) {
       if (ctl) ctl.abort();
       const me = ctl = new AbortController();
       more.disabled = true;
-      if (!next) { hits = []; list.innerHTML = ""; more.hidden = true; count.textContent = "Loading mods…"; }
+      if (!next) { hits = []; list.innerHTML = ""; more.hidden = true; count.textContent = "Loading data packs…"; }
       const facets = [["project_type:datapack"], ["versions:" + v.packs.mc]]; if (cat) facets.push(["categories:" + cat]);
       try {
         const r = await get("search?" + new URLSearchParams({query: q.value.trim(), facets: JSON.stringify(facets), index: sort, limit: PAGE, offset: hits.length}), me.signal);
         if (ctl !== me || !list.isConnected) return;
         const from = hits.length; hits.push(...r.hits);
-        count.textContent = r.total_hits ? `${r.total_hits.toLocaleString("en")} mod${r.total_hits === 1 ? "" : "s"} for ${v.packs.mc}` : "0 mods found";
-        if (!r.total_hits) list.innerHTML = `<div class="mempty"><b>No mods match that</b>Try another word or filter.</div>`;
+        count.textContent = r.total_hits ? `${r.total_hits.toLocaleString("en")} data pack${r.total_hits === 1 ? "" : "s"} for ${v.packs.mc}` : "0 data packs found";
+        if (!r.total_hits) list.innerHTML = `<div class="mempty"><b>No data packs match that</b>Try another word or filter.</div>`;
         list.insertAdjacentHTML("beforeend", r.hits.map((h, i) => `<div class="mrow md">
           ${/^https:\/\//.test(h.icon_url || "") ? `<img class="ico" src="${esc(h.icon_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="ico">${ICON.plus}</span>`}
           <span class="t"><b><a href="https://modrinth.com/datapack/${encodeURIComponent(h.slug || h.project_id)}" target="_blank" rel="noopener" title="Open on Modrinth">${esc(h.title)}</a></b><small>${esc(h.description)}</small>
           <small class="md-by">By <b>${esc(h.author)}</b> · ${esc(license(h.license))} · ${short(h.downloads)} downloads</small></span>
-          <button type="button" class="btn md-play" data-i="${from + i}">Play with this mod</button></div>`).join(""));
+          <button type="button" class="btn md-play" data-i="${from + i}">Play with this data pack</button></div>`).join(""));
         more.hidden = hits.length >= r.total_hits;
       } catch (e) {
         if (me.signal.aborted || !list.isConnected) return;
         console.warn("[mods]", e);
         count.textContent = "";
-        if (hits.length) toast("Couldn't load more mods. Try again.");
+        if (hits.length) toast("Couldn't load more data packs. Try again.");
         else { list.innerHTML = `<div class="mempty"><b>Couldn't reach Modrinth</b>Check your internet, then try again. Some ad blockers and school networks block it.<div class="md-go"><button type="button" class="btn">Try again</button></div></div>`; $("button", list).onclick = () => search(); }
       }
       more.disabled = false;
@@ -207,11 +208,11 @@
   }
 
   async function play(hit, v, btn) {
-    if (busy) { toast("A mod is already loading"); return; }
+    if (busy) { toast("A data pack is already loading"); return; }
     busy = hit; btn.disabled = true;
     const was = btn.textContent, say = s => { btn.textContent = s; };
     try {
-      if (!await NGames.ready()) throw nice("Mods can't load in this browser window. Private windows often block them, so try a normal one.");
+      if (!await NGames.ready()) throw nice("Data packs can't load in this browser window. Private windows often block them, so try a normal one.");
       const key = await prepare(hit, v, say);
       /* closed the settings while it was loading: they changed their mind */
       if (!btn.isConnected) return;
@@ -219,7 +220,7 @@
       NGame.launch(v.id, "", {mod: {key, name: hit.title}});
     } catch (e) {
       console.warn("[mods]", e);
-      toast(e.nice ? e.message : "Couldn't load that mod. Check your internet and try again.");
+      toast(e.nice ? e.message : "Couldn't load that data pack. Check your internet and try again.");
     } finally { busy = null; btn.disabled = false; say(was); }
   }
 

@@ -764,6 +764,8 @@
       <div class="mbody" id="msBody"></div></div>`);
     const body = $("#msBody", box);
     const show = t => {
+      /* a client has real mods inside it; every other version gets data packs (js/mods.js), which aren't mods */
+      $(".mnav [data-t=mods]", box).lastChild.textContent = v.client ? "Mods" : "Data Packs";
       tab = t; $$(".mnav [data-t]", box).forEach(b => b.classList.toggle("on", b.dataset.t === t));
       const vs = S.vset(v.id), b = buildOf(v, vs.build || S.sel.build);
       const bar = (ph, extra) => `<div class="mbar"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="${ph}" id="msQ"></label><span class="fill"></span>${extra || ""}<button class="sq" title="Filter">${ICON.filter}</button></div>`;

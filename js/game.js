@@ -105,7 +105,7 @@
     const [from] = await Promise.all([download(b, v), syncProfile()]);
     if (!from) { toast("Download cancelled"); return; }
     /* only sw.js can put a mod into the game, and it only sees the saved copy's address */
-    if (mod && !from.startsWith(NGames.local(b.url))) { toast("The game couldn't be saved on this device, and mods need that. Free up some space and try again."); return; }
+    if (mod && !from.startsWith(NGames.local(b.url))) { toast("The game couldn't be saved on this device, and data packs need that. Free up some space and try again."); return; }
     count(v, b);
     mount(v, b, from + query, mod);
     if (world) worldHelp(v, world);
@@ -124,7 +124,7 @@
   }
   function modHelp(mod) {
     const bar = $("#playTip");
-    bar.innerHTML = `<span>Playing with <b>${esc(mod.name)}</b>. Press <b>Singleplayer</b> and make a new world. If it warns about experimental features, press <b>Yes</b>. Worlds made with this mod are kept apart from your other worlds.</span><button type="button" class="msg" data-x aria-label="Close">${ICON.x}</button>`;
+    bar.innerHTML = `<span>Playing with the <b>${esc(mod.name)}</b> data pack. Press <b>Singleplayer</b> and make a new world. If it warns about experimental features, press <b>Yes</b>. Worlds made with this data pack are kept apart from your other worlds.</span><button type="button" class="msg" data-x aria-label="Close">${ICON.x}</button>`;
     bar.hidden = false;
     bar.onclick = e => { if (e.target.closest("[data-x]")) bar.hidden = true; };
   }
@@ -197,7 +197,7 @@
   function crashDialog(c) {
     if (!cur || cur !== c) return;
     notify("Game crash: " + c.v.name, c.cause || "The game stopped with an error.");
-    const log = () => [`Eaglercraft Nexus 1.0.0 crash log`, `Version: ${c.v.name} (${c.b.label || "default"})`, `Game: ${c.url}`, ...(c.mod ? [`Mod: ${c.mod.name}`] : []), `Browser: ${navigator.userAgent}`, `Time: ${new Date().toString()}`, "", ...c.log].join("\n");
+    const log = () => [`Eaglercraft Nexus 1.0.0 crash log`, `Version: ${c.v.name} (${c.b.label || "default"})`, `Game: ${c.url}`, ...(c.mod ? [`Data pack: ${c.mod.name}`] : []), `Browser: ${navigator.userAgent}`, `Time: ${new Date().toString()}`, "", ...c.log].join("\n");
     const box = openModal(`<div class="crash"><button class="modal-x" data-close>${ICON.x}</button>
       <img class="crash-icon" src="images/crash-icon.webp" alt="">
       <h2>Game Crash Detected</h2>

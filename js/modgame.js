@@ -1,5 +1,5 @@
 /* ============================================================
-   EAGLERCRAFT NEXUS: starts Eaglercraft 26.3 and 26.4 with a data pack (js/mods.js, the Mods tab of a version's settings).
+   EAGLERCRAFT NEXUS: starts Eaglercraft 26.3 and 26.4 with a data pack (js/mods.js, the Data Packs tab of a version's settings).
    sw.js adds this to the game's page when its address has ?nxMod=<pack>, before the game. It also runs in the worker
    that plays singleplayer worlds, which has its own copy of the game's data.
 
@@ -23,7 +23,7 @@
   /* ---------- the pack, as js/mods.js saved it: {files: [[path, size]], block: [filters], scripts}, then the files ---------- */
   const load = async () => {
     const hit = await (await caches.open(CACHE)).match(self.location.origin + "/nexus-mod/" + key);
-    if (!hit) throw new Error("This mod's files were cleared. Start it from Nexus again.");
+    if (!hit) throw new Error("This data pack's files were cleared. Start it from Nexus again.");
     const b = await hit.arrayBuffer(), n = new DataView(b).getUint32(0), head = JSON.parse(text(new Uint8Array(b, 4, n)));
     let p = 4 + n;
     head.files = new Map(head.files.map(([path, size]) => { const d = new Uint8Array(b, p, size); p += size; return [path, d]; }));
@@ -50,7 +50,7 @@
     let count = -1, extra = 0;
     for (let i = 0; i < start; i++) if (d[i + 1] === 72 && d[i + 2] === 69 && d[i + 3] === 65 && d[i + 4] === 68 && (d[i] === 62 || d[i] === 48)) extra++;
     for (let i = 8; i + 4 < start; i++) if (v.getUint32(i) === old.size + extra) { count = i; break; }
-    if (!old.size || count < 0) throw new Error("This version's files have changed, so Nexus can't add mods to it.");
+    if (!old.size || count < 0) throw new Error("This version's files have changed, so Nexus can't add data packs to it.");
 
     const cut = new Set(), add = [];
     const rules = (block || []).map(r => [new RegExp("^(?:" + (r.namespace || ".*") + ")$"), new RegExp("^(?:" + (r.path || ".*") + ")$")]);
@@ -112,7 +112,7 @@
     if (/(^|\/)server-worker\.wasm(\?|$)/.test(url)) return swap("application/wasm", async b => {
       if (!(await pack()).scripts) return b;
       const out = await fixScripts(b);
-      if (!out) { tell("This version of the game can't run this mod's scripts, so its world may not open."); }
+      if (!out) { tell("This version of the game can't run this data pack's scripts, so its world may not open."); }
       return out || b;
     });
     return res;
@@ -127,7 +127,7 @@
       parts = [`self.__nxMod=${JSON.stringify(key)};importScripts(${JSON.stringify(MINE)});\n`, ...parts];
     return Reflect.construct(T, parts ? [parts, opt] : [], target === window.Blob ? T : target);
   }});
-  /* worlds of their own, one set for each mod */
+  /* worlds of their own, one set for each pack */
   const worlds = "worlds_mod_" + key.split("~")[0].replace(/[^\w-]/g, "");
   let opts;
   Object.defineProperty(window, "eaglercraftXOpts", {configurable: true, enumerable: true, get: () => opts,
