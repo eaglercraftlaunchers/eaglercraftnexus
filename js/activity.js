@@ -98,7 +98,7 @@
   /* ---------- friends' ---------- */
   let theirs = new Map(), lookedAt = 0, looking = null, names = null;
   const tell = () => dispatchEvent(new Event("nexus:activity"));
-  const watching = () => ready() && !document.hidden && (location.hash.startsWith("#relay") || !!$("#win.fr-open"));
+  const watching = () => ready() && !document.hidden && (location.hash.startsWith("#messages") || !!$("#win.fr-open"));
   function look(force) {
     if (!ready() || !F.friends.length) return Promise.resolve();
     if (looking) return looking;

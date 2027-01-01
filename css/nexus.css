@@ -462,7 +462,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 /* phones: the skin upload popup stacks, so its Save button stays on the screen */
 @media (max-width:640px){.up-skin{min-width:0;flex-direction:column;gap:14px;padding:28px 20px 22px} .up-skin .up-prev{width:100%;height:130px} .up-skin .up-prev canvas{height:110px} .up-skin .up-f{flex:none;min-width:0} .up-skin input[type=text]{width:100%;min-width:0} .up-skin .rr{flex-wrap:wrap;gap:14px 18px}}
 
-/* ---------- relay (js/relay.js): laid out like Discord's direct messages ---------- */
+/* ---------- messages (js/relay.js): laid out like Discord's direct messages ---------- */
 .view-relay.on{display:flex}
 .rl-list{width:320px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .rl-title{font-size:27px;font-weight:800;margin:30px 20px 16px} .rl-title span{font-weight:400}
@@ -785,7 +785,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .mrow .t small b{display:inline;font-size:inherit;font-weight:700}
 .login-err.info{color:#cfc4ea}
 
-/* Friends and Relay when signed out */
+/* Friends and Messages when signed out */
 .fr-find[hidden]{display:none}
 .lock-note{margin-top:60px}
 .lock-btns{display:flex;gap:10px;justify-content:center;margin-top:18px}

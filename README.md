@@ -15,7 +15,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 - **Home**: the Launch button (with a download bar), your latest versions, the busiest servers, and a news feed. The Friends button at the top right opens the friends list on the right.
 - **Versions**: every version as a card, with a search and a dropdown next to it, Vanilla or Modded (the modded clients, see Clients below). Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch).
 - **Locker**: your player in 3D in the fireplace room (`images/locker-room.webp`), with tabs for capes, skins (upload, a Java player's skin, starters, favorites and history) and your username. Picking something only tries it on; **Save look** keeps it. The capes are Nexus's own pixel art, in `js/capes.js`.
-- **Relay**: text messages between friends, laid out like Discord's direct messages. See Friends and messages below.
+- **Messages**: text messages between friends, laid out like Discord's direct messages. See Friends and messages below.
 - **Servers**: top Eaglercraft servers, numbered by rank, with one-click Join. Clicking a server opens its own page (`#servers/<address>`): description, tags, compatible versions (read from the owner's own text by Feather Launcher's `scripts/server-versions.mjs`), similar servers, and its live status, message and players, which the page asks the server for (`askServer` in `js/app.js`).
 - **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
 - **Crash dialog**: if a game crashes, Nexus shows the cause and lets you relaunch, copy or open the log, or report it with the Support link.
@@ -109,7 +109,7 @@ Each new account is labelled with the launcher it was made in (Firestore `signup
 - **Plays**: `nexusplays/<build>`, one count per build, added to by `js/feedback.js` when a game launches.
 - **Problem reports**: `nexusreports/<id>`, sent from "Report a problem" (Settings, the bar under a game, and the Support link in the crash dialog).
 - **Audit log**: deletes made here, in the `audit` collection shared with Feather, marked `app: "nexus"`.
-- **Chat reports** and **Chat bans**: reports about Relay messages (`nexuschatreports`) and who can't send messages (`nexusbans`). Separate from Feather's.
+- **Chat reports** and **Chat bans**: reports about chat messages (`nexuschatreports`) and who can't send messages (`nexusbans`). Separate from Feather's.
 
 The Firestore rules for all of this are in Feather's `firestore.rules`.
 

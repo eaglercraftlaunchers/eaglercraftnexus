@@ -14,7 +14,7 @@
    Every message goes through js/chatfilter.js before it's sent and again when it's shown.
 
    Cost (Firebase's free plan, shared with Feather: 50,000 reads and 20,000 writes a day): a message is 2 writes. New
-   messages are looked for every minute (1 read), every 20 seconds on the Relay page, and every 3 to 20 seconds in an open
+   messages are looked for every minute (1 read), every 20 seconds on the Messages page, and every 3 to 20 seconds in an open
    chat. The friends list (1 read a friend) is loaded again every 5 minutes. Everything stops while the tab is hidden.
 
    window.NFriends.state: "off" (signed out), "loading", "name" (needs a username nobody else has; see .why), "setup" (the
@@ -117,7 +117,7 @@
     inbox = fields(box); them = list; loadedAt = Date.now();
     if (pic && pic !== me.face) { me.face = pic; commit([{update: {name: doc("nexusprofiles", uid), fields: {face: str(pic)}}, updateMask: {fieldPaths: ["face"]}, currentDocument: {exists: true}}]).catch(e => console.warn("[friends] face", e)); }
     build(); set("ready", why);
-    if (location.hash.startsWith("#relay")) previews();
+    if (location.hash.startsWith("#messages")) previews();
   }
   function refresh() {
     if (!user()) return Promise.resolve();
@@ -128,7 +128,7 @@
       if (mineRun === run && F.state !== "ready") set(e.denied ? "setup" : "error");
     }).finally(() => { if (mineRun === run) { loading = null; plan(); } });
   }
-  /* the newest message of each chat for the Relay list: read once, then again when something new arrives */
+  /* the newest message of each chat for the Messages list: read once, then again when something new arrives */
   async function previews() {
     const mineRun = run, unread = inbox.unread || {}, want = F.friends.filter(f => !last.has(f.id) || (unread[f.id] || 0) > (last.get(f.id) || {t: 0}).t).slice(0, 40);
     if (!want.length) return;
@@ -137,7 +137,7 @@
   }
   const note = (id, m) => { const l = last.get(id); if (!l || m.t >= l.t) last.set(id, {text: clean(m.text), mine: m.by === user().uid, t: m.t}); };
 
-  const relay = () => location.hash.startsWith("#relay");
+  const relay = () => location.hash.startsWith("#messages");
   function plan() { clearTimeout(timer); timer = setTimeout(tick, relay() ? 20000 : 60000); }
   async function tick() {
     if (document.hidden || !user() || loading) return plan();
@@ -156,8 +156,8 @@
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && user() && F.state !== "off") tick(); });
   addEventListener("nexus:view", e => {
-    if (F.state === "off" || F.state === "loading" || !["home", "relay"].includes(e.detail)) return;
-    if (F.state !== "ready" || Date.now() - loadedAt > 60000) refresh(); else { if (e.detail === "relay") previews(); plan(); }
+    if (F.state === "off" || F.state === "loading" || !["home", "messages"].includes(e.detail)) return;
+    if (F.state !== "ready" || Date.now() - loadedAt > 60000) refresh(); else { if (e.detail === "messages") previews(); plan(); }
   });
 
   /* wait for the account's own username to arrive before using the one in this browser */

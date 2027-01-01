@@ -1,6 +1,6 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: the launcher's pages (everything but the Locker, js/locker.js, and running a game, js/game.js).
-   One page; the #hash picks the view (#home, #versions, #locker, #relay, #servers, #gallery, #play; #versions/modded opens the modded clients, #versions/modded/1.8 the ones for 1.8,
+   One page; the #hash picks the view (#home, #versions, #locker, #messages, #servers, #gallery, #play; #versions/modded opens the modded clients, #versions/modded/1.8 the ones for 1.8,
    #servers/<address> a server's own page).
    Everything is kept in this browser's localStorage ("nexus.*"), apart from the username and skin, which use the
    keys the games read ("eag.name", "eag.skin", see js/skins.js).
@@ -181,25 +181,25 @@
   }
 
   const signedIn = () => !!(ACC() && ACC().user);
-  /* the account form in a popup (Settings, and the Friends / Relay sign-in prompts) */
+  /* the account form in a popup (Settings, and the Friends / Messages sign-in prompts) */
   function authModal(mode, after) {
     const box = openModal(`<div class="up-pop auth-pop"><button class="modal-x" data-close>${ICON.x}</button><div id="auHost"></div></div>`);
     authForm($("#auHost", box), mode, {wide: true, done: () => { closeModal(); paintMe(); toast(mode === "up" ? "Account created" : "Signed in"); if (after) after(); }});
   }
-  /* what Friends and Relay show to someone who isn't signed in */
+  /* what Friends and Messages show to someone who isn't signed in */
   const LOCK_ICON = '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
-  const lockNote = what => `<div class="side-note lock-note">${LOCK_ICON}Sign in to use ${what}<small>${what === "Relay" ? "Chat with your friends once you have a Nexus account." : "Add friends and chat with them once you have a Nexus account."}</small>
+  const lockNote = what => `<div class="side-note lock-note">${LOCK_ICON}Sign in to use ${what}<small>${what === "Messages" ? "Chat with your friends once you have a Nexus account." : "Add friends and chat with them once you have a Nexus account."}</small>
     <span class="lock-btns"><button type="button" class="btn btn-acc" data-auth="in">Sign in</button><button type="button" class="btn" data-auth="up">Create account</button></span></div>`;
   document.addEventListener("click", e => { const b = e.target.closest(".lock-note [data-auth]"); if (b) authModal(b.dataset.auth); });
-  addEventListener("nexus:account", () => { paintFriends(); if (location.hash.startsWith("#relay")) paintRelay(); });
+  addEventListener("nexus:account", () => { paintFriends(); if (location.hash.startsWith("#messages")) paintRelay(); });
   /* friends, requests or messages changed */
   let toldName = "";
   addEventListener("nexus:friends", () => {
-    paintFriends(); if (location.hash.startsWith("#relay")) paintRelay();
+    paintFriends(); if (location.hash.startsWith("#messages")) paintRelay();
     $("#rlDot").hidden = $("#frDot").hidden = !NFriends.unread && !NFriends.requests.length;
     if (NFriends.why && NFriends.why !== toldName && S.name) { toldName = NFriends.why; toast(NFriends.why); }
   });
-  /* what Friends and Relay show while friends can't be used; "" when they can */
+  /* what Friends and Messages show while friends can't be used; "" when they can */
   function friendsNote(what) {
     if (!signedIn()) return ACC() && !ACC().ready ? note("Loading…") : lockNote(what);
     const st = NFriends.state;
@@ -209,7 +209,7 @@
     if (st === "error") return note("Friends couldn't load", "Check your internet, or turn off your ad blocker for this site.", `<button type="button" class="btn" data-refriend>Try again</button>`);
     return note("Loading…");
   }
-  addEventListener("nexus:activity", () => { paintFriends(); if (location.hash.startsWith("#relay")) paintRelay(); });
+  addEventListener("nexus:activity", () => { paintFriends(); if (location.hash.startsWith("#messages")) paintRelay(); });
   const note = (t, small, btn) => `<div class="side-note lock-note">${esc(t)}${small ? `<small>${esc(small)}</small>` : ""}${btn ? `<span class="lock-btns">${btn}</span>` : ""}</div>`;
   document.addEventListener("click", e => { if (e.target.closest("[data-rename]")) renameDialog(); if (e.target.closest("[data-refriend]")) NFriends.refresh(); });
 
@@ -298,10 +298,11 @@
   document.addEventListener("pointerdown", e => { if (!e.target.closest(".pop,.notif,[aria-haspopup],#bellBtn,.vc-dd")) { closePops(); $$(".vc-ddl").forEach(l => l.hidden = true); } });
 
   /* ---------- router ---------- */
-  const VIEWS = ["home", "versions", "locker", "relay", "servers", "gallery", "play"];
+  const VIEWS = ["home", "versions", "locker", "messages", "servers", "gallery", "play"];
   const SIDE = {home: "home", gallery: "gallery"};
   function route() {
     closePops();
+    if (/^#relay(\/|$)/.test(location.hash)) history.replaceState(history.state, "", "#messages" + location.hash.slice(6)); /* Messages' old address */
     let [v, sub, fam] = location.hash.slice(1).split("/");
     if (v === "clients") { v = "versions"; sub = "modded"; } /* the clients' old address */
     v = v || "home";
@@ -316,7 +317,7 @@
     if (v === "versions") setType(VTYPES[sub] ? sub : vtype, fam);
     if (v === "servers") showServer(sub);
     if (v === "gallery") paintGallery();
-    if (v === "relay") paintRelay();
+    if (v === "messages") paintRelay();
     if (v === "home") paintHome();
     if (v !== "versions" || lastView !== v) window.dispatchEvent(new CustomEvent("nexus:view", {detail: v})); /* its own pages aren't new views */
     lastView = v;
@@ -538,7 +539,7 @@
   $("#frList").onclick = async e => {
     const b = e.target.closest("[data-fr]"), row = e.target.closest(".fr[data-id]"); if (!b || !row) return;
     const id = row.dataset.id, a = b.dataset.fr, F = NFriends, f = F.friends.concat(F.requests, F.sent).find(x => x.id === id); if (!f) return;
-    if (a === "chat") { location.hash = "#relay/" + id; return; }
+    if (a === "chat") { location.hash = "#messages/" + id; return; }
     if (a === "join") { NActivity.join(f); return; }
     if (a === "more") { const r = b.getBoundingClientRect(); friendMenu(f, r.left, r.bottom + 6); return; }
     b.disabled = true;
@@ -563,7 +564,7 @@
     p.onclick = ev => {
       const a = ev.target.closest("[data-a]")?.dataset.a; if (!a) return;
       p.remove();
-      if (a === "msg") location.hash = "#relay/" + f.id;
+      if (a === "msg") location.hash = "#messages/" + f.id;
       if (a === "invite") NActivity.invite(f);
       if (a === "best") NFriends.pin(f.id);
       if (a === "nick") askNick(f);
@@ -572,9 +573,9 @@
     };
   }
 
-  /* ================= RELAY =================
+  /* ================= MESSAGES =================
      js/relay.js draws the page */
-  function paintRelay() { const wait = friendsNote("Relay"); if (wait) NRelay.lock(wait); else NRelay.paint(); }
+  function paintRelay() { const wait = friendsNote("Messages"); if (wait) NRelay.lock(wait); else NRelay.paint(); }
   $("#rlNew").onclick = () => {
     if (!signedIn()) { authModal("in"); return; }
     if (NFriends.state !== "ready") return;

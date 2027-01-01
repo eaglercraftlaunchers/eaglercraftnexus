@@ -11,7 +11,7 @@
    - nexusplays/<build> = {n, v, b} and nexusreports/<id>: play counts and problem reports (js/feedback.js)
    - audit/<id> = {by, byName, act, target, note, t, app: "nexus"}: deletes made here, written in the same commit as the
      delete, so the log can't miss one. The log is shared with Feather, whose own entries have no app.
-   - nexuschatreports/<id>, nexusbans/<uid>: reports about Relay messages and who can't send any (js/friends.js).
+   - nexuschatreports/<id>, nexusbans/<uid>: reports about chat messages and who can't send any (js/friends.js).
      A reported chat can be read here (nexusflags/<chat id>); the others can't. Feather's chat has its own.
    ============================================================ */
 (function () {
@@ -184,7 +184,7 @@
       <div class="ad-acts"><button type="button" class="btn" data-real="${esc(r.id)}">Check the real chat</button>
       ${banned(r.about) ? `<button type="button" class="btn" data-unban="${esc(r.about)}">Unban</button>` : `<button type="button" class="btn btn-red" data-ban="${esc(r.id)}">Ban from chat</button>`}
       ${r.status === "done" ? "" : `<button type="button" class="btn" data-done="${esc(r.id)}">Mark done</button>`}
-      <button type="button" class="btn" data-delchat="${esc(r.id)}">Delete</button></div></li>`).join("")}</ul>` : `<p class="ad-note" style="margin:0">No chat reports. When a player reports messages in Relay, they show up here.</p>`}</section>
+      <button type="button" class="btn" data-delchat="${esc(r.id)}">Delete</button></div></li>`).join("")}</ul>` : `<p class="ad-note" style="margin:0">No chat reports. When a player reports a chat in Messages, they show up here.</p>`}</section>
       <p class="ad-note">Only Nexus's chat is here. Reports from Feather's chat are on <a href="${FEATHER_ADMIN}#chat" target="_blank" rel="noopener">Feather's admin page</a>.</p>`;
   }
   const bansPage = () => title("CHAT BANS") + `<section class="ad-card">${!bans ? RULES : bans.length ? `<ul class="ad-reps">${bans.map(b => `<li><h2>${esc(b.name)}</h2>

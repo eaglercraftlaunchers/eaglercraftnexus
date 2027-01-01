@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* The launcher used to be at this address: its old links (./#versions), and the installed app, go straight to it */
-if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(location.hash) || ["standalone", "window-controls-overlay"].some(m => matchMedia("(display-mode: " + m + ")").matches) || navigator.standalone)
+if (/^#(home|versions|locker|messages|relay|servers|gallery|clients|play)(\/|$)/.test(location.hash) || ["standalone", "window-controls-overlay"].some(m => matchMedia("(display-mode: " + m + ")").matches) || navigator.standalone)
   location.replace("https://eaglercraftnexus.pages.dev/" + location.hash);
 </script>
 <title>Eaglercraft Nexus: best of Eaglercraft, one launcher</title>
@@ -89,11 +89,11 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
     <div class="shot"><img src="images/welcome/friends.webp" alt="An example chat between two friends in Nexus, with the friends list on the left and a profile on the right" width="1600" height="897" loading="lazy"></div>
     <ul class="facts">
       <li><h3>Add by username</h3><p>Type a friend's Nexus username to send a request. Once they accept, you're on each other's list.</p></li>
-      <li><h3>Chat in Relay</h3><p>Send messages and emoji. Your friend's profile sits beside the chat, with their skin's face and bio.</p></li>
+      <li><h3>Chat in Messages</h3><p>Send messages and emoji. Your friend's profile sits beside the chat, with their skin's face and bio.</p></li>
       <li><h3>Keep your best friends on top</h3><p>Pin the people you talk to most, and give anyone a nickname that only you can see.</p></li>
       <li><h3>Only friends can message you</h3><p>Chats are filtered for bad words, links, emails and phone numbers. You can block or report someone from the chat.</p></li>
     </ul>
-    <a class="btn btn-line" href="https://eaglercraftnexus.pages.dev/#relay" data-launch="relay">Open Relay</a>
+    <a class="btn btn-line" href="https://eaglercraftnexus.pages.dev/#messages" data-launch="messages">Open Messages</a>
   </section>
 
   <section class="wrap sec last">
@@ -112,7 +112,7 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
       <a href="https://eaglercraftnexus.pages.dev/#locker" data-launch="locker">Locker</a>
       <a href="https://eaglercraftnexus.pages.dev/#servers" data-launch="servers">Servers</a>
       <a href="https://eaglercraftnexus.pages.dev/#gallery" data-launch="gallery">Gallery</a>
-      <a href="https://eaglercraftnexus.pages.dev/#relay" data-launch="relay">Relay</a>
+      <a href="https://eaglercraftnexus.pages.dev/#messages" data-launch="messages">Messages</a>
       <a href="https://github.com/eaglercraftlaunchers/eaglercraftnexus" target="_blank" rel="noopener">Code</a>
     </nav>
     <p>Fan-made. Not an official Minecraft product, and not affiliated with Mojang or Microsoft.</p>
@@ -131,7 +131,7 @@ if (/^#(home|versions|locker|relay|servers|gallery|clients|play)(\/|$)/.test(loc
   </div>
 </div>
 
-<script src="js/analytics.js?v=3"></script>
+<script src="js/analytics.js?v=4"></script>
 <script src="js/welcome.js?v=10"></script>
 </body>
 </html>
