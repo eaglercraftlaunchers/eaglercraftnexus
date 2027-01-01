@@ -67,7 +67,7 @@
   function paintBell() { $("#bellDot").hidden = !load("nexus.notifs", []).some(n => !n.read); }
   if (!localStorage.getItem("nexus.notifs")) save("nexus.notifs", [
     {t: "Welcome to Eaglercraft Nexus", s: "Pick a version, set your skin in the Locker, and press Launch.", at: Date.now(), read: false},
-    {t: "Eaglercraft 26.4 is ready", s: "The newest Eaglercraft update plays right in Nexus.", at: Date.now() - 1000, read: false}
+    {t: "Eaglercraft 26.4.1 is ready", s: "The newest Eaglercraft update plays right in Nexus.", at: Date.now() - 1000, read: false}
   ]);
 
   /* ---------- skin heads ---------- */
@@ -458,13 +458,13 @@
       <a class="card nw-log" href="#" data-news="changelog">
         <img class="nw-logo" src="images/logo.webp" alt="">
         <div class="nw-tx"><b class="nw-h">CHANGELOG</b><small>v1.0.0</small>
-          <ul><li>1.8.8 to 26.4 update</li><li>Locker skins support</li><li>Crash detection &amp; gallery</li></ul>
+          <ul><li>1.8.8 to 26.4.1 update</li><li>Locker skins support</li><li>Crash detection &amp; gallery</li></ul>
           <span class="nw-btn">READ MORE</span></div>
         <span class="open">${ICON.open}</span></a>
       <a class="card nw-ver" href="#versions" data-news="v264">
         <span class="tag green">NEW VERSION!</span>
         <span class="nw-a">Newest Eaglercraft version:</span>
-        <b class="nw-n">26.4</b>
+        <b class="nw-n">26.4.1</b>
         <span class="nw-r">Ready in <img src="images/logo-sm.webp" alt=""> Nexus</span>
         <span class="nw-new">NEW!</span>
         <span class="open">${ICON.open}</span></a>
@@ -480,7 +480,7 @@
     $("#news [data-news=changelog]").onclick = e => { e.preventDefault(); openModal(`<div class="up-pop" style="width:min(560px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
       <h2 style="margin:0;font-size:26px">Nexus 1.0.0</h2>
       <ul style="margin:0;padding-left:18px;line-height:1.7;color:#cfcad4">
-      <li>Play Eaglercraft 26.4, 26.3, 26.2, 26.1.2, 1.21.11, 1.20.6, 1.19.4, 1.18.2, 1.16.5, 1.16.1, 1.15.2, 1.14.4, 1.13.2, 1.12.2, 1.9.4 and 1.8.8.</li>
+      <li>Play Eaglercraft 26.4.1, 26.4, 26.3, 26.2, 26.1.2, 1.21.11, 1.20.6, 1.19.4, 1.18.2, 1.16.5, 1.16.1, 1.15.2, 1.14.4, 1.13.2, 1.12.2, 1.9.4 and 1.8.8.</li>
       <li>${new Set(CLIENTS.map(g => g.label)).size} modded clients: pick Modded on the Versions page.</li>
       <li>Pick WASM or JS for versions that have both.</li>
       <li>The Locker's username, skin and cape are put into most versions before they start.</li>

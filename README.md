@@ -1,6 +1,6 @@
 # Eaglercraft Nexus
 
-A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4**, set your username and skin in the **Locker**, and press **Launch**. Your name and skin are put into the game before it starts.
+A browser launcher for Eaglercraft. Pick a version from **1.8.8 to 26.4.1**, set your username and skin in the **Locker**, and press **Launch**. Your name and skin are put into the game before it starts.
 
 **Play:** https://eaglercraftnexus.pages.dev · **Welcome page:** https://eaglercraftlaunchers.github.io/eaglercraftnexus/
 
@@ -25,6 +25,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 
 | Version | Builds | Game files |
 |---|---|---|
+| 26.4.1 (made by q13x) | WASM | featherlauncher-versions3 |
 | 26.4 | WASM | featherlauncher-versions1 |
 | 26.3, 26.2 | single | featherlauncher |
 | 26.1.2 | WASM | featherlauncher-versions1 |
@@ -63,7 +64,7 @@ Eaglercraft keeps its profile in the browser's `localStorage`, which is separate
 
 | Syncs name + skin + cape | Not yet (set them inside the game) |
 |---|---|
-| 1.8.8, 1.9.4, 1.12.2, 1.13.2, 1.16.1, 1.18.2, 1.19.4, 1.21.11, 26.2, 26.3, 26.4 | 1.14.4, 1.15.2, 1.16.5, 1.20.6, 26.1.2 |
+| 1.8.8, 1.9.4, 1.12.2, 1.13.2, 1.16.1, 1.18.2, 1.19.4, 1.21.11, 26.2, 26.3, 26.4, 26.4.1 | 1.14.4, 1.15.2, 1.16.5, 1.20.6, 26.1.2 |
 
 1.18.2 takes the name and skin but never draws a custom cape (`noCape` in `js/versions.js`). 1.9.4 (WASM) and 1.19.4 keep the red and blue of a skin or cape the other way round (`rgb` in `TARGETS`).
 
