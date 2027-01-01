@@ -12,7 +12,7 @@
   const get = async (path, signal) => { const r = await fetch(API + path, {signal}); if (!r.ok) throw new Error("Modrinth: HTTP " + r.status); return r.json(); };
   const short = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".0", "") + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
   /* Modrinth's license ids: "MIT", "LicenseRef-All-Rights-Reserved"... */
-  const license = id => !id || /unknown/i.test(id) ? "License not given" : /all-rights-reserved|^arr$/i.test(id) ? "All rights reserved" : id.replace(/^LicenseRef-/, "").replace(/-/g, " ");
+  const license = id => !id || /unknown/i.test(id) ? "License not given" : /all-rights-reserved|^arr$/i.test(id) ? "All rights reserved" : /^(LicenseRef-)?custom(-license)?$/i.test(id) ? "Custom license" : id.replace(/^LicenseRef-/, "").replace(/-/g, " ");
 
   /* ---------- zip ---------- */
   async function unzip(buf) {
@@ -71,6 +71,40 @@
     return {files, block};
   }
 
+  /* ---------- structures ----------
+     Packs keep structures in the format of the Minecraft they were saved in, and the game's own converter doesn't work in
+     a browser ("Couldn't load structure"). So they're marked as this version's (data: its DataVersion), and the blocks that
+     have been renamed since are renamed here. These three are all there were in 16 popular packs. */
+  const RENAMED = [["minecraft:chain", "minecraft:iron_chain"], ["minecraft:grass", "minecraft:short_grass"], ["minecraft:grass_path", "minecraft:dirt_path"]];
+  /* text in NBT: its length in 2 bytes, then the text */
+  const nbtText = s => String.fromCharCode(s.length >> 8, s.length & 255) + s;
+  const SWAPS = RENAMED.map(([a, b]) => [nbtText(a), nbtText(b)]), TAG = "\x03" + nbtText("DataVersion");
+  const pipe = async (d, s) => new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(s)).arrayBuffer());
+  const bin = new TextDecoder("x-user-defined"); /* each byte becomes one character: 0-127 as they are, the rest at U+F780 */
+  async function modern(data, want) {
+    if (data[0] !== 0x1f || data[1] !== 0x8b) return data;
+    const raw = await pipe(data, new DecompressionStream("gzip"));
+    let t = bin.decode(raw);
+    const at = t.indexOf(TAG);
+    if (at < 0) return data;
+    const v = at + TAG.length;
+    if (new DataView(raw.buffer, raw.byteOffset).getInt32(v) >= want) return data;
+    new DataView(raw.buffer, raw.byteOffset).setInt32(v, want);
+    t = t.slice(0, v) + bin.decode(raw.subarray(v, v + 4)) + t.slice(v + 4);
+    let out = raw;
+    if (SWAPS.some(([a]) => t.includes(a))) {
+      for (const [a, b] of SWAPS) t = t.split(a).join(b);
+      out = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) out[i] = t.charCodeAt(i);
+    }
+    return pipe(out, new CompressionStream("gzip"));
+  }
+  async function modernAll(files, want) {
+    const list = [...files.keys()].filter(n => /^data\/[^/]+\/structure\/.+\.nbt$/.test(n));
+    for (let i = 0; i < list.length; i += 64) await Promise.all(list.slice(i, i + 64).map(async n => {
+      try { files.set(n, await modern(files.get(n), want)); } catch (e) { console.warn("[mods]", n, e); }
+    }));
+  }
+
   /* ---------- getting a mod ready. Returns its key for ?nxMod= ---------- */
   async function newest(project, packs, signal) {
     const all = await get(`project/${encodeURIComponent(project)}/version?loaders=${encodeURIComponent('["datapack"]')}&game_versions=${encodeURIComponent(JSON.stringify([packs.mc]))}`, signal);
@@ -101,6 +135,8 @@
     }
     const {files, block} = join(packs);
     if (!files.size) throw nice(`This mod has nothing in it that ${v.packs.mc} can use.`);
+    say("Getting it ready…");
+    await modernAll(files, v.packs.data);
     const head = new TextEncoder().encode(JSON.stringify({files: [...files].map(([n, d]) => [n, d.length]), block, scripts: [...files.keys()].some(n => /^data\/[^/]+\/function\/.+\.mcfunction$/.test(n))}));
     const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head.length);
     for (const old of (await c.keys()).slice(0, 1 - KEEP)) await c.delete(old);
@@ -187,5 +223,5 @@
     } finally { busy = null; btn.disabled = false; say(was); }
   }
 
-  window.NMods = {tab, clear: () => window.caches ? caches.delete(CACHE) : null, _test: {unzip, choose, join, covers}};
+  window.NMods = {tab, clear: () => window.caches ? caches.delete(CACHE) : null, _test: {modernAll, unzip, choose, join, covers}};
 })();

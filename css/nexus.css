@@ -866,4 +866,4 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .md-more{display:flex;margin:16px auto 0} .md-more[hidden]{display:none}
 .md-src{font-size:12.5px;color:var(--muted);text-align:center;margin:16px 0 12px;line-height:1.5} .md-src a{color:#cfcad4}
 .md-go{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px}
-@media (max-width:640px){.md{flex-wrap:wrap} .md .t{flex-basis:calc(100% - 70px)} .md-play{width:100%}}
+@media (max-width:640px){.modal .mbar{margin-right:0} .mbar .search{min-width:0} .modal .mnav{padding-right:60px} .modal .mbody{padding:18px 16px;min-height:0} .mlist:has(.md),.mlist:has(.md-go){padding:0 12px} .md-filt .chips{flex-wrap:nowrap;overflow-x:auto} .md-filt .chips button{flex:none} .md{flex-wrap:wrap} .md .t{flex-basis:calc(100% - 70px)} .md-play{width:100%}}

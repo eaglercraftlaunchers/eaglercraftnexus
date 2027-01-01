@@ -11,7 +11,8 @@
    for the download bar), syncs: what of the Locker profile the game picks up ("full" = name, skin and cape, "name" = name only,
    "none" = not yet: these ports keep the profile in their own file system, see README), note: something to know before playing,
    noCape: it takes the name and skin, but never draws a custom cape (seen in a world). noJoin: it can't open a server by itself.
-   packs: it can play with data packs (js/mods.js): the Minecraft version to look for on Modrinth and its data pack format. FIX in
+   packs: it can play with data packs (js/mods.js): the Minecraft version to look for on Modrinth its data pack format and its
+   DataVersion (all in version.json in the game's assets.epk). FIX in
    js/modgame.js goes with that exact game file, so it needs a new entry when the game is replaced.
    CLIENTS: the same, for the modded clients (Modded on the Versions page).
    ============================================================ */
@@ -41,8 +42,8 @@
   window.VERSION_GROUPS = [
     {id: "26", label: "26", items: [
       v("26.4.1", "Eaglercraft 26.4.1", "26-4", [Object.assign(b("WASM", V3 + "26.4.1-wasm/index.html", 51018309), {files: GAME2641})], {tag: "Newest", note: "Made by q13x"}),
-      v("26.4", "Eaglercraft 26.4", "26-4", [b("WASM", V1 + "26.4-wasm/index.html", 81972333)], {packs: {mc: "26.4", format: 129}}),
-      v("26.3", "Eaglercraft 26.3", "26-3", [b("", FL + "26.3/index.html", 77840072)], {packs: {mc: "26.3", format: 121}}),
+      v("26.4", "Eaglercraft 26.4", "26-4", [b("WASM", V1 + "26.4-wasm/index.html", 81972333)], {packs: {mc: "26.4", format: 129, data: 5136}}),
+      v("26.3", "Eaglercraft 26.3", "26-3", [b("", FL + "26.3/index.html", 77840072)], {packs: {mc: "26.3", format: 121, data: 5023}}),
       v("26.2", "Eaglercraft 26.2", "26-2", [b("", FL + "26.2/index.html", 76803445)]),
       v("26.1.2", "Eaglercraft 26.1.2", "26-2", [b("WASM", V1 + "26.1.2-wasm/index.html", 12980148)], {syncs: "none", note: "Needs WebGPU", noJoin: true})
     ]},
