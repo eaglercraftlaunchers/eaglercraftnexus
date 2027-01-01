@@ -25,6 +25,10 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 
 Settings > Appearance switches between dark (the default) and light, saved in this browser (`nexus.settings`). Light mode is the class `light` on the `html` element, and its colours are in one block near the top of `css/nexus.css`. Colours written `var(--l-name,#dark)` use the one after the comma in dark mode and `--l-name` in light mode: write new ones the same way. The games, the Locker's room and the crash dialog stay dark.
 
+## Dropdowns
+
+Every dropdown is a normal `<select>` passed to `NGlide` (`js/glide.js`), which shows Nexus's own button and menu in front of it: the highlight glides between the options, and `data-tag` on an option adds the small text beside it. Use it for new dropdowns too.
+
 ## Versions
 
 | Version | Builds | Game files |

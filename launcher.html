@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png?v=2">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/nexus.css?v=44">
+<link rel="stylesheet" href="css/nexus.css?v=45">
 </head>
 <body>
 <!-- ================= first run: pick a name ================= -->
@@ -130,7 +130,7 @@
       <section class="view view-pad" data-view="versions">
         <div class="title-row vt-row"><div class="vt-t"><a class="sq" id="vtBack" href="#versions/modded" title="Back to all versions" aria-label="Back to all versions" hidden><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></a><h1 class="title" id="vtTitle">CHANGE VERSION</h1></div>
           <label class="search search-w"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="vtSearch" type="search" placeholder="Search versions…" aria-label="Search versions" spellcheck="false" autocomplete="off"></label>
-          <div class="vt" id="vt"><button type="button" class="vt-b" id="vtBtn" aria-haspopup="true" aria-expanded="false"></button><div class="vt-l" id="vtList" hidden></div></div></div>
+          <div class="vt" id="vt"><select id="vtSel" aria-label="Show vanilla or modded"></select></div></div>
         <div class="vt-stage"><div class="vgrid" id="vgrid"></div></div>
       </section>
 
@@ -260,7 +260,7 @@
 
 <!-- ================= popups ================= -->
 <div class="scrim" id="scrim" hidden></div>
-<script src="js/feedback.js?v=1"></script>
+<script src="js/feedback.js?v=2"></script>
 <div class="invited fr" id="invited" role="alert" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="anyFile" hidden>
@@ -273,8 +273,9 @@
 <script src="js/friends.js?v=6"></script>
 <script src="js/activity.js?v=2"></script>
 <script src="js/hold.js?v=1"></script>
-<script src="js/app.js?v=49"></script>
-<script src="js/mods.js?v=1"></script>
+<script src="js/glide.js?v=1"></script>
+<script src="js/app.js?v=50"></script>
+<script src="js/mods.js?v=2"></script>
 <script src="js/install.js?v=1"></script>
 <script src="js/relay.js?v=5"></script>
 <script src="js/fworlds.js?v=20"></script>

@@ -303,7 +303,7 @@
   function closeModal() { const s = $("#scrim"); s.hidden = true; s.innerHTML = ""; window.dispatchEvent(new Event("nexus:modalclose")); }
   addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#scrim").hidden) closeModal(); else if (friendsOpen && !$(".pop:not([hidden]),.notif")) openFriends(false); closePops(); } });
   function closePops() { $$(".pop").forEach(p => { if (!p.closest("#scrim")) { if (p.dataset.temp) p.remove(); else p.hidden = true; } }); const n = $(".notif"); if (n) n.remove(); }
-  document.addEventListener("pointerdown", e => { if (!e.target.closest(".pop,.notif,[aria-haspopup],#bellBtn,.vc-dd")) { closePops(); $$(".vc-ddl").forEach(l => l.hidden = true); } });
+  document.addEventListener("pointerdown", e => { if (!e.target.closest(".pop,.notif,[aria-haspopup],#bellBtn")) closePops(); });
 
   /* ---------- router ---------- */
   const VIEWS = ["home", "versions", "locker", "messages", "servers", "gallery", "play"];
@@ -453,9 +453,10 @@
       <h2 style="margin:0;font-size:24px">Join ${esc(name)}</h2>
       <p class="muted" style="margin:0;font-size:13px">${esc(addr)}</p>
       <label class="muted" style="margin-top:8px">Play with</label>
-      <select id="jnVer" style="height:44px;border-radius:9px;background:var(--l-box,#18151b);border:1px solid var(--line2);padding:0 10px;font-size:15px">${ALL_VERSIONS.map(v => v.builds.map(b => `<option value="${esc(v.id)}|${esc(b.label)}" ${v.id === s.id && b.label === buildOf(v, s.build).label ? "selected" : ""}>${esc(v.name)}${b.label ? " (" + esc(b.label) + ")" : ""}</option>`).join("")).join("")}</select>
+      <select id="jnVer" aria-label="Play with">${ALL_VERSIONS.map(v => v.builds.map(b => `<option value="${esc(v.id)}|${esc(b.label)}" data-tag="${esc(b.label)}" ${v.id === s.id && b.label === buildOf(v, s.build).label ? "selected" : ""}>${esc(v.name)}</option>`).join("")).join("")}</select>
       <p class="muted" style="margin:0;font-size:12.5px">Most servers are made for 1.8.8. Some versions open the server list instead of joining straight away.</p>
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px"><button class="btn" id="jnCopy">${ICON.copy}Copy address</button><button class="btn btn-green" id="jnGo">Join</button></div></div>`);
+    NGlide($("#jnVer", box), {tag: true});
     $("#jnCopy", box).onclick = () => { navigator.clipboard?.writeText(addr).catch(() => {}); toast("Address copied"); };
     $("#jnGo", box).onclick = () => { const [id, b] = $("#jnVer", box).value.split("|"); closeModal(); NGame.launch(id, b, {join: addr}); };
   }
@@ -629,9 +630,8 @@
     vtype = t; vfam = f; vtPick = {};
     $("#vtTitle").textContent = f ? f.name + " CLIENTS" : "CHANGE VERSION";
     $("#vtBack").hidden = !f;
-    const {name} = VTYPES[t], one = f ? f.name + " client" : VTYPES[t].one;
-    $("#vtBtn").innerHTML = `<span>${name}</span>${ICON.down}`;
-    $("#vtList").innerHTML = Object.entries(VTYPES).map(([id, x]) => `<button type="button" data-vt="${id}" class="${id === t ? "on" : ""}" aria-pressed="${id === t}">${x.name}<small>${x.groups.length}</small></button>`).join("");
+    const one = f ? f.name + " client" : VTYPES[t].one;
+    $("#vtSel").value = t; vtDrop.refresh();
     $("#vtSearch").placeholder = `Search ${one}s…`; $("#vtSearch").setAttribute("aria-label", `Search ${one}s`);
     paintVersions(swap);
     const show = vtShow && cardEls.get("modded:" + vtShow); vtShow = null;
@@ -646,12 +646,9 @@
     const go = () => { [...Object.keys(VTYPES).flatMap(t => versionCards(t, VTYPES[t].groups.filter(g => !cardEls.has(t + ":" + g.id)), [])), ...famCards()].forEach(x => $$("img", x).forEach(i => i.decode && i.decode().catch(() => {}))); };
     window.requestIdleCallback ? requestIdleCallback(go, {timeout: 1500}) : setTimeout(go, 400);
   }
-  const vtOpen = on => { $("#vtList").hidden = !on; $("#vtBtn").setAttribute("aria-expanded", on); };
-  $("#vtBtn").onclick = () => vtOpen($("#vtList").hidden);
-  $("#vtList").onclick = e => { const t = e.target.closest("[data-vt]"); if (t) { vtOpen(false); vtHash(t.dataset.vt); $("#vtBtn").focus(); } };
+  $("#vtSel").innerHTML = Object.entries(VTYPES).map(([id, x]) => `<option value="${id}" data-tag="${x.groups.length}">${x.name}</option>`).join("");
+  const vtDrop = NGlide($("#vtSel"), {onPick: t => vtHash(t)}); /* picking Modded again on a version's page goes back to all of them */
   $("#vtSearch").oninput = () => { vtPick = {}; paintVersions(); };
-  document.addEventListener("click", e => { if (!e.target.closest("#vt")) vtOpen(false); });
-  $("#vt").addEventListener("keydown", e => { if (e.key === "Escape" && !$("#vtList").hidden) { vtOpen(false); $("#vtBtn").focus(); } });
 
   /* The cards stay on the page and only what changed in one is redrawn, so hovering, searching and picking don't flash.
      swap: another page of cards, so the old cards fade out under the new ones. Otherwise new cards fade in and the rest
@@ -721,8 +718,7 @@
       if (el._img !== cur.img) { el._img = cur.img; $(".vc-art img", el).src = cur.img; }
       const inner = `${cur.client ? `<b class="vc-name">${esc(cur.client)}</b>` : `<div class="vc-big">${esc(big)}</div>`}
         ${cur.tag ? `<span class="vc-tag">${esc(cur.tag)}</span>` : ""}
-        <div class="vc-dd"><button type="button" class="vc-ddb" ${g.items.length > 1 ? "" : "disabled"}>${esc(cur.ver)} ${g.items.length > 1 ? ICON.down : ""}</button>
-          <div class="vc-ddl" hidden>${g.items.map(v => `<button type="button" data-pick="${esc(v.id)}" class="${v.id === cur.id ? "on" : ""}">${esc(v.ver)}</button>`).join("")}</div></div>
+        <div class="vc-dd"><select aria-label="${esc(g.label)} version" ${g.items.length > 1 ? "" : "disabled"}>${g.items.map(v => `<option value="${esc(v.id)}" ${v.id === cur.id ? "selected" : ""}>${esc(v.ver)}</option>`).join("")}</select></div>
         <span class="vc-sync">${esc([SYNC[cur.noCape ? "noCape" : cur.syncs], cur.note].filter(Boolean).join(" · "))}</span>
         <div class="vc-bot">
           ${cur.builds.length > 1 ? `<button type="button" class="vc-ld" data-flip title="Switch between WASM (faster) and JS (works in more browsers)">${esc(b.label)}</button>` : `<span class="vc-ld" title="${b.label === "JS" ? "JavaScript build" : "WebAssembly build"}">${esc(b.label || "WASM")}</span>`}
@@ -730,8 +726,7 @@
           <button type="button" class="vc-gear" data-gear title="Version settings">${ICON.gear}</button>
           <button type="button" class="vc-go" data-go>LAUNCH</button>
         </div>`;
-      if (el._inner !== inner) { el._inner = inner; $(".vc-in", el).innerHTML = inner; }
-      $(".vc-ddl", el).hidden = true;
+      if (el._inner !== inner) { el._inner = inner; $(".vc-in", el).innerHTML = inner; NGlide($(".vc-dd select", el)); }
       return el;
     });
   }
@@ -741,16 +736,22 @@
     /* a logo on a version's card opens the version's page with that client picked, ready to launch or to pick another build */
     const logo = e.target.closest("[data-client]");
     if (logo) { const v = usualOf(CLIENTS.find(g => g.id === logo.dataset.client)); S.sel = {id: v.id, build: usualBuild(v).label}; paintLaunch(); vtShow = logo.dataset.client; vtHash("modded", card.dataset.fam); return; }
-    if (card.dataset.fam) { vtHash("modded", card.dataset.fam); $("#vtBtn").focus({preventScroll: true}); return; }
+    if (card.dataset.fam) { vtHash("modded", card.dataset.fam); vtDrop.button.focus({preventScroll: true}); return; }
     const id = card.dataset.id, b = card.dataset.b;
-    if (e.target.closest(".vc-ddb")) { const l = card.querySelector(".vc-ddl"); const was = l.hidden; $$(".vc-ddl").forEach(x => x.hidden = true); l.hidden = !was; return; }
-    const pick = e.target.closest("[data-pick]");
-    if (pick) { vtPick[card.dataset.g] = true; const m = load("nexus.grp", {}); m[card.dataset.g] = pick.dataset.pick; save("nexus.grp", m); S.sel = {id: pick.dataset.pick, build: S.vset(pick.dataset.pick).build || "WASM"}; paintVersions(); paintLaunch(); return; }
+    if (e.target.closest(".vc-dd")) return;
     if (e.target.closest("[data-flip]")) { const v = findVersion(id), nb = v.builds.find(x => x.label !== b) || v.builds[0]; S.setVset(id, {build: nb.label}); S.sel = {id, build: nb.label}; paintVersions(); paintLaunch(); return; }
     if (e.target.closest("[data-gear]")) { versionSettings(id); return; }
     S.sel = {id, build: b}; paintLaunch();
     if (e.target.closest("[data-go]")) { NGame.launch(id, b); return; }
     paintVersions();
+  };
+
+  /* a version picked in a card's own list. The card is redrawn, so its new button gets the focus */
+  $("#vgrid").onchange = e => {
+    const card = e.target.closest(".vc"), id = e.target.value, g = card.dataset.g, m = load("nexus.grp", {});
+    vtPick[g] = true; m[g] = id; save("nexus.grp", m);
+    S.sel = {id, build: S.vset(id).build || "WASM"}; paintVersions(); paintLaunch();
+    $(".gs-b", card).focus({preventScroll: true});
   };
 
   /* ---------- version settings popup (Loader / Mods / Shaders / Worlds / Resources / Advanced) ---------- */
@@ -766,7 +767,7 @@
   function versionSettings(id, tab) {
     let v = findVersion(id); tab = tab || "loader";
     const box = openModal(`<div class="modal"><button class="modal-x" data-close>${ICON.x}</button>
-      <nav class="mnav"><div class="mnav-ver"><small>VERSION</small><select id="msVer">${ALL_VERSIONS.map(x => `<option value="${esc(x.id)}" ${x.id === id ? "selected" : ""}>${esc(x.short)}</option>`).join("")}</select></div>
+      <nav class="mnav"><div class="mnav-ver"><small>VERSION</small><select id="msVer" aria-label="Version">${ALL_VERSIONS.map(x => `<option value="${esc(x.id)}" ${x.id === id ? "selected" : ""}>${esc(x.short)}</option>`).join("")}</select></div>
         ${MTABS.map(t => t === "-" ? "<hr>" : `<button type="button" data-t="${t[0]}">${t[2]}${t[1]}</button>`).join("")}
         <span class="fill"></span><button type="button" class="adv" data-t="advanced">${ICON.gear}Advanced</button></nav>
       <div class="mbody" id="msBody"></div></div>`);
@@ -813,6 +814,7 @@
       const q = $("#msQ", body); if (q) q.oninput = () => { const s = q.value.toLowerCase(); $$(".mrow", body).forEach((r, i) => { if (i || t === "loader") r.style.display = !s || r.textContent.toLowerCase().includes(s) ? "" : "none"; }); };
     };
     $$(".mnav [data-t]", box).forEach(b => b.onclick = () => show(b.dataset.t));
+    NGlide($("#msVer", box));
     $("#msVer", box).onchange = e => { v = findVersion(e.target.value); show(tab); };
     show(tab);
   }
@@ -887,6 +889,7 @@
           row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your bio and pronouns, your friends list and your chats are saved there as well. Friends you both added can see when you're online and what you're playing: the version, the server's address, or your world's name, and the join code while it's open to LAN. You can turn that off below. Only friends you've added can see your profile, and only the two of you can see your messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site, and opening a server's page asks that server for its status. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") +
           row('<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/></svg>', "What friends see", "Only people who are friends with you both ways. While your world is open to LAN, they can join it, unless you set it to Hidden in the game. Players who join a world can find out its owner's IP address.", "",
             `<span class="opts"><select id="asSee" aria-label="What friends see">${[["game", "What I'm playing and where"], ["online", "Only that I'm online"], ["off", "Nothing, I look offline"]].map(([k, t]) => `<option value="${k}" ${NActivity.mode() === k ? "selected" : ""}>${t}</option>`).join("")}</select></span>`) + `</div>`;
+        NGlide($("#asSee", body));
         $("#asSee", body).onchange = e => { NActivity.setMode(e.target.value); toast("Saved"); };
       } else if (t === "storage") {
         body.innerHTML = H("Nexus", " Storage", "THIS BROWSER") + `<div class="stor"><p class="muted">Measuring…</p></div>`;

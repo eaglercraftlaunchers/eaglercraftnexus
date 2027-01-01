@@ -154,7 +154,7 @@
     if (!v.packs) {
       body.innerHTML = `<div class="mlist"><div class="mempty"><b>${esc(v.short)} can't load data packs</b>They work in ${can.map(x => esc(x.short)).join(" and ")}.
         <div class="md-go">${can.map(x => `<button type="button" class="btn" data-ver="${esc(x.id)}">Data packs for ${esc(x.short)}</button>`).join("")}</div></div></div>`;
-      $$("[data-ver]", body).forEach(b => b.onclick = () => { const s = $("#msVer"); s.value = b.dataset.ver; s.onchange({target: s}); });
+      $$("[data-ver]", body).forEach(b => b.onclick = () => { const s = $("#msVer"); s.value = b.dataset.ver; s.dispatchEvent(new Event("change")); });
       return;
     }
     const chips = (list, on, k) => list.map(([id, name]) => `<button type="button" data-${k}="${id}" class="${id === on ? "on" : ""}" aria-pressed="${id === on}">${name}</button>`).join("");
