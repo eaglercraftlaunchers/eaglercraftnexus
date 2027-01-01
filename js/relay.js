@@ -1,5 +1,5 @@
 /* ============================================================
-   EAGLERCRAFT NEXUS: Relay, the friends chat page (#relay, #relay/<chat id>).
+   EAGLERCRAFT NEXUS: Messages, the friends chat page (#messages, #messages/<chat id>).
    Laid out like Discord's direct messages: friends on the left, and the open chat as rows with the sender's face, name
    and time. Messages the same person sends close together share one row's name. The friend's profile is beside the chat; the button at the top hides it. On phones
    the list, the chat and the profile are separate screens.
@@ -34,14 +34,14 @@
   }
   /* one to three emoji and nothing else: shown big */
   const bigEmoji = t => { const s = t.replace(/\s/g, ""); return s && [...new Intl.Segmenter().segment(s)].length <= 3 && /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f)+$/u.test(s); };
-  const wanted = () => { try { return location.hash.startsWith("#relay/") ? decodeURIComponent(location.hash.slice(7)) : ""; } catch (e) { return ""; } };
+  const wanted = () => { try { return location.hash.startsWith("#messages/") ? decodeURIComponent(location.hash.slice(10)) : ""; } catch (e) { return ""; } };
 
   /* ---------- the list ---------- */
   function paintList(all) {
     const q = ($("#rlSearch").value || "").trim().toLowerCase(), id = chat && chat.id;
     const list = all.filter(f => !q || f.name.toLowerCase().includes(q) || (f.nick || "").toLowerCase().includes(q))
       .sort((a, b) => !!b.pinned - !!a.pinned || (b.last ? b.last.t : 0) - (a.last ? a.last.t : 0));
-    const row = f => `<a class="rl-it${f.id === id ? " on" : ""}${f.unread ? " new" : ""}" href="#relay/${encodeURIComponent(f.id)}"${f.id === id ? ' aria-current="true"' : ""}>${face(f)}
+    const row = f => `<a class="rl-it${f.id === id ? " on" : ""}${f.unread ? " new" : ""}" href="#messages/${encodeURIComponent(f.id)}"${f.id === id ? ' aria-current="true"' : ""}>${face(f)}
         <span class="rl-tx"><b>${esc(title(f))}</b>${NActivity.of(f.id) ? `<small>${esc(NActivity.line(f.id))}</small>` : ""}</span>${f.unread ? '<i class="rl-new" role="img" aria-label="New message"></i>' : ""}</a>`;
     $("#rlGroups").innerHTML =
       (all.length ? `<h2 class="rl-sec">Direct Messages</h2>` : "") +
@@ -54,7 +54,7 @@
     close();
     const c = chat = {id: f.id, f, h: null, msgs: null, pending: [], bad: ""};
     $("#rlChat").innerHTML = `
-      <div class="rl-head"><a class="rl-back" href="#relay" aria-label="Back to chats">${I.back}</a><span class="rl-who"></span>
+      <div class="rl-head"><a class="rl-back" href="#messages" aria-label="Back to chats">${I.back}</a><span class="rl-who"></span>
         <button type="button" class="rl-more rl-pbtn">${I.who}</button>
         <button type="button" class="rl-more rl-dots" aria-haspopup="true" aria-label="More options">${I.more}</button></div>
       <div class="rl-msgs" role="log" aria-label="Messages with ${esc(title(f))}"></div>
@@ -100,7 +100,7 @@
     p.onclick = e => {
       const a = e.target.dataset.a; if (!a) return; p.remove();
       if (a === "report") report(c);
-      else if (confirm(`Block ${c.f.name}? You won't be friends anymore and they can't message you. To undo it, add their username again.`)) NFriends.remove(c.f).then(() => { location.hash = "#relay"; N.toast("Blocked " + c.f.name); }, () => N.toast("Couldn't block them. Check your internet and try again."));
+      else if (confirm(`Block ${c.f.name}? You won't be friends anymore and they can't message you. To undo it, add their username again.`)) NFriends.remove(c.f).then(() => { location.hash = "#messages"; N.toast("Blocked " + c.f.name); }, () => N.toast("Couldn't block them. Check your internet and try again."));
     };
   }
   function report(c) {
@@ -178,7 +178,7 @@
 
   /* ---------- the page ---------- */
   function paint() {
-    if (!location.hash.startsWith("#relay")) return;
+    if (!location.hash.startsWith("#messages")) return;
     const all = CHATS(), id = wanted(), f = all.find(x => x.id === id);
     $(".view-relay").classList.toggle("has-chat", !!f);
     if (!f) {
@@ -191,6 +191,6 @@
   /* signed out, or friends aren't ready: app.js shows its own note in the chat side */
   function lock(html) { close(); $("#rlGroups").innerHTML = ""; $("#rlChat").innerHTML = html; $(".view-relay").classList.add("has-chat"); }
   $("#rlSearch").oninput = () => { if (NFriends.state === "ready") paintList(CHATS()); };
-  addEventListener("nexus:view", e => { if (e.detail !== "relay") close(); });
+  addEventListener("nexus:view", e => { if (e.detail !== "messages") close(); });
   window.NRelay = {paint, lock};
 })();

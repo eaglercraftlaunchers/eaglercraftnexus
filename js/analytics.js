@@ -4,7 +4,7 @@
    If GA_ID is empty, or on localhost, nothing is loaded and nothing is sent.
 
    The launcher is one page that switches views with the #hash, so each view is sent as its own page, e.g. ".../versions".
-   Only the view's name is sent: the rest of the hash can hold a friend's name (#relay/<name>).
+   Only the view's name is sent: the rest of the hash can hold a friend's name (#messages/<name>).
    For that reason, and so views aren't counted twice, turn off "Page changes based on browser history events" in the
    property (Admin > Data streams > the web stream > Enhanced measurement > gear > Page views > advanced settings).
    Loaded before js/app.js, which fires "nexus:view".
