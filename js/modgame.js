@@ -215,8 +215,11 @@
      game's worker opens the world; the game turns on any pack it finds there that it doesn't know yet. */
   async function zip(files, stored) {
     const parts = [], list = []; let at = 0;
-    for (const [path, d] of files) {
-      const small = stored ? d : new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+    /* all at once: one by one takes minutes for a big pack, because the game is drawing in between */
+    const packed = stored ? files.map(([, d]) => d) : await Promise.all(files.map(async ([, d]) =>
+      new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer())));
+    for (const [i, [path, d]] of files.entries()) {
+      const small = packed[i];
       const name = bytes(path), h = new Uint8Array(30 + name.length), c = new Uint8Array(46 + name.length), hv = view(h), cv = view(c);
       hv.setUint32(0, 0x04034b50, true); hv.setUint16(4, 10, true); hv.setUint16(6, 0x800, true); hv.setUint16(8, stored ? 0 : 8, true); hv.setUint16(12, 33, true);
       hv.setUint32(14, crc32(d), true); hv.setUint32(18, small.length, true); hv.setUint32(22, d.length, true); hv.setUint16(26, name.length, true); h.set(name, 30);
@@ -232,7 +235,7 @@
     const all = [["pack.mcmeta", bytes(JSON.stringify(p.meta))], ...p.files], put = [];
     for (const f of [p.folder].flat()) {
       const at = f.replace("*", () => world);
-      if (at.endsWith(".zip")) put.push([at, await zip(all, p.stored)]); else for (const [path, d] of all) put.push([at + "/" + path, d.slice().buffer]);
+      if (at.endsWith(".zip")) put.push([at, await (p.zip = p.zip || zip(all, p.stored))]); else for (const [path, d] of all) put.push([at + "/" + path, d.slice().buffer]);
     }
     if (p.list) put.push([p.list, bytes(JSON.stringify({dataPacks: [{folder: "nexus", name: "nexus", timestamp: 0, namespaces: [...new Set([...p.files.keys()].map(f => f.split("/")[1]))], files: all.map(([path]) => path)}]})).buffer]);
     /* 1.16.5 leaves out the first pack that has files under a name, taking it for Minecraft's own, so a pack with nothing in it goes first */
