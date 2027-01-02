@@ -75,10 +75,10 @@
      Packs keep structures in the format of the Minecraft they were saved in, and the game's own converter doesn't work in
      a browser ("Couldn't load structure"). So they're marked as this version's (data: its DataVersion), and the blocks that
      have been renamed since are renamed here. These three are all there were in 16 popular packs. */
-  const RENAMED = [["minecraft:chain", "minecraft:iron_chain"], ["minecraft:grass", "minecraft:short_grass"], ["minecraft:grass_path", "minecraft:dirt_path"]];
+  const RENAMED = [["minecraft:chain", "minecraft:iron_chain", 4541], ["minecraft:grass", "minecraft:short_grass", 3693], ["minecraft:grass_path", "minecraft:dirt_path", 2681]];
   /* text in NBT: its length in 2 bytes, then the text */
   const nbtText = s => String.fromCharCode(s.length >> 8, s.length & 255) + s;
-  const SWAPS = RENAMED.map(([a, b]) => [nbtText(a), nbtText(b)]), TAG = "\x03" + nbtText("DataVersion");
+  const SWAPS = RENAMED.map(([a, b, since]) => [nbtText(a), nbtText(b), since]), TAG = "\x03" + nbtText("DataVersion");
   const pipe = async (d, s) => new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(s)).arrayBuffer());
   const bin = new TextDecoder("x-user-defined"); /* each byte becomes one character: 0-127 as they are, the rest at U+F780 */
   async function modern(data, want) {
@@ -92,14 +92,15 @@
     new DataView(raw.buffer, raw.byteOffset).setInt32(v, want);
     t = t.slice(0, v) + bin.decode(raw.subarray(v, v + 4)) + t.slice(v + 4);
     let out = raw;
-    if (SWAPS.some(([a]) => t.includes(a))) {
-      for (const [a, b] of SWAPS) t = t.split(a).join(b);
+    const swaps = SWAPS.filter(([a, , since]) => since <= want && t.includes(a));
+    if (swaps.length) {
+      for (const [a, b] of swaps) t = t.split(a).join(b);
       out = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) out[i] = t.charCodeAt(i);
     }
     return pipe(out, new CompressionStream("gzip"));
   }
   async function modernAll(files, want) {
-    const list = [...files.keys()].filter(n => /^data\/[^/]+\/structure\/.+\.nbt$/.test(n));
+    const list = [...files.keys()].filter(n => /^data\/[^/]+\/structures?\/.+\.nbt$/.test(n));
     for (let i = 0; i < list.length; i += 64) await Promise.all(list.slice(i, i + 64).map(async n => {
       try { files.set(n, await modern(files.get(n), want)); } catch (e) { console.warn("[mods]", n, e); }
     }));
@@ -137,7 +138,7 @@
     if (!files.size) throw nice(`This data pack has nothing in it that ${v.packs.mc} can use.`);
     say("Getting it ready…");
     await modernAll(files, v.packs.data);
-    const head = new TextEncoder().encode(JSON.stringify({files: [...files].map(([n, d]) => [n, d.length]), block, scripts: [...files.keys()].some(n => /^data\/[^/]+\/function\/.+\.mcfunction$/.test(n))}));
+    const head = new TextEncoder().encode(JSON.stringify({folder: v.packs.folder, first: v.packs.first, db: v.packs.db, list: v.packs.list, stored: v.packs.stored, meta: {pack: {pack_format: v.packs.format, ...(v.packs.format >= 82 ? {min_format: v.packs.format, max_format: v.packs.format} : {}), description: hit.title}, ...(block.length ? {filter: {block}} : {})}, files: [...files].map(([n, d]) => [n, d.length]), block, scripts: [...files.keys()].some(n => /^data\/[^/]+\/functions?\/.+\.mcfunction$/.test(n))}));
     const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head.length);
     for (const old of (await c.keys()).slice(0, 1 - KEEP)) await c.delete(old);
     await c.put(url, new Response(new Blob([len, head, ...files.values()])));
@@ -152,8 +153,8 @@
   function tab(v, body) {
     const can = window.ALL_VERSIONS.filter(x => x.packs);
     if (!v.packs) {
-      body.innerHTML = `<div class="mlist"><div class="mempty"><b>${esc(v.short)} can't load data packs</b>They work in ${can.map(x => esc(x.short)).join(" and ")}.
-        <div class="md-go">${can.map(x => `<button type="button" class="btn" data-ver="${esc(x.id)}">Data packs for ${esc(x.short)}</button>`).join("")}</div></div></div>`;
+      body.innerHTML = `<div class="mlist"><div class="mempty"><b>${esc(v.short)} can't load data packs</b>They work in these versions:
+        <div class="md-go">${can.map(x => `<button type="button" class="btn" data-ver="${esc(x.id)}" aria-label="Data packs for ${esc(x.short)}">${esc(x.short)}</button>`).join("")}</div></div></div>`;
       $$("[data-ver]", body).forEach(b => b.onclick = () => { const s = $("#msVer"); s.value = b.dataset.ver; s.dispatchEvent(new Event("change")); });
       return;
     }
