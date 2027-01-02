@@ -402,13 +402,22 @@
   }
   /* "Lunar 1.8.8": the client's name has the Minecraft version in it, or gets it here ("26.2 · Shaders" is only 26.2) */
   const titleOf = v => { const n = v.name.replace(/^EaglercraftX /, "Eaglercraft "), mc = (/\d+(\.\d+)+/.exec(v.ver) || [""])[0]; return !mc || n.includes(mc) ? n : n + " " + mc; };
+  /* a name longer than about "Lunar 1.8.8" gets smaller (.hh-t in the CSS): 53 is Launch's width there */
+  function fitName() {
+    const n = $("#hhName"), w = $(".launch-wrap").offsetWidth;
+    n.style.removeProperty("--fit");
+    if (w && n.offsetWidth) n.style.setProperty("--fit", Math.min(1, w / 53 * 100 / n.offsetWidth));
+    n.parentNode.classList.toggle("low", /[gjpqy]/.test(n.textContent)); /* those letters would touch Launch */
+  }
+  document.fonts.ready.then(fitName); addEventListener("resize", () => requestAnimationFrame(fitName));
   function paintLaunch() {
     if (window.NGame && NGame.downloading()) return;
     const s = S.sel, v = findVersion(s.id), b = buildOf(v, s.build);
     $("#launchT").textContent = NGame && NGame.running() ? "PLAYING" : "LAUNCH";
     $("#hhName").textContent = titleOf(v);
-    $("#hhName").parentNode.classList.toggle("long", titleOf(v).length > 15);
     $("#hhBuild").textContent = b.label;
+    $("#homeMods").hidden = !(v.lua || v.live); /* the versions whose Mods tab can add mods */
+    fitName();
   }
   $("#launchBtn").onclick = () => {
     if (NGame.downloading() || NGame.running()) { NGame.show(); return; }

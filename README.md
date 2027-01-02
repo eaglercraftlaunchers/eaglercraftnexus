@@ -24,6 +24,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 ## Home
 
 - **The scene** is `images/home.webp` (`home-light.webp` in light mode), made for Nexus: `scripts/home-scene.py` builds it from blocks with textures of its own and draws it with Blender. `js/home.js` puts the Locker's player on top in live 3D, using the same camera, so a change to `CAM` in one needs the same in the other. Without WebGL there's only the scene.
+- **Play** flies into the player (`zoomIn` in `js/home.js`, Nexus's own animation) while the game already loads underneath. It starts when the game opens, so after the download if there is one, and not for a game in its own window or tab.
 - **The card** (`paintCard` in `js/app.js`): Singleplayer has the version played last. Multiplayer has the server in `FEATURED`, now larpSMP with "Not released yet". When it opens, take `soon` away there and add its `address` (and an `icon`). The small icons are the last three versions or servers (`nexus.servers` in this browser; the busiest servers until one has been joined).
 - **The news** is the list `NEWS` in `js/app.js`. The first one is the big one, and up to three more are beside it.
 

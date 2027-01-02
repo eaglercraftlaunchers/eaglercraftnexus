@@ -225,6 +225,7 @@
     f.setAttribute("allowfullscreen", "");
     f.src = url;
     box.appendChild(f);
+    if (N.zoomIn) N.zoomIn(); /* js/home.js: into the player, over the game while it loads */
     cur = {v, b, url, mod, frame: f, started: Date.now(), log: [], crashed: false};
     f.addEventListener("load", () => {
       /* faded out, then removed: left in place it would keep animating over the game */

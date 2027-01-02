@@ -162,6 +162,9 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 /* ---------- home ---------- */
 .view-home{overflow:hidden;container-type:size}
 .view-home.on{display:block}
+/* Play was pressed: Home stays over the game while the camera flies into the player (zoomIn in js/home.js). -64px: the top bar is back */
+.view-home.zoom{display:block;top:-64px;z-index:6;pointer-events:none;animation:none}
+.zoom .home-in{overflow:hidden}
 /* The scene. .hs is the whole picture (images/home.webp, 16:9), made big enough to cover the page with the player in the middle;
    what's in it is placed in % of the picture, to match the camera in js/home.js */
 .home-bg{position:absolute;inset:0;overflow:hidden;background:#0d0713}
@@ -176,13 +179,15 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
    room under the title's top for the buttons, the download bar, the news and the gaps, so short windows move the title up */
 .home-in{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:max(132px,min(28.5cqh,100cqh - 792px)) 72px 52px}
 .home-in.turn{cursor:grab} .home-in.turning{cursor:grabbing;user-select:none;-webkit-user-select:none}
-.hh{flex:none;max-width:900px}
-.hh-t{margin:0 0 26px;font-size:96px;font-weight:700;letter-spacing:-.025em;line-height:1;color:var(--l-strong,#fff);text-shadow:0 2px 26px var(--l-clear,rgba(10,2,18,.6))}
-.hh-t.long{font-size:72px}
-.hh-t small{font-size:30px;font-weight:600;letter-spacing:.02em;color:var(--l-ink,#dcc6f2);white-space:nowrap}
-.hh-row{display:flex;align-items:stretch;gap:18px}
-.hh-mods{display:flex;align-items:center;justify-content:center;gap:14px;flex:none;width:216px;border-radius:14px;background:var(--l-glass,rgba(18,11,24,.82));border:1px solid var(--l-veil,rgba(255,255,255,.16));color:var(--l-strong,#fff);font-size:28px;font-weight:600;transition:background .15s,border-color .15s}
-.hh-mods svg{width:32px;height:32px}
+/* Sizes from Vardhika's drawing, in --u: "Lunar 1.8.8" is 100 wide, Launch 53 x 22 (its bottom 5 is Change version), Mods 28 x 16.
+   Changing --u scales all of it. A longer name gets smaller (--fit, set in paintLaunch in js/app.js) and the buttons stay. */
+.hh{--u:6.1px;flex:none}
+.hh-t{display:flex;align-items:flex-end;gap:calc(3*var(--u));height:calc(16.8*var(--u));margin:calc(3*var(--u)) 0 calc(4*var(--u));line-height:.75;font-weight:700;white-space:nowrap;color:var(--l-strong,#fff);text-shadow:0 2px 26px var(--l-clear,rgba(10,2,18,.6));transform:scaleY(1.2);transform-origin:0 100%}
+.hh-t.low{transform:translateY(calc(-1.6*var(--u))) scaleY(1.2)}
+.hh-t span{font-size:calc(22.3*var(--u)*var(--fit,1));letter-spacing:-.045em}
+.hh-t small{font-size:calc(6.8*var(--u));font-weight:600;color:var(--l-ink,#dcc6f2)}
+.hh-row{display:flex;align-items:flex-start;gap:calc(3*var(--u))}
+.hh-mods{flex:none;width:calc(28*var(--u));height:calc(16*var(--u));margin-top:calc(1*var(--u));border-radius:14px;background:var(--l-glass,rgba(18,11,24,.82));border:1px solid var(--l-veil,rgba(255,255,255,.16));color:var(--l-strong,#fff);font-size:calc(7.6*var(--u));font-weight:600;transition:background .15s,border-color .15s}
 .hh-mods:hover{background:var(--l-box,rgba(48,32,62,.92));border-color:var(--acc-line)}
 /* the name and face at the top right. On Home the top bar lies over the scene */
 .me{display:none;position:relative;align-items:center;gap:14px;margin-left:auto}
@@ -200,19 +205,19 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .me-stats{margin:4px 12px 6px;font-size:14.5px;line-height:1.6;color:var(--muted)}
 .home-in button:focus-visible,.home-in a:focus-visible,.me button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .launch{position:relative;border-radius:14px;background:var(--l-glass,rgba(12,10,14,.82));border:1px solid var(--l-veil,rgba(255,255,255,.16));box-shadow:0 18px 50px var(--l-shade,rgba(0,0,0,.45))}
-.launch-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:110px;border-radius:13px;background:radial-gradient(ellipse 45% 100% at 0% 0%,rgba(214,150,255,.75) 0%,rgba(180,100,250,.35) 50%,transparent 100%),linear-gradient(180deg,#9a3df5 0%,#8424e6 100%);color:#fff;box-shadow:inset 0 1px 0 rgba(235,200,255,.4),0 0 0 1px rgba(190,120,255,.6),0 10px 46px -8px rgba(150,60,245,.6);transition:filter .15s}
+.launch-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:calc(17*var(--u));border-radius:13px;background:radial-gradient(ellipse 45% 100% at 0% 0%,rgba(214,150,255,.75) 0%,rgba(180,100,250,.35) 50%,transparent 100%),linear-gradient(180deg,#9a3df5 0%,#8424e6 100%);color:#fff;box-shadow:inset 0 1px 0 rgba(235,200,255,.4),0 0 0 1px rgba(190,120,255,.6),0 10px 46px -8px rgba(150,60,245,.6);transition:filter .15s}
 .launch-btn:hover{filter:brightness(1.07)}
-.launch-t{font-size:52px;font-weight:700;letter-spacing:.14em;line-height:1;padding-left:.14em;margin-top:2px;white-space:nowrap;max-width:100%;overflow:hidden}
+.launch-t{font-size:calc(9*var(--u));font-weight:700;letter-spacing:.14em;line-height:1;padding-left:.14em;margin-top:2px;white-space:nowrap;max-width:100%;overflow:hidden}
 .launch.dl .launch-btn{background:linear-gradient(180deg,#86d88f 0%,var(--green) 35%,var(--green2) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(120,220,140,.4)}
-.launch.dl .launch-t{letter-spacing:.03em;font-size:46px;padding-left:0}
+.launch.dl .launch-t{letter-spacing:.02em;font-size:calc(5.7*var(--u));padding-left:0}
 .launch.off .launch-btn{background:linear-gradient(180deg,#c9c9cc,#8d8b90);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
-.launch-ctl{position:absolute;right:16px;top:14px;display:flex;gap:6px}
+.launch-ctl{position:absolute;right:10px;top:9px;display:flex;gap:6px}
 .launch-ctl button{color:#effff1;opacity:.85} .launch-ctl svg{width:20px;height:20px}
-.launch-chg{display:flex;align-items:center;justify-content:center;gap:9px;height:41px;font-size:16px;font-weight:500;letter-spacing:.05em;color:var(--l-ink,#dcd8e0);border-radius:0 0 13px 13px}
+.launch-chg{display:flex;align-items:center;justify-content:flex-end;gap:calc(1*var(--u));height:max(calc(5*var(--u)),26px);padding-right:calc(2*var(--u));font-size:max(calc(2.8*var(--u)),12.5px);font-weight:500;letter-spacing:.04em;color:var(--l-ink,#dcd8e0);border-radius:0 0 13px 13px}
 .launch-chg svg{width:17px;height:17px}
 .launch-chg:hover{color:var(--l-strong,#fff);background:var(--l-veil,rgba(255,255,255,.05))}
-.launch-wrap{position:relative;flex:0 1 440px;min-width:0}
-.launch+.dl{position:absolute;left:0;right:0;top:calc(100% + 16px);text-shadow:0 1px 5px var(--l-clear,#000)}
+.launch-wrap{position:relative;flex:none;width:calc(53*var(--u))}
+.launch+.dl{position:absolute;left:0;width:max(100%,min(420px,92cqw));top:calc(100% + 16px);text-shadow:0 1px 5px var(--l-clear,#000)}
 .light .launch+.dl{text-shadow:0 0 5px #fff,0 0 5px #fff,0 0 9px #fff}
 .dl-bar{height:6px;border-radius:4px;background:var(--l-veil,rgba(255,255,255,.14));overflow:hidden}
 .dl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green2),#7fe08c);transition:width .2s}
@@ -271,7 +276,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .pc-rs button{width:44px;height:44px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:var(--l-field,rgba(255,255,255,.07));border:2px solid transparent;background-clip:padding-box} .pc-rs button:hover{border-color:var(--l-edge,rgba(255,255,255,.35))} .pc-rs button[aria-pressed=true]{border-color:var(--acc)}
 .pc-rec a{display:flex;align-items:center;gap:8px;height:44px;margin-left:auto;padding:0 14px;border-radius:10px;background:var(--l-field,rgba(255,255,255,.07));color:var(--l-ink,#e2d8ea)} .pc-rec a:hover{background:var(--l-btnh,rgba(255,255,255,.13))} .pc-rec a svg{width:17px;height:17px}
 /* less room: the friends list is open */
-@container (max-width:1700px){.home-in{padding-left:48px;padding-right:48px} .hh-t.long{font-size:60px} .nf{width:540px} .nf-tx b{font-size:25px} .nf-it{gap:10px;padding:0 10px} .nf-i{width:42px;height:42px} .pc{width:370px} .pc-ic{width:92px;height:92px} .pc-tx b{font-size:25px}}
+@container (max-width:1700px){.home-in{padding-left:48px;padding-right:48px} .hh{--u:5.2px} .nf{width:540px} .nf-tx b{font-size:25px} .nf-it{gap:10px;padding:0 10px} .nf-i{width:42px;height:42px} .pc{width:370px} .pc-ic{width:92px;height:92px} .pc-tx b{font-size:25px}}
 
 /* ---------- headings ---------- */
 .title{font-size:31px;font-weight:600;letter-spacing:.28em;margin:0 0 44px}
@@ -784,12 +789,10 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .rail-hl::before{display:none}
   /* phones: the title and the player fill the screen, and the card and the news scroll up over them */
   .at-home .top{padding-right:62px} .at-home .top :is(.top-build,.top-net){display:none} .at-home .me{gap:6px} .me-b{font-size:17px}
-  .home-in{display:block;top:64px;padding:20px 16px} .hh{min-height:calc(100cqh - 84px - 74px)} .hh-t{font-size:54px;margin-bottom:18px} .hh-t.long{font-size:42px} .hh-t small{font-size:21px}
-  .hh-row{gap:12px} .launch-wrap{flex:1} .hh-mods{width:112px;font-size:20px;gap:8px} .hh-mods svg{width:24px;height:24px}
+  .home-in{display:block;top:64px;padding:20px 16px} .hh{min-height:calc(100cqh - 84px - 74px)} .hh{--u:min(2.9px,.74cqw)}
   .hb{flex-direction:column-reverse;align-items:stretch;gap:16px} .nf,.pc{width:auto} .nf{padding:16px} .nf-in{grid-template-columns:minmax(0,1fr);height:auto} .nf-big{height:210px} .nf-more{grid-template-rows:repeat(3,68px)}
   .hs-tag{font-size:15px;padding:4px 11px} .nf,.pc{background:var(--l-box,rgba(17,10,23,.96))} .home-in.turn{cursor:auto}
   .partners{gap:12px} .partner{height:68px;gap:10px;padding:0 10px} .partner .ic{width:38px;height:38px} .partner b{font-size:15.5px} .partner small{font-size:13px}
-  .launch-t{font-size:32px} .launch.dl .launch-t{font-size:23px} .launch-btn{height:78px}
   .view-pad{padding:28px 18px}
   .vgrid{grid-template-columns:1fr}
   .vt-t{flex:1 0 100%;min-width:0;min-height:42px} .vt-row .search{flex:1 1 0;min-width:0} .vt{margin-left:0} .vt .gs-b{min-width:122px}

@@ -58,6 +58,40 @@
     if (cape && cape.hd) C.load(cape).then(() => { if (worn === now) viewer.loadCape(C.look(cape)); }).catch(() => {});
   }
 
+  /* ---------- pressing Play: the camera flies into the player's face, and the game is behind it ----------
+     Nexus's own animation. js/game.js calls it when the game's page is added, and the game loads under it the whole time: Home
+     only stays on top (.zoom in the CSS) until it has faded out. The player grows faster than the scene, so it looks like
+     moving through it. Skipped with reduced motion, and when there's no 3D player to fly to. */
+  const ZOOM = {time: 1150, scene: 2.3, player: 3.2, head: .583}; /* head: how far down the picture the face is */
+  let zooming = false;
+  N.zoomIn = () => {
+    const view = $(".view-home"), hs = $("#hs"), bg = $(".home-bg");
+    if (zooming || !viewer || calm.matches || document.hidden || !here() || !hs.classList.contains("ready") || !view.animate) return;
+    zooming = true; drag = null; box.classList.remove("turn", "turning");
+    const was = viewer.pixelRatio, wrap = viewer.playerWrapper.rotation, full = Math.PI * 2, from = wrap.y - Math.round(wrap.y / full) * full;
+    viewer.pixelRatio = Math.min(3, devicePixelRatio * 2); /* sharp from close by */
+    viewer.renderPaused = false;
+    const dy = bg.clientHeight / 2 - (bg.clientHeight - hs.clientHeight * (1 - ZOOM.head));
+    const y = ZOOM.head * 100, cy = (ZOOM.head - PIECE.y) / PIECE.h * 100, time = ZOOM.time, ease = "cubic-bezier(.62,0,.5,1)";
+    hs.style.transformOrigin = `50% ${y}%`; cv.style.transformOrigin = `50% ${cy}%`;
+    view.classList.add("zoom");
+    const keep = {duration: time, easing: ease, fill: "forwards"}, gone = {duration: time * .28, easing: "ease-out", fill: "forwards"};
+    const all = [
+      hs.animate([{transform: "translateX(-50%)"}, {transform: `translateX(-50%) translateY(${dy}px) scale(${ZOOM.scene})`}], keep),
+      cv.animate([{transform: "none"}, {transform: `scale(${ZOOM.player})`}], keep),
+      box.animate([{opacity: 1}, {opacity: 0}], gone),
+      $("#hsTag").animate([{opacity: 1}, {opacity: 0}], gone),
+      view.animate([{opacity: 1}, {opacity: 1, offset: .74}, {opacity: 0}], {duration: time, fill: "forwards"})
+    ];
+    const t0 = performance.now(), turn = t => { if (!zooming) return; const p = Math.min(1, Math.max(0, (t - t0) / time / .6)); wrap.y = from * (1 - p * p * (3 - 2 * p)); if (p < 1) requestAnimationFrame(turn); };
+    requestAnimationFrame(turn);
+    /* a timer, because animations don't end while the tab is hidden */
+    setTimeout(() => {
+      zooming = false; view.classList.remove("zoom"); all.forEach(a => a.cancel());
+      viewer.pixelRatio = was; wrap.y = FRONT; viewer.renderPaused = !here();
+    }, time + 30);
+  };
+
   /* .home-in lies over the scene, so it gets the pointer */
   let drag = null;
   const onPlayer = e => {
@@ -76,7 +110,7 @@
   const end = open => () => { if (!drag) return; const still = drag.far < 5; drag = null; box.classList.remove("turning"); if (open && still) location.hash = "#locker"; };
   box.addEventListener("pointerup", end(true)); box.addEventListener("pointercancel", end(false));
 
-  addEventListener("nexus:view", e => { if (e.detail === "home") start(); else if (viewer) viewer.renderPaused = true; });
+  addEventListener("nexus:view", e => { if (e.detail === "home") start(); else if (viewer && !zooming) viewer.renderPaused = true; });
   addEventListener("nexus:profile", () => { if (viewer) dress(); });
   if (here()) start();
 })();
