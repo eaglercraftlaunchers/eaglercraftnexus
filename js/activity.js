@@ -225,6 +225,6 @@
     invited();
   });
 
-  window.NActivity = {of, line, card, joinable, join, invite, canInvite, look, mode, mine,
+  window.NActivity = {byPath, of, line, card, joinable, join, invite, canInvite, look, mode, mine,
     setMode(m) { try { localStorage.setItem(MODE, m); } catch (e) {} clearTimeout(timer); publish(); paintInvite(); }};
 })();

@@ -1,6 +1,7 @@
 /* Copied from FeatherLauncher (js/worlds.js in eaglercraftlaunchers/featherlauncher) for the "Import from Feather"
    feature (js/import.js): Feather packs each world on its own site, and this puts it into the same game database here.
-   Only change from Feather's copy: restore(pk, "copy", tag) names the copy "<world> (<tag>)".
+   Changes from Feather's copy: restore(pk, "copy", tag) names the copy "<world> (<tag>)", and list() gives each world's
+   picture too (icon), for the recent worlds on Home.
    FeatherLauncher world backups: finds singleplayer worlds that clients saved in this site's browser storage,
    packs one into a single file, and puts a packed world back.
 
@@ -145,10 +146,11 @@
           .filter((r, i, a) => r && !a.some(o => o !== r && r.startsWith(o + "/")));
         for (const root of roots) {
           const s2 = db.transaction(STORE).objectStore(STORE), lv = await req(s2.get(K(s2, root + "/level.dat")));
+          const pic = keys.includes(root + "/icon.png") ? await req(db.transaction(STORE).objectStore(STORE).get(K(st, root + "/icon.png"))) : null;
           const info = await levelInfo(lv && lv.data);
           const folder = root.split("/").pop();
           out.push({id: name + "|" + root, db: name, root, folder, name: info.name || folder, version: info.version || "",
-            label: label(name), played: info.played || 0, files: keys.filter(k => k.startsWith(root + "/")).length});
+            label: label(name), played: info.played || 0, icon: pic && u8(pic.data) ? new Blob([u8(pic.data)], {type: "image/png"}) : null, files: keys.filter(k => k.startsWith(root + "/")).length});
         }
       } catch (e) { console.warn("[worlds]", name, e); }
       finally { db.close(); }
