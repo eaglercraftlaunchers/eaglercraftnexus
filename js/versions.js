@@ -17,6 +17,7 @@
    the game's data, and FIX there goes with that exact game file, so it needs a new entry when the game is replaced.
    db: the databases the worlds are in, if it isn't the usual one. stored: its zip can't be compressed.
    first: where an empty pack goes, before it (1.16.5). list: the file that lists the packs (1.21.11).
+   lua: it can load Lua mods: where it keeps them, see js/luamods.js. live: it can load Java mods, see js/javamods.js.
    CLIENTS: the same, for the modded clients (Modded on the Versions page).
    ============================================================ */
 (function () {
@@ -44,10 +45,10 @@
   window.NEXUS_GAME_HOST = GH;
   window.VERSION_GROUPS = [
     {id: "26", label: "26", items: [
-      v("26.4.1", "Eaglercraft 26.4.1", "26-4", [Object.assign(b("WASM", V3 + "26.4.1-wasm/index.html", 51018309), {files: GAME2641})], {tag: "Newest", note: "Made by q13x", packs: {mc: "26.4.1", format: 129, data: 5141}}),
-      v("26.4", "Eaglercraft 26.4", "26-4", [b("WASM", V1 + "26.4-wasm/index.html", 81972333)], {packs: {mc: "26.4", format: 129, data: 5136}}),
-      v("26.3", "Eaglercraft 26.3", "26-3", [b("", FL + "26.3/index.html", 77840072)], {packs: {mc: "26.3", format: 121, data: 5023}}),
-      v("26.2", "Eaglercraft 26.2", "26-2", [b("", FL + "26.2/index.html", 76803445)], {packs: {mc: "26.2", format: 107, data: 4903}}),
+      v("26.4.1", "Eaglercraft 26.4.1", "26-4", [Object.assign(b("WASM", V3 + "26.4.1-wasm/index.html", 51018309), {files: GAME2641})], {tag: "Newest", note: "Made by q13x", packs: {mc: "26.4.1", format: 129, data: 5141}, lua: {db: "worlds_26_4", folders: true}}),
+      v("26.4", "Eaglercraft 26.4", "26-4", [b("WASM", V1 + "26.4-wasm/index.html", 81972333)], {packs: {mc: "26.4", format: 129, data: 5136}, lua: {db: "worlds"}}),
+      v("26.3", "Eaglercraft 26.3", "26-3", [b("", FL + "26.3/index.html", 77840072)], {packs: {mc: "26.3", format: 121, data: 5023}, lua: {db: "worlds"}}),
+      v("26.2", "Eaglercraft 26.2", "26-2", [b("", FL + "26.2/index.html", 76803445)], {packs: {mc: "26.2", format: 107, data: 4903}, lua: {db: "worlds"}}),
       v("26.1.2", "Eaglercraft 26.1.2", "26-2", [b("WASM", V1 + "26.1.2-wasm/index.html", 12980148)], {syncs: "none", note: "Needs WebGPU", noJoin: true})
     ]},
     {id: "1.21", label: "1.21", items: [
@@ -116,7 +117,7 @@
       c("chromium-standard", "Chromium Standard", "26.2 · Standard", "chromium", "WASM", CR + "Chromium-Client-vanilla.html", 105605615, {files: ["Chromium-Client-vanilla.html.0", "Chromium-Client-vanilla-20261109-0.bin", "Chromium-Client-vanilla-20261109-1.bin"]}),
       c("chromium-shaders", "Chromium Shaders", "26.2 · Shaders", "chromium", "WASM", CR + "Chromium-Client-shaders.html", 103108481, {files: ["Chromium-Client-shaders.html.0", "Chromium-Client-shaders-20261109-0.bin", "Chromium-Client-shaders-20261109-1.bin"]}),
       c("chromium-rust", "Chromium Rust", "26.2 · Rust", "chromium", "WASM", V3 + "chromium-26.2-rust/index.html", 92493227, {files: ["chromium-0.bin", "chromium-1.bin"]}),
-      c("chromium-live-mods", "Chromium Live Mods", "26.2 · Live Mods", "chromium", "WASM", V3 + "chromium-26.2-live-mods/index.html", 72094641, {files: ["chromium-0.bin", "chromium-1.bin"]}),
+      c("chromium-live-mods", "Chromium Live Mods", "26.2 · Live Mods", "chromium", "WASM", V3 + "chromium-26.2-live-mods/index.html", 72094641, {files: ["chromium-0.bin", "chromium-1.bin"], live: {db: "worlds", mc: "26.2"}}),
       c("chromium-26.3", "Chromium 26.3", "26.3", "chromium", "WASM", X + "chromium-26.3-wasm/index.html", 75468543, {files: ["chromium-0.bin", "chromium-1.bin"]})
     ]},
     {id: "lunar", label: "Lunar", items: [c("lunar", "Lunar", "26.2", "lunar", "WASM", V1 + "lunar-26.2/index.html", 45262706)]},
