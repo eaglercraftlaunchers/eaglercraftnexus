@@ -198,7 +198,7 @@
         if (d && d.ch === "~!IPC") {
           const u = bytes(d.dat);
           if (u && u[0] === 0) { const n = text(u.subarray(3, 3 + (u[1] << 8 | u[2])));
-            world = {name: n === "eaglercraft" ? "" : n, w}; tell();   /* what 1.12.2 calls every world */
+            world = {name: n === "eaglercraft" || n === "." ? "" : n, w}; tell();   /* what 1.12.2 and 1.20.6 call every world */
           }
           else if (u && u[0] === 1 && u.length < 4 && world) { world = null; tell(); }
         }
