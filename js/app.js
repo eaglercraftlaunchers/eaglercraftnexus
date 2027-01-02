@@ -39,7 +39,7 @@
   };
 
   /* ---------- state ---------- */
-  const DEF_SETTINGS = {theme: "dark", newTab: false, win: false, notify: true, sound: true};
+  const DEF_SETTINGS = {theme: "dark", floatNav: false, newTab: false, win: false, notify: true, sound: true};
   const S = {
     get name() { try { return localStorage.getItem("eag.name") || ""; } catch (e) { return ""; } },
     set name(v) { try { localStorage.setItem("eag.name", v); } catch (e) {} },
@@ -57,7 +57,9 @@
     document.documentElement.classList.toggle("light", light);
     $('meta[name="theme-color"]').content = light ? "#f9ddc1" : "#0b090d";
   };
-  addEventListener("storage", e => { if (e.key === "nexus.settings") paintTheme(); });
+  /* the sidebar, or only its buttons floating over the page (Settings > Appearance, also done in launcher.html's head) */
+  const paintNav = () => { document.documentElement.classList.toggle("float-nav", !!S.settings.floatNav); moveRailHl(true); };
+  addEventListener("storage", e => { if (e.key === "nexus.settings") { paintTheme(); paintNav(); } });
   const buildOf = (v, label) => v.builds.find(b => b.label === label) || v.builds[0];
   /* a saved version id as people know it: "26.4", "Resent Client" */
   const verName = id => (findVersion(id) || {short: id}).short;
@@ -987,9 +989,16 @@
         });
       } else if (t === "look") {
         const mode = (k, name, ico) => `<button type="button" data-theme="${k}" aria-pressed="${st.theme === k}">${SI(ico)}${name}</button>`;
+        const nav = (on, name, ico) => `<button type="button" data-float="${on}" aria-pressed="${!!st.floatNav === on}">${SI(ico)}${name}</button>`;
         body.innerHTML = H("Appearance", "", "") + `<div class="mlist" style="flex:none">` +
           row(SI('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>'), "Light or dark", "How Nexus looks. Games keep their own look. This browser remembers what you pick.",
-            `<span class="seg" role="group" aria-label="Light or dark">${mode("light", "Light", '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>')}${mode("dark", "Dark", '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>')}</span>`) + `</div>`;
+            `<span class="seg" role="group" aria-label="Light or dark">${mode("light", "Light", '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>')}${mode("dark", "Dark", '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>')}</span>`) +
+          row(SI('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M9 5v14"/>'), "Sidebar", "Keep the sidebar, or hide it so only its buttons float over the page.",
+            `<span class="seg" role="group" aria-label="Sidebar">${nav(false, "Sidebar", '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M9 5v14"/>')}${nav(true, "Floating buttons", '<rect x="9.5" y="3" width="5" height="5" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.5"/><rect x="9.5" y="16" width="5" height="5" rx="1.5"/>')}</span>`) + `</div>`;
+        $$("[data-float]", body).forEach(b => b.onclick = () => {
+          S.settings = Object.assign(S.settings, {floatNav: b.dataset.float === "true"}); paintNav();
+          $$("[data-float]", body).forEach(x => x.setAttribute("aria-pressed", x === b));
+        });
         $$("[data-theme]", body).forEach(b => b.onclick = () => {
           S.settings = Object.assign(S.settings, {theme: b.dataset.theme}); paintTheme();
           $$("[data-theme]", body).forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -1332,7 +1341,9 @@
     let left = false;
     if (on && wco && wco.getTitlebarAreaRect) { const r = wco.getTitlebarAreaRect(); left = r.x > 0;
       /* keeps the top bar clear of Windows' own buttons at the top right */
-      $("#win").style.setProperty("--sysbtns", Math.max(0, innerWidth - r.x - r.width) / (parseFloat(document.documentElement.style.zoom) || 1) + "px"); }
+      $("#win").style.setProperty("--sysbtns", Math.max(0, innerWidth - r.x - r.width) / (parseFloat(document.documentElement.style.zoom) || 1) + "px");
+      /* and the Mac's at the top left, when there's no sidebar under them (float-nav) */
+      $("#win").style.setProperty("--sysleft", r.x / (parseFloat(document.documentElement.style.zoom) || 1) + "px"); }
     /* Full screen everywhere: on the website and in the installed app it hides the browser's or Chrome's app bar
        (the Mac's green button keeps that bar, a page's own full screen doesn't). Close only with the title bar
        hidden on a Mac. With the title bar hidden on Windows, its own buttons already sit at the top right. */

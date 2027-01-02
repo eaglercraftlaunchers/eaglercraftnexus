@@ -951,3 +951,28 @@ img.px{image-rendering:pixelated} #pcAll[hidden]{display:none}
 .md-src{font-size:12.5px;color:var(--muted);text-align:center;margin:16px 0 12px;line-height:1.5} .md-src a{color:var(--l-ink,#cfcad4)}
 .md-go{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px}
 @media (max-width:640px){.modal .mbar{margin-right:0} .mbar .search{min-width:0} .modal .mnav{padding-right:60px} .modal .mbody{padding:18px 16px;min-height:0} .mlist:has(.md),.mlist:has(.md-go){padding:0 12px} .md-filt .chips{flex-wrap:nowrap;overflow-x:auto} .md-filt .chips button{flex:none} .md{flex-wrap:wrap} .md .t{flex-basis:calc(100% - 70px)} .md-play,.jm-pick{width:100%} .lm:not(:has([data-del])){flex-wrap:nowrap} .lm:not(:has([data-del])) .t{flex:1;min-width:0} .lm .ck{min-width:0} .lm [data-del]{margin-left:auto} #lmPlay{white-space:nowrap}}
+
+/* ---------- floating buttons (Settings > Appearance > Sidebar; the html element gets the class "float-nav") ----------
+   No sidebar: its buttons lie over the page. Home's picture goes behind them, everything else starts beside them. */
+.float-nav .rail{position:absolute;z-index:7;background:none;border:0;pointer-events:none}
+.float-nav :is(.rail-logo,.rail-sep),.float-nav .rail-hl::before{display:none}
+.float-nav .rail-nav>*{pointer-events:auto;z-index:auto}
+/* the button's own plate is under the purple highlight, which is under its icon */
+.float-nav .rail-nav>*::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--l-glass,rgba(24,20,27,.78));box-shadow:0 0 0 1px var(--l-veil,rgba(255,255,255,.14)),0 8px 24px var(--l-shade,rgba(0,0,0,.45))}
+@media (min-width:981px){
+  .float-nav .rail{left:0;top:64px;bottom:0;width:110px;padding:36px 0 40px}
+  .float-nav .rail-nav{gap:16px} .float-nav .rail-nav+.rail-sep+.rail-nav{margin-top:16px}
+  .float-nav .rail-nav>:is(a,button),.float-nav .rail-hl{width:54px;height:54px;border-radius:14px}
+  .float-nav .view:not(.view-home),.float-nav .home-in{left:110px}
+  .float-nav :is(.home-in,.view-pad){padding-left:40px}
+  .float-nav .notif{left:136px}
+  .float-nav.app-wco .top{padding-left:max(34px,calc(var(--sysleft,0px) + 16px))}
+}
+@media (max-width:980px){
+  .float-nav .rail{left:0;right:0;bottom:0}
+  /* solid and a bit smaller: the page scrolls right under them */
+  .float-nav .rail-nav>*::before{background:var(--l-box,#0e0e0e)}
+  .float-nav .rail-nav{gap:5px} .float-nav .rail-nav>:is(a,button),.float-nav .rail-hl{width:38px;height:38px} .float-nav .rail-nav svg{width:25px;height:25px}
+  .float-nav .view:not(.view-home,.view-pad){bottom:64px}
+  .float-nav :is(.view-pad,.home-in){padding-bottom:88px} .float-nav .lk-save{bottom:72px}
+}
