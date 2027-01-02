@@ -34,7 +34,9 @@
     leaves: (x, y, r, a, b, v) => { const q = r(); return [...mul(a, .62 + r() * .5 + v * .12), q < .2 ? 0 : 1]; },
     dirt: (x, y, r, a, b, v) => { const q = r(); return mul(a, q < .12 ? .74 : q > .9 ? 1.2 : .95 + v * .1 + r() * .1); },
     topped: (x, y, r, a, b, v) => { const n = 2 + ((x * 7 + 3) % 5 > 2 ? 1 : 0) + (x % 6 === 1 ? 1 : 0); return y <= n ? noisy(a, r, .2) : TEX.dirt(x, y, r, b, 0, v); },
-    ore: (x, y, r, a) => { const spot = ((x * 3 + y * 5) % 13 < 3 && (x + y * 2) % 9 > 3); return spot ? mul(a, .85 + r() * .35) : noisy([125, 125, 125], r, .14); },
+    ore: (x, y, r, a, b) => { const spot = ((x * 3 + y * 5) % 13 < 3 && (x + y * 2) % 9 > 3); return spot ? mul(a, .85 + r() * .35) : noisy(b || [125, 125, 125], r, .14); },
+    tiles: (x, y, r, a) => { const q = x & 7, e = y & 7; return q === 7 || e === 7 ? mul(a, .62) : q === 0 || e === 0 ? mul(a, 1.12) : noisy(a, r, .08); },
+    glazed: (x, y, r, a, b) => { const q = Math.min(x, 15 - x), e = Math.min(y, 15 - y), d = Math.abs(q - e); return d === 0 ? [236, 232, 220] : (q + e) % 7 < 3 ? noisy(b, r, .08) : mul(a, d % 4 === 2 ? 1.25 : .95); },
     glow: (x, y, r, a, b, v) => mix(mul(a, .72), b, Math.max(0, Math.min(1, .5 + v * .8 + (r() - .5) * .4))),
     lamp: (x, y, r, a, b) => { const d = Math.min(x, y, 15 - x, 15 - y); return d === 0 ? mul(b, .7) : mix(a, b, (x & 3) === 3 || (y & 3) === 3 ? .4 : r() * .12); },
     glass: (x, y, r, a) => { const d = Math.min(x, y, 15 - x, 15 - y); return [...a, d === 0 ? 1 : (x + y === 8 || x + y === 9) && x > 1 && y > 1 ? .9 : 0]; },
@@ -77,31 +79,68 @@
     return out;
   }
 
-  /* ---------- blocks: what(id, data) -> {t: [top, bottom, side], box: shapes in sixteenths, or "x" (two crossed planes)} ----------
+  /* ---------- blocks: make(id, data) for 1.12 and older, named(name, its properties) for newer ones -> {t: [top, bottom, side], box: shapes in sixteenths, or "x" (two crossed planes)} ----------
      see: light goes through, so the blocks behind are drawn. mix: see-through colours, drawn last. glow: bright on its own. */
   const DYE = "e4e4e4 dd8040 b551bf 6c8ad0 b6a828 42ae38 d18599 434343 9ea4a4 2f6f8a 7f3eb6 2f3a8e 50331f 37481b 983430 1b1717".split(" ");
   const CLAY = "d2b2a1 a25426 96586d 716c8a ba8523 687535 a24e4e 3a2a24 876b62 575b5b 764656 4a3b5b 4d3323 4c532a 8f3d2f 251710".split(" ");
+  const FLAT = "cfd5d6 e06101 a9309f 2489c7 f1af15 5ea919 d6658f 373a3e 7d7d73 157788 64209c 2d2f8f 603c20 495b24 8e2121 080a0f".split(" "); /* concrete */
   const WOOD = "a08250 735431 c4b47b a07351 a85a32 42291a".split(" "), BARK = ["685233:3f321f", "3a2510", "d9d9d5:2c2c2c", "554319:2e240f", "686159:4a453f", "33281a"];
   const LEAF = ["4c8f2e", "3e6a3e", "648f44", "3c9a1c", "6a9c30", "3c7a22"], FLOWER = ["d8262c:3a1010", "2aa6e4:e8f8ff", "b06be0:f0d860", "eef0f4:f0d840", "d83a24:f0d840", "e27a22:303030", "f2f2f2:e8e0c0", "efb6d2:e8e0c0", "f6f6f6:f2d02c"];
   const BOX = [0, 0, 0, 16, 16, 16], turn = (b, n) => { for (; n > 0; n--) b = [16 - b[5], b[1], b[0], 16 - b[2], b[4], b[3]]; return b; };
   const all = t => [t, t, t], lid = (top, side, bottom) => [top, bottom || top, side];
   const SLAB = [lid("flat:a6a6a6", "blocks:a0a0a0"), all("rough:dcd1a0"), all("planks:" + WOOD[0]), all("cobble:868686"), all("bricks:9c5845:a89c92"), all("blocks:7c7c7c"), all("bricks:2f181c:1c0d10"), all("flat:ece8e0")];
-  const STAIR = {53: all("planks:" + WOOD[0]), 67: all("cobble:868686"), 108: all("bricks:9c5845:a89c92"), 109: all("blocks:7c7c7c"), 114: all("bricks:2f181c:1c0d10"), 128: all("rough:dcd1a0"), 134: all("planks:" + WOOD[1]), 135: all("planks:" + WOOD[2]), 136: all("planks:" + WOOD[3]), 156: all("flat:ece8e0"), 163: all("planks:" + WOOD[4]), 164: all("planks:" + WOOD[5]), 180: all("rough:a7561f")};
+  const STAIR = {53: all("planks:" + WOOD[0]), 67: all("cobble:868686"), 108: all("bricks:9c5845:a89c92"), 109: all("blocks:7c7c7c"), 114: all("bricks:2f181c:1c0d10"), 128: all("rough:dcd1a0"), 134: all("planks:" + WOOD[1]), 135: all("planks:" + WOOD[2]), 136: all("planks:" + WOOD[3]), 156: all("flat:ece8e0"), 163: all("planks:" + WOOD[4]), 164: all("planks:" + WOOD[5]), 180: all("rough:a7561f"), 203: all("tiles:a97da9")};
   const FENCE = {85: 0, 188: 1, 189: 2, 190: 3, 191: 5, 192: 4}, GATE = {107: 0, 183: 1, 184: 2, 185: 3, 186: 5, 187: 4}, DOOR = {64: WOOD[0], 71: "d2d2d2", 193: WOOD[1], 194: WOOD[2], 195: WOOD[3], 196: WOOD[4], 197: WOOD[5]};
   const CUBE = { /* plain blocks: one texture, or [top, side, bottom] */
     2: ["noise:62a045", "topped:62a045:866043", "dirt:866043"], 4: "cobble:868686", 7: "rough:6a6a6a:303030", 13: "rough:857f7c:a08f86", 14: "ore:f4e04e", 15: "ore:d8af93", 16: "ore:2c2c2c", 21: "ore:2450b8", 22: "metal:2a4fa8",
     23: "oven:868686", 25: "planks:6e4a34", 30: "web:eeeeee", 41: "metal:f8e03c", 42: "metal:e0e0e0", 45: "bricks:9c5845:a89c92", 46: ["flat:b8684a", "blocks:d0402c"], 47: ["planks:" + WOOD[0], "books:" + WOOD[0]], 48: "mossy:868686", 49: "rough:17111f:2c2040",
     56: "ore:62e8e4", 57: "metal:68dcd6", 58: ["table:" + WOOD[0], "tools:" + WOOD[0], "planks:" + WOOD[0]], 61: ["noise:8a8a8a", "oven:8a8a8a"], 62: ["noise:8a8a8a", "oven:8a8a8a"], 73: "ore:e02020", 74: "ore:ff3030", 79: "stained:9cc0fa", 80: "flat:f2fafa", 82: "noise:a0a6b2",
     84: ["table:7a4a34", "planks:7a4a34"], 86: ["pillar:d08018", "face:d08018:4a2a08"], 87: "rough:6f3634:4a1f1e", 88: "rough:54402f:3a2a20", 91: ["pillar:d08018", "face:d08018:fff070"], 103: ["melon:6c8f1e:93a028", "melon:5a8a1e:98a82c"], 110: ["rough:70626a:8a7a80", "topped:70626a:866043", "dirt:866043"],
-    112: "bricks:2f181c:1c0d10", 121: "rough:dee0a4:c8cc88", 129: "ore:20d860", 133: "metal:3cd868", 137: "chisel:b88a5c", 152: "metal:b82010", 153: "rough:7a4440:e0d0c8", 158: "oven:868686", 165: "stained:78c860", 169: "lamp:dcf0ea:a8ccc4", 170: ["rings:c0a020:a88a14", "pillar:c0a020"], 172: "noise:965c42", 173: "rough:161616:262626", 174: "flat:a6c4f4"};
+    112: "bricks:2f181c:1c0d10", 121: "rough:dee0a4:c8cc88", 129: "ore:20d860", 133: "metal:3cd868", 137: "chisel:b88a5c", 152: "metal:b82010", 153: "rough:7a4440:e0d0c8", 158: "oven:868686", 165: "stained:78c860", 169: "lamp:dcf0ea:a8ccc4", 170: ["rings:c0a020:a88a14", "pillar:c0a020"], 172: "noise:965c42", 173: "rough:161616:262626", 174: "flat:a6c4f4",
+    200: "chisel:8a6a8a", 201: "tiles:a97da9", 206: "blocks:dbe0a2", 210: "chisel:8064c0", 211: "chisel:80a890", 212: "stained:9cc0fa", 214: "rough:730302:5a0606", 215: "bricks:460709:2a0406"};
+  let table = null, said = 47;
   const memo = new Map();
-  function what(v) { let w = memo.get(v); if (!w) memo.set(v, w = make(v >> 4, v & 15)); return w; }
-  function make(id, d) {
-    const R = (t, o = {}) => { const box = o.box || [BOX]; return Object.assign({id, t: t.map(tex), box, full: box !== "x" && box.length === 1 && box[0] === BOX && !o.see, see: false, mix: false, glow: 0}, o, {box}); };
-    const stairs = t => { const up = d & 4, half = up ? [0, 8, 0, 16, 16, 16] : [0, 0, 0, 16, 8, 16], y = up ? [0, 8] : [8, 16], s = [[8, y[0], 0, 16, y[1], 16], [0, y[0], 0, 8, y[1], 16], [0, y[0], 8, 16, y[1], 16], [0, y[0], 0, 16, y[1], 8]][d & 3]; return R(t, {box: [half, s], see: true}); };
+  function what(v) { let w = memo.get(v); if (w === undefined) memo.set(v, w = table ? modern(v) : make(v >> 4, v & 15)); return w; }
+  /* the names of a version's blocks: [the number of its first state, name, [property, its values]...] */
+  async function words(p) {
+    if (p === said) return;
+    let t = null;
+    if (p >= 393) {
+      const list = await fetch("data/lobby/" + p + ".json").then(r => { if (!r.ok) throw new Error("no blocks for " + p); return r.json(); });
+      if (!window.NLobbyNames) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "js/lobby-names.js?v=1"; s.onload = ok; s.onerror = no; document.head.append(s); });
+      let at = 0;
+      t = {named: NLobbyNames({R, make, turn, DYE, CLAY, WOOD, BARK, LEAF}), list: list.map(b => { const [name, ...props] = b.split("|"), q = props.map(x => { const [k, v] = x.split("="); return [k, v.split(",")]; }), from = at; at += q.reduce((n, x) => n * x[1].length, 1); return [from, name, q]; })};
+    }
+    table = t; memo.clear(); said = p;
+  }
+  function modern(v) {
+    const l = table.list; let a = 0, b = l.length - 1; while (a < b) { const m = a + b + 1 >> 1; if (l[m][0] <= v) a = m; else b = m - 1; }
+    const [from, name, props] = l[a], p = {}; let n = v - from;
+    for (let i = props.length - 1; i >= 0; i--) { const [k, w] = props[i]; p[k] = w[n % w.length]; n = Math.floor(n / w.length); }
+    return table.named(name, p);
+  }
+  /* from: the names of its textures, for the newer blocks made of the same thing */
+  const R = (t, o = {}) => { const box = o.box || [BOX]; return Object.assign({id: 0, from: t, t: t.map(tex), full: box !== "x" && box.length === 1 && box[0] === BOX && !o.see, see: false, mix: false, glow: 0}, o, {box}); };
+  /* d: which way, and 4 if upside down. shape: the corners, which only 1.13 and newer send */
+  function stairs(t, d, shape) {
+    const up = d & 4, [lo, hi] = up ? [0, 8] : [8, 16], HALF = [[8, 0, 16, 16], [0, 0, 8, 16], [0, 8, 16, 16], [0, 0, 16, 8]], LEFT = [3, 2, 0, 1], a = HALF[d & 3];
+    let s = [a];
+    if (shape && shape !== "straight") {
+      const n = /left/.test(shape) ? LEFT[d & 3] : LEFT[d & 3] ^ 1, b = HALF[n], both = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+      if (/outer/.test(shape)) s = [both]; else { const o = HALF[(d & 3) ^ 1]; s = [a, [Math.max(o[0], b[0]), Math.max(o[1], b[1]), Math.min(o[2], b[2]), Math.min(o[3], b[3])]]; }
+    }
+    return R(t, {box: [up ? [0, 8, 0, 16, 16, 16] : [0, 0, 0, 16, 8, 16], ...s.map(q => [q[0], lo, q[1], q[2], hi, q[3]])], see: true});
+  }
+  make.stairs = stairs;
+  /* light, for lobbies without it: how much each block gives */
+  const LAMP = {10: 15, 11: 15, 50: 14, 51: 15, 62: 13, 74: 9, 76: 7, 89: 15, 90: 11, 91: 15, 119: 15, 124: 15, 130: 7, 138: 15, 169: 15, 198: 14, 209: 15, 213: 3};
+  function make(id, d) { const k = old(id, d); if (k) { k.id = id === 8 ? 9 : id; if (id === 91 && d & 8) k.glow = 0; else if (LAMP[id]) k.lamp = LAMP[id]; if (id === 9 || id === 8 || id === 79) k.dim = true; } return k; }
+  function old(id, d) {
     const c = CUBE[id];
     if (c) { const t = typeof c === "string" ? all(c) : lid(c[0], c[1], c[2]); return R(t, id === 30 ? {box: "x", see: true} : /^stained/.test(c) ? {see: true, mix: true} : {glow: id === 91 || id === 169 ? 1 : 0}); }
-    if (STAIR[id]) return stairs(STAIR[id]);
+    if (id > 218 && id < 235) return R(all("chest:" + DYE[id - 219]));
+    if (id > 234 && id < 251) return R(all("glazed:" + FLAT[id - 235] + ":" + DYE[((id - 235) * 7 + 3) % 16]));
+    if (STAIR[id]) return stairs(STAIR[id], d);
     if (id in FENCE || id === 113) return R(all("planks:" + (id === 113 ? "3a1c20" : WOOD[FENCE[id]])), {box: "fence", see: true});
     if (id in GATE) { const b = [[0, 6, 7, 16, 15, 9]]; return R(all("planks:" + WOOD[GATE[id]]), {box: d & 1 ? b.map(x => turn(x, 1)) : b, see: true}); }
     if (DOOR[id]) return R(all("door:" + DOOR[id]), {box: "door", see: true});
@@ -169,7 +208,19 @@
       case 168: return R(all(d === 1 ? "bricks:64a08e:4a7c70" : d === 2 ? "blocks:3c5a4e" : "rough:63988a:7cb8a8"));
       case 171: return R(all("wool:" + DYE[d]), {box: [[0, 0, 0, 16, 1, 16]], see: true});
       case 175: return R(all(d & 8 ? "blades:5f9c40" : d === 0 ? "flower:f4c820:5a3a14" : d === 4 ? "flower:c02430:f0d840" : d === 5 ? "flower:e8b8e0:f0d840" : d === 1 ? "flower:c088d8:e8d8f0" : "blades:5f9c40"), {box: "x", see: true});
-      case 36: case 55: case 69: case 77: case 93: case 94: case 131: case 132: case 143: case 149: case 150: case 166: case 104: case 105: case 127: case 34: return null; /* nothing to see, or too small to */
+      case 198: return R(all("flat:f4ecdc"), {box: [d > 3 ? [0, 7, 7, 16, 9, 9] : d > 1 ? [7, 7, 0, 9, 9, 16] : [7, 0, 7, 9, 16, 9]], see: true, glow: 1});
+      case 199: return R(all("rough:5e3a5e:7a4f7a"), {box: [[3, 0, 3, 13, 16, 13]], see: true});
+      case 202: { const w = R(lid("chisel:aa80aa", "pillar:aa80aa")); w.axis = d & 4 ? 1 : d & 8 ? 2 : 0; return w; }
+      case 204: case 205: return R(all("tiles:a97da9"), id === 205 ? {box: [d & 8 ? [0, 8, 0, 16, 16, 16] : [0, 0, 0, 16, 8, 16]], see: true} : {});
+      case 207: return R(all("blades:5f9c40"), {box: "x", see: true});
+      case 208: return R(lid("noise:947940", "topped:947940:866043", "dirt:866043"), {box: [[0, 0, 0, 16, 15, 16]], see: true});
+      case 213: return R(all("lava:5a2010:e0701c"), {glow: 1});
+      case 216: { const w = R(lid("rings:dad6bc:c8c2a4", "pillar:e2dec8")); w.axis = d & 4 ? 1 : d & 8 ? 2 : 0; return w; }
+      case 218: return R(all("oven:606060"));
+      case 251: return R(all("flat:" + FLAT[d]));
+      case 252: return R(all("rough:" + FLAT[d] + ":" + DYE[d]));
+      case 255: return R(all("chisel:5a4a5c"));
+      case 217: case 36: case 55: case 69: case 77: case 93: case 94: case 131: case 132: case 143: case 149: case 150: case 166: case 104: case 105: case 127: case 34: return null; /* nothing to see, or too small to */
     }
     return R(all("noise:7e7e7e"));
   }
@@ -189,6 +240,7 @@
     const id = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= W ? 0 : cut[(y * W + z) * W + x];
     const lit = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= W ? (L.sky ? 15 : 0) : light[(y * W + z) * W + x];
     const solid = v => { if (!v) return false; const k = what(v); return !!k && k.full; };
+    const kin = (v, k) => { const q = v && what(v); return !!q && q.id === k.id; };
     const out = [[], []]; /* each: x, y, z, u, v, layer, shade, light from blocks, light from the sky, glow */
     const quad = (o, k, v, uv, layer, shade, bl, sl) => { for (const i of [0, 1, 2, 0, 2, 3]) o.push(v[i][0], v[i][1], v[i][2], uv[i][0], uv[i][1], layer, shade[i], bl[i], sl[i], k.glow); };
     const same = [0, 0, 0, 0];
@@ -201,7 +253,7 @@
       if (k.full || k.box.length === 1 && k.box[0] === BOX) {
         for (let f = 0; f < 6; f++) {
           const F = FACES[f], nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2], nb = id(nx, ny, nz);
-          if (ny < 0 || nx < 0 || nz < 0 || nx >= W || nz >= W || solid(nb) || k.see && !k.leaf && nb >> 4 === v >> 4) continue;
+          if (ny < 0 || nx < 0 || nz < 0 || nx >= W || nz >= W || solid(nb) || k.see && !k.leaf && kin(nb, k)) continue;
           const sh = [], bl = [], sl = [], pts = [], uv = [];
           const ax = F.n[0] ? 1 : 0, bx = F.n[2] ? 1 : 2; /* the two axes the face lies along */
           for (let i = 0; i < 4; i++) {
@@ -232,26 +284,57 @@
       let boxes = k.box;
       if (typeof boxes === "string") {
         const joins = (i, j) => { const n = id(x + i, y, z + j); if (!n) return false; const q = what(n); return !!q && (q.full || typeof q.box === "string" && q.box === k.box); };
-        const N = joins(0, -1), S = joins(0, 1), E = joins(1, 0), w = joins(-1, 0);
+        const [N, S, E, w] = k.joins || [joins(0, -1), joins(0, 1), joins(1, 0), joins(-1, 0)];
         if (k.box === "door") {
           /* the bottom half knows which way it faces, the top half which side the hinge is on */
           const up = v & 8, low = up ? id(x, y - 1, z) : v, high = up ? v : id(x, y + 1, z), dir = low & 3, open = low & 4;
           boxes = [turn([0, 0, 0, 3, 16, 16], (open ? dir + (high & 1 ? 3 : 1) : dir) & 3)];
         } else if (k.box === "fence") { boxes = [[6, 0, 6, 10, 16, 10]]; for (const [on, q] of [[N, [7, 0, 9, 6]], [S, [7, 10, 9, 16]], [w, [0, 7, 6, 9]], [E, [10, 7, 16, 9]]]) if (on) boxes.push([q[0], 6, q[1], q[2], 9, q[3]], [q[0], 12, q[1], q[2], 15, q[3]]); }
-        else if (k.box === "wall") { boxes = [[4, 0, 4, 12, 16, 12]]; for (const [on, q] of [[N, [5, 0, 11, 4]], [S, [5, 12, 11, 16]], [w, [0, 5, 4, 11]], [E, [12, 5, 16, 11]]]) if (on) boxes.push([q[0], 0, q[1], q[2], 13, q[3]]); }
-        else { const none = !N && !S && !E && !w; boxes = []; if (N || S || none) boxes.push([7, 0, N || none ? 0 : 7, 9, 16, S || none ? 16 : 9]); if (E || w || none) boxes.push([w || none ? 0 : 7, 0, 7, E || none ? 16 : 9, 16, 9]); }
+        else if (k.box === "wall") { boxes = k.post === false ? [] : [[4, 0, 4, 12, 16, 12]]; for (const [on, q] of [[N, [5, 0, 11, 4]], [S, [5, 12, 11, 16]], [w, [0, 5, 4, 11]], [E, [12, 5, 16, 11]]]) if (on) boxes.push([q[0], 0, q[1], q[2], 13, q[3]]); }
+        else { const none = !N && !S && !E && !w; boxes = []; if (k.joins && none) boxes.push([7, 0, 7, 9, 16, 9]); else if (N || S || none) boxes.push([7, 0, N || none ? 0 : 7, 9, 16, S || none ? 16 : 9]); if (E || w || none) boxes.push([w || none ? 0 : 7, 0, 7, E || none ? 16 : 9, 16, 9]); }
       }
       for (const B of boxes) for (let f = 0; f < 6; f++) {
         const F = FACES[f]; if (k.thin && f > 1 && B[4] - B[1] < 2) continue;
         /* against a whole block: can't be seen */
         const ax = F.n[0] ? 0 : F.n[1] ? 1 : 2, pos = F.n[ax] > 0, edge = pos ? B[ax + 3] === 16 : B[ax] === 0;
-        if (edge) { const nb = id(x + F.n[0], y + F.n[1], z + F.n[2]); if (solid(nb) || k.mix && nb >> 4 === v >> 4) continue; }
+        if (edge) { const nb = id(x + F.n[0], y + F.n[1], z + F.n[2]); if (solid(nb) || k.mix && kin(nb, k)) continue; }
         const pts = [], uv = [];
         for (const c of F.c) { const p = [0, 1, 2].map(i => B[i + (c[i] ? 3 : 0)] / 16); pts.push([x + p[0], y + p[1], z + p[2]]); uv.push([p[F.u], F.v === 1 ? 1 - p[1] : p[2]]); }
         quad(o, k, pts, uv, k.t[F.t], [F.s, F.s, F.s, F.s], bl, sl);
       }
     }
     return out.map(a => new Float32Array(a));
+  }
+
+  /* ---------- light, for the versions that don't send it with the blocks ----------
+     As the game does it: 15 from the sky straight down, and from every lamp, one less for each block further. */
+  function glow(L) {
+    const {w: W, h: H, ids} = L, n = ids.length, S = W * W, out = new Uint8Array(n), pass = new Uint8Array(n), kinds = new Map();
+    for (let i = 0; i < n; i++) {
+      const v = ids[i]; if (!v) { pass[i] = 1; continue; }
+      let k = kinds.get(v); if (!k) { const q = what(v); kinds.set(v, k = {p: !q || !q.full ? q && (q.leaf || q.dim) ? 2 : 1 : 0, g: q ? q.lamp || (q.glow ? 15 : 0) : 0}); }
+      pass[i] = k.p; if (k.g) out[i] = k.g << 4;
+    }
+    const spread = shift => {
+      let now = [];
+      for (let i = 0; i < n; i++) { const l = out[i] >> shift & 15; if (l > 1 && (shift || edge(i))) now.push(i); }
+      while (now.length) {
+        const next = [];
+        for (const i of now) {
+          const l = out[i] >> shift & 15, x = i % W, z = (i % S - x) / W;
+          for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, z > 0 ? i - W : -1, z < W - 1 ? i + W : -1, i - S, i + S]) {
+            if (j < 0 || j >= n || !pass[j]) continue;
+            const to = l - pass[j]; if (to > (out[j] >> shift & 15)) { out[j] = out[j] & (shift ? 15 : 240) | to << shift; if (to > 1) next.push(j); }
+          }
+        }
+        now = next;
+      }
+    };
+    /* only the sky's blocks next to darker ones have anything to give */
+    const edge = i => { const x = i % W; for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && pass[j] && (out[j] & 15) < 14) return true; return false; };
+    if (L.sky) for (let c = 0; c < S; c++) { let l = 15; for (let y = H - 1; y >= 0 && l > 0; y--) { const i = y * S + c; if (!pass[i]) break; l -= pass[i] - 1; out[i] |= l; } }
+    spread(4); spread(0);
+    return out;
   }
 
   /* ---------- where to look: as the server turns the player, unless that's straight at a wall ---------- */
@@ -373,8 +456,11 @@
   }
   async function open(res) {
     const u = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), n = u.indexOf(10), head = JSON.parse(new TextDecoder().decode(u.subarray(0, n)));
-    const size = head.w * head.w * head.h; if (head.v !== 1 || u.length !== n + 1 + size * 3) throw new Error("a lobby from another version");
-    return Object.assign(head, {ids: new Uint16Array(u.slice(n + 1, n + 1 + size * 2).buffer), light: u.slice(n + 1 + size * 2)});
+    const size = head.w * head.w * head.h, lit = head.v === 1 || head.light; if (!(head.v === 1 || head.v === 2) || u.length !== n + 1 + size * (lit ? 3 : 2)) throw new Error("a lobby from another version");
+    const L = Object.assign(head, {ids: new Uint16Array(u.slice(n + 1, n + 1 + size * 2).buffer), light: lit ? u.slice(n + 1 + size * 2) : null});
+    await words(head.p || 47);
+    if (!lit) L.light = glow(L);
+    return L;
   }
   /* shows the lobby if there is one. Says how bright it is where the player stands, or null: then Home keeps its own scene */
   async function show(camera) {

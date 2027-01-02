@@ -167,24 +167,24 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 /* Play was pressed: Home stays over the game while the camera flies into the player (zoomIn in js/home.js). -64px: the top bar is back */
 .view-home.zoom{display:block;top:-64px;z-index:6;pointer-events:none;animation:none}
 .zoom .home-in{overflow:hidden}
-/* The scene. .hs is the whole picture (images/home-platform.webp, 16:9), bigger than the page. Its round platform, where the player
-   stands, is put at --x --y of the page: on a computer that's between the news and the card. --s: how much bigger than the page.
+/* The scene. .hs is the whole picture (images/home-platform.webp, 16:9), as big as the page. The steps where the player stands
+   are put at --x --y of the page: on a computer that's between the news and the card. --s: how much bigger than the page.
    What's in it is placed in % of the picture (js/home.js, PICTURE, has the same numbers). A server's lobby (.lobby) is a picture
    of its own, with the player in the middle. */
 .home-bg{position:absolute;inset:0;overflow:hidden;background:#17131a}
-.hs{--x:57.8%;--y:77cqh;--s:1.34;--w:calc(max(100cqw,177.78cqh)*var(--s));position:absolute;left:calc(var(--x) - .6812*var(--w));top:calc(var(--y) - .5975*.5625*var(--w));width:var(--w);aspect-ratio:16/9;background:url(../images/home-platform.webp) center/100% 100%}
+.hs{--x:55.06%;--y:80.3cqh;--s:1;--w:calc(max(100cqw,177.78cqh)*var(--s));position:absolute;left:calc(var(--x) - .5506*var(--w));top:calc(var(--y) - .803*.5625*var(--w));width:var(--w);aspect-ratio:16/9;background:url(../images/home-platform.webp) center/100% 100%}
 .hs.lobby{--s:1;left:calc(50% - .5*var(--w));top:auto;bottom:0;background:none}
 /* the picture and the lobbies can be any colour behind the words: white in both themes, on a little shade */
 .home-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 15%),linear-gradient(90deg,rgba(0,0,0,.42),transparent 46%),linear-gradient(0deg,rgba(0,0,0,.3),transparent 26%)}
 .at-home :is(.me-fr,.me-b),.at-home.no-side .appctl button{color:#fff} .at-home :is(.me-fr,.me-b):hover,.at-home.no-side .appctl button:hover{background:rgba(0,0,0,.35)}
 .hs #hsLobby{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s} .hs.lobby #hsLobby{opacity:1}
-.hs #hsCanvas{position:absolute;left:56%;top:30%;width:25%;height:37%;opacity:0;transition:opacity .4s}
+.hs #hsCanvas{position:absolute;left:47%;top:56%;width:16%;height:29%;opacity:0;transition:opacity .4s}
 .hs.lobby #hsCanvas{left:36%;top:42%;width:28%;height:52%}
 .hs.ready #hsCanvas,.hs.ready .hs-tag,.hs.ready .hs-sh{opacity:1}
-.hs-sh{position:absolute;left:62.9%;top:56.9%;width:10.4%;height:6.2%;border-radius:50%;background:radial-gradient(closest-side,rgba(6,3,10,.72) 30%,rgba(6,3,10,.34) 66%,transparent);opacity:0;transition:opacity .4s}
+.hs-sh{position:absolute;left:52.1%;top:78%;width:5.9%;height:4.4%;border-radius:50%;background:radial-gradient(closest-side,rgba(6,3,10,.72) 30%,rgba(6,3,10,.34) 66%,transparent);opacity:0;transition:opacity .4s}
 .hs.lobby .hs-sh{left:43.6%;top:79.6%;width:12.8%;height:10%;background:radial-gradient(closest-side,rgba(0,0,0,.5) 30%,rgba(0,0,0,.2) 70%,transparent)}
-.hs-tag{position:absolute;left:68.8%;bottom:65.0%;transform:translateX(-50%);padding:6px 14px;border-radius:8px;background:rgba(16,9,22,.78);color:#f6efff;font-size:18px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .4s}
-.hs.lobby .hs-tag{left:50%;bottom:48.4%}
+.hs-tag{position:absolute;left:55.06%;bottom:38.6%;transform:translateX(-50%);padding:4px 11px;border-radius:8px;background:rgba(16,9,22,.78);color:#f6efff;font-size:15px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .4s}
+.hs.lobby .hs-tag{left:50%;bottom:48.4%;padding:6px 14px;font-size:18px}
 /* over the scene: the title and Launch on the left, around the middle of the page, and the news and the card along the bottom. 792px is the
    room under the title's top for the buttons, the download bar, the news and the gaps, so short windows move the title up */
 .home-in{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:max(132px,min(28.5cqh,100cqh - 792px)) 72px 52px}
@@ -800,7 +800,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .at-home .top{padding-right:62px} .at-home .top :is(.top-build,.top-net){display:none} .at-home .me{gap:6px} .me-b{font-size:17px}
   .home-in{display:block;top:64px;padding:20px 16px} .hh{min-height:calc(100cqh - 84px - 74px)} .hh{--u:min(2.9px,.74cqw)}
   .hb{flex-direction:column-reverse;align-items:stretch;gap:16px} .nf,.pc{width:auto} .nf{padding:16px} .nf-in{grid-template-columns:minmax(0,1fr);height:auto} .nf-big{height:210px} .nf-more{grid-template-rows:repeat(3,68px)}
-  .hs{--x:50%;--y:77cqh;--s:1.35} .hs-tag{font-size:15px;padding:4px 11px} .nf,.pc{background:var(--l-box,rgba(17,10,23,.96))} .home-in.turn{cursor:auto}
+  .hs{--x:50%;--y:77cqh;--s:1.35} .hs.lobby .hs-tag{font-size:15px;padding:4px 11px} .nf,.pc{background:var(--l-box,rgba(17,10,23,.96))} .home-in.turn{cursor:auto}
   .partners{gap:12px} .partner{height:68px;gap:10px;padding:0 10px} .partner .ic{width:38px;height:38px} .partner b{font-size:15.5px} .partner small{font-size:13px}
   .view-pad{padding:28px 18px}
   .vgrid{grid-template-columns:1fr}
