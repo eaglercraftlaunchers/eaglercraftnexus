@@ -1,20 +1,24 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: the player on Home, in 3D, standing in the scene.
-   The scene (images/home.webp, and home-light.webp for light mode) is a flat picture drawn by scripts/home-scene.py. The 3D
-   camera here is the one it was drawn with (CAM), so the player stands on its floor. Only the piece PIECE of the picture is
-   drawn, in #hsCanvas (.hs #hsCanvas in the CSS has the same numbers, and .hs-sh is the shadow).
-   Once a lobby has been saved from the server played most (js/lobby-save.js), it's the scene instead, drawn in 3D with the same
-   camera (js/lobby.js).
+   The scene (images/home-platform.webp) is the picture Vardhika picked. Its camera was worked out from the blocks on the round
+   platform, and the 3D camera here is the same one (PICTURE.cam), so the player stands on that platform. They're drawn 1.5 times
+   as big as its blocks, to be seen well. Only the piece of the picture around them is drawn, in #hsCanvas (.hs #hsCanvas in the
+   CSS has the same numbers, and .hs-sh is the shadow).
+   Once a lobby has been saved from the server played most (js/lobby-save.js), it's the scene instead, drawn in 3D (js/lobby.js)
+   with a camera of its own (LOBBY).
    Dragging the player turns them, and clicking opens the Locker.
    ============================================================ */
 (function () {
   const {$} = window.N, F = window.FSkins, C = window.NXCapes;
   const BLOCK = 16; /* a player is 32 units tall: two blocks */
-  const CAM = {back: 8.2, up: 4.05, pitch: 12.2, fov: 40}, PIC = {w: 1600, h: 900}, PIECE = {x: .36, y: .42, w: .28, h: .52};
-  const FRONT = -.32, calm = matchMedia("(prefers-reduced-motion: reduce)");
+  /* cam: blocks behind the player, above their feet and to their side, and degrees. piece: what #hsCanvas shows, x: where the player
+     is, head: how far down their face is, all in parts of the picture. face: turned to the camera. scene, player: how much Play grows them */
+  const PICTURE = {cam: {back: 14.57, up: 4.925, side: 2.742, pitch: 15.58, fov: 30.97}, piece: {x: .56, y: .3, w: .25, h: .37}, x: 0.6864, head: 0.4116, face: -0.186, scene: 2.5, player: 3.2};
+  const LOBBY = {cam: {back: 8.2, up: 4.05, side: 0, pitch: 12.2, fov: 40}, piece: {x: .36, y: .42, w: .28, h: .52}, x: .5, head: .583, face: 0, scene: 2.3, player: 3.2};
+  const PIC = {w: 1600, h: 900}, FRONT = -.32, calm = matchMedia("(prefers-reduced-motion: reduce)");
   let cv = $("#hsCanvas"); const box = $("#homeIn");
   const here = () => $(".view-home").classList.contains("on");
-  let viewer = null, tries = 0, lost = false, seen = null, gate = null, bright = null;
+  let viewer = null, tries = 0, lost = false, seen = null, glow = null, bright = null, now = PICTURE;
 
   async function start() {
     scene();
@@ -47,41 +51,42 @@
     watch(cv);
     viewer = new skinview3d.SkinViewer({canvas: cv, width: cv.clientWidth || 300, height: cv.clientHeight || 300});
     viewer.background = null; viewer.autoRotate = false; viewer.controls.enabled = false;
-    const cam = viewer.camera, y = CAM.up * BLOCK - 16, z = CAM.back * BLOCK, far = 100, a = CAM.pitch * Math.PI / 180;
-    viewer.fov = CAM.fov;
-    cam.position.set(0, y, z); viewer.controls.target.set(0, y - Math.sin(a) * far, z - Math.cos(a) * far); viewer.controls.update();
-    const fit = () => {
-      if (!cv.clientWidth) return;
-      viewer.setSize(cv.clientWidth, cv.clientHeight);
-      cam.aspect = PIC.w / PIC.h; cam.setViewOffset(PIC.w, PIC.h, PIECE.x * PIC.w, PIECE.y * PIC.h, PIECE.w * PIC.w, PIECE.h * PIC.h);
-    };
-    fit(); seen = new ResizeObserver(fit); seen.observe(cv);
-    /* the gate behind them */
-    gate = new viewer.cameraLight.constructor(0xc45cff, 1500, 0, 2);
-    gate.position.set(26, 14, -30); viewer.scene.add(gate);
+    aim(); seen = new ResizeObserver(aim); seen.observe(cv);
+    /* the sunset behind them */
+    glow = new viewer.cameraLight.constructor(0xff9a45, 1500, 0, 2);
+    glow.position.set(-26, 20, -32); viewer.scene.add(glow);
     light();
     viewer.playerWrapper.rotation.y = FRONT;
     if (!calm.matches) viewer.animation = new skinview3d.IdleAnimation();
   }
-  new MutationObserver(() => { if (viewer) light(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["class"]});
+  function aim() {
+    if (!viewer) return;
+    /* skinview3d writes the size on the canvas itself, which would stop it from following the page */
+    const loose = () => { cv.style.width = cv.style.height = ""; };
+    loose(); if (!cv.clientWidth) return;
+    const c = now.cam, p = now.piece, cam = viewer.camera, x = -c.side * BLOCK, y = c.up * BLOCK - 16, z = c.back * BLOCK, far = 100, a = c.pitch * Math.PI / 180;
+    viewer.setSize(cv.clientWidth, cv.clientHeight); loose(); viewer.fov = c.fov;
+    cam.position.set(x, y, z); viewer.controls.target.set(x, y - Math.sin(a) * far, z - Math.cos(a) * far); viewer.controls.update();
+    cam.aspect = PIC.w / PIC.h; cam.setViewOffset(PIC.w, PIC.h, p.x * PIC.w, p.y * PIC.h, p.w * PIC.w, p.h * PIC.h);
+  }
   function light() {
-    gate.visible = bright === null;
+    glow.visible = bright === null;
     if (bright !== null) { /* in a lobby: plain white, as bright as the lobby is there */
       viewer.globalLight.color.set(0xffffff); viewer.globalLight.intensity = .5 + 2.3 * bright;
       viewer.cameraLight.color.set(0xffffff); viewer.cameraLight.intensity = .5 * bright;
       return;
     }
-    const day = document.documentElement.classList.contains("light");
-    viewer.globalLight.color.set(day ? 0xfff6ff : 0xe6d2ff); viewer.globalLight.intensity = day ? 3 : 2.3;
-    viewer.cameraLight.color.set(0xf6e6ff); viewer.cameraLight.intensity = day ? .6 : .5;
+    viewer.globalLight.color.set(0xd9c4d6); viewer.globalLight.intensity = 2.15;
+    viewer.cameraLight.color.set(0xe8d4e6); viewer.cameraLight.intensity = .4;
   }
   /* ---------- the lobby of the server played most ---------- */
   async function scene() {
-    try { bright = await NLobby.show(CAM); } catch (e) { bright = null; console.warn("[home] no lobby", e); }
-    if (viewer) light();
+    try { bright = await NLobby.show(LOBBY.cam); } catch (e) { bright = null; console.warn("[home] no lobby", e); }
+    now = bright === null ? PICTURE : LOBBY;
+    if (viewer) { aim(); light(); }
   }
   try { new BroadcastChannel("nexus-lobby").addEventListener("message", () => { if (here() && !zooming) scene(); }); } catch (e) {}
-  addEventListener("nexus:lobbylost", () => { bright = null; if (viewer) light(); setTimeout(() => { if (here() && !zooming) scene(); }, 3000); });
+  addEventListener("nexus:lobbylost", () => { bright = null; now = PICTURE; if (viewer) { aim(); light(); } setTimeout(() => { if (here() && !zooming) scene(); }, 3000); });
   /* the pointer moves the camera a little round the player, so it's clear that it's 3D */
   let want = 0, turned = 0, moving = false;
   const settle = () => {
@@ -109,7 +114,7 @@
      Nexus's own animation. js/game.js calls it when the game's page is added, and the game loads under it the whole time: Home
      only stays on top (.zoom in the CSS) until it has faded out. The player grows faster than the scene, so it looks like
      moving through it. Skipped with reduced motion, and when there's no 3D player to fly to. */
-  const ZOOM = {time: 1150, scene: 2.3, player: 3.2, head: .583}; /* head: how far down the picture the face is */
+  const TIME = 1150;
   let zooming = false;
   N.zoomIn = () => {
     const view = $(".view-home"), hs = $("#hs"), bg = $(".home-bg");
@@ -118,19 +123,20 @@
     const was = viewer.pixelRatio, wrap = viewer.playerWrapper.rotation, full = Math.PI * 2, from = wrap.y - Math.round(wrap.y / full) * full;
     viewer.pixelRatio = Math.min(3, devicePixelRatio * 2); /* sharp from close by */
     viewer.renderPaused = false;
-    const dy = bg.clientHeight / 2 - (bg.clientHeight - hs.clientHeight * (1 - ZOOM.head));
-    const y = ZOOM.head * 100, cy = (ZOOM.head - PIECE.y) / PIECE.h * 100, time = ZOOM.time, ease = "cubic-bezier(.62,0,.5,1)";
-    hs.style.transformOrigin = `50% ${y}%`; cv.style.transformOrigin = `50% ${cy}%`;
+    /* the face goes to the middle of the page */
+    const at = now, p = at.piece, dx = bg.clientWidth / 2 - hs.offsetLeft - hs.offsetWidth * at.x, dy = bg.clientHeight / 2 - hs.offsetTop - hs.offsetHeight * at.head;
+    const time = TIME, ease = "cubic-bezier(.62,0,.5,1)";
+    hs.style.transformOrigin = `${at.x * 100}% ${at.head * 100}%`; cv.style.transformOrigin = `${(at.x - p.x) / p.w * 100}% ${(at.head - p.y) / p.h * 100}%`;
     view.classList.add("zoom");
     const keep = {duration: time, easing: ease, fill: "forwards"}, gone = {duration: time * .28, easing: "ease-out", fill: "forwards"};
     const all = [
-      hs.animate([{transform: "translateX(-50%)"}, {transform: `translateX(-50%) translateY(${dy}px) scale(${ZOOM.scene})`}], keep),
-      cv.animate([{transform: "none"}, {transform: `scale(${ZOOM.player})`}], keep),
+      hs.animate([{transform: "none"}, {transform: `translate(${dx}px,${dy}px) scale(${at.scene})`}], keep),
+      cv.animate([{transform: "none"}, {transform: `scale(${at.player})`}], keep),
       box.animate([{opacity: 1}, {opacity: 0}], gone),
       $("#hsTag").animate([{opacity: 1}, {opacity: 0}], gone),
       view.animate([{opacity: 1}, {opacity: 1, offset: .74}, {opacity: 0}], {duration: time, fill: "forwards"})
     ];
-    const t0 = performance.now(), turn = t => { if (!zooming) return; const p = Math.min(1, Math.max(0, (t - t0) / time / .6)); wrap.y = from * (1 - p * p * (3 - 2 * p));
+    const t0 = performance.now(), turn = t => { if (!zooming) return; const p = Math.min(1, Math.max(0, (t - t0) / time / .6)); wrap.y = from + (at.face - from) * (p * p * (3 - 2 * p));
       /* the lobby's camera really flies there, as fast as the player grows */
       if (NLobby.on) NLobby.move(turned, 1 - 1 / (new DOMMatrix(getComputedStyle(cv).transform).a || 1));
       if (p < 1 || NLobby.on) requestAnimationFrame(turn); };

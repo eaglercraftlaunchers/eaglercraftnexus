@@ -29,7 +29,7 @@
   --l-shade:rgba(96,54,18,.2); --l-scrim:rgba(60,42,28,.5); --l-dim:.28; --l-dim2:.08;
   --l-green:#187a38; --l-red:#bf2c34; --l-purple:#7a2cc2; --l-gold:#8a5b00; --l-star:#d69200; --l-rose:#a62a3d;
   --l-solid:#8126cf; --l-solid2:#701fb5; --l-tip:#dff3e5; --l-tip2:#b4dcc0;
-  --l-fog1:rgba(249,221,193,.82); --l-fog2:rgba(249,221,193,.4); --l-clear:transparent; --l-pane:rgba(253,237,221,.94);
+  --l-clear:transparent; --l-pane:rgba(253,237,221,.94);
 }
 /* dark pictures that stay dark in light mode: the names go back to their dark colours (the rule at the top) */
 .light :is(.crash,.play-box,.lk-view){color:var(--text);color-scheme:dark;--l-ink:initial;--l-soft:initial;--l-faint:initial;--l-box:initial;--l-field:initial;--l-btnh:initial;--l-edge:initial;--l-red:initial;--l-strong:initial;--l-shade:initial}
@@ -167,22 +167,24 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 /* Play was pressed: Home stays over the game while the camera flies into the player (zoomIn in js/home.js). -64px: the top bar is back */
 .view-home.zoom{display:block;top:-64px;z-index:6;pointer-events:none;animation:none}
 .zoom .home-in{overflow:hidden}
-/* The scene. .hs is the whole picture (images/home.webp, 16:9), made big enough to cover the page with the player in the middle;
-   what's in it is placed in % of the picture, to match the camera in js/home.js */
-.home-bg{position:absolute;inset:0;overflow:hidden;background:#0d0713}
-.hs{position:absolute;left:50%;bottom:0;width:max(100cqw,177.78cqh);aspect-ratio:16/9;transform:translateX(-50%);background:url(../images/home.webp) center/100% 100%}
-.light .hs{background-image:url(../images/home-light.webp)}
-.home-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--l-fog1,rgba(8,4,12,.6)),transparent 16%),linear-gradient(90deg,var(--l-fog1,rgba(8,4,12,.6)),transparent 46%),linear-gradient(0deg,var(--l-fog2,rgba(8,4,12,.45)),transparent 30%)}
+/* The scene. .hs is the whole picture (images/home-platform.webp, 16:9), bigger than the page. Its round platform, where the player
+   stands, is put at --x --y of the page: on a computer that's between the news and the card. --s: how much bigger than the page.
+   What's in it is placed in % of the picture (js/home.js, PICTURE, has the same numbers). A server's lobby (.lobby) is a picture
+   of its own, with the player in the middle. */
+.home-bg{position:absolute;inset:0;overflow:hidden;background:#17131a}
+.hs{--x:57.8%;--y:77cqh;--s:1.34;--w:calc(max(100cqw,177.78cqh)*var(--s));position:absolute;left:calc(var(--x) - .6812*var(--w));top:calc(var(--y) - .5975*.5625*var(--w));width:var(--w);aspect-ratio:16/9;background:url(../images/home-platform.webp) center/100% 100%}
+.hs.lobby{--s:1;left:calc(50% - .5*var(--w));top:auto;bottom:0;background:none}
+/* the picture and the lobbies can be any colour behind the words: white in both themes, on a little shade */
+.home-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 15%),linear-gradient(90deg,rgba(0,0,0,.42),transparent 46%),linear-gradient(0deg,rgba(0,0,0,.3),transparent 26%)}
+.at-home :is(.me-fr,.me-b),.at-home.no-side .appctl button{color:#fff} .at-home :is(.me-fr,.me-b):hover,.at-home.no-side .appctl button:hover{background:rgba(0,0,0,.35)}
 .hs #hsLobby{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s} .hs.lobby #hsLobby{opacity:1}
-.hs.lobby .hs-sh{background:radial-gradient(closest-side,rgba(0,0,0,.5) 30%,rgba(0,0,0,.2) 70%,transparent)}
-/* a lobby can be any colour behind the words */
-.home-bg:has(.lobby)+.home-in .hh-t{color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)} .home-bg:has(.lobby)+.home-in .hh-t small{color:#fff}
-.at-home:has(.hs.lobby) :is(.top,.top b,.me-fr,.me-b,.appctl button){color:#fff} .at-home:has(.hs.lobby) :is(.me-fr,.me-b,.appctl button):hover{background:rgba(0,0,0,.35)}
-.home-bg:has(.lobby)::after{background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 15%),linear-gradient(90deg,rgba(0,0,0,.42),transparent 46%),linear-gradient(0deg,rgba(0,0,0,.3),transparent 26%)}
-.hs #hsCanvas{position:absolute;left:36%;top:42%;width:28%;height:52%;opacity:0;transition:opacity .4s}
+.hs #hsCanvas{position:absolute;left:56%;top:30%;width:25%;height:37%;opacity:0;transition:opacity .4s}
+.hs.lobby #hsCanvas{left:36%;top:42%;width:28%;height:52%}
 .hs.ready #hsCanvas,.hs.ready .hs-tag,.hs.ready .hs-sh{opacity:1}
-.hs-sh{position:absolute;left:43.6%;top:79.6%;width:12.8%;height:10%;border-radius:50%;background:radial-gradient(closest-side,rgba(6,0,12,.8) 38%,rgba(6,0,12,.35) 70%,transparent);opacity:0;transition:opacity .4s}
-.hs-tag{position:absolute;left:50%;bottom:48.4%;transform:translateX(-50%);padding:6px 14px;border-radius:8px;background:rgba(16,9,22,.78);color:#f6efff;font-size:18px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .4s}
+.hs-sh{position:absolute;left:62.9%;top:56.9%;width:10.4%;height:6.2%;border-radius:50%;background:radial-gradient(closest-side,rgba(6,3,10,.72) 30%,rgba(6,3,10,.34) 66%,transparent);opacity:0;transition:opacity .4s}
+.hs.lobby .hs-sh{left:43.6%;top:79.6%;width:12.8%;height:10%;background:radial-gradient(closest-side,rgba(0,0,0,.5) 30%,rgba(0,0,0,.2) 70%,transparent)}
+.hs-tag{position:absolute;left:68.8%;bottom:65.0%;transform:translateX(-50%);padding:6px 14px;border-radius:8px;background:rgba(16,9,22,.78);color:#f6efff;font-size:18px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .4s}
+.hs.lobby .hs-tag{left:50%;bottom:48.4%}
 /* over the scene: the title and Launch on the left, around the middle of the page, and the news and the card along the bottom. 792px is the
    room under the title's top for the buttons, the download bar, the news and the gaps, so short windows move the title up */
 .home-in{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:max(132px,min(28.5cqh,100cqh - 792px)) 72px 52px}
@@ -190,17 +192,17 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 /* Sizes from Vardhika's drawing, in --u: "Lunar 1.8.8" is 100 wide, Launch 53 x 22 (its bottom 5 is Change version), Mods 28 x 16.
    Changing --u scales all of it. A longer name gets smaller (--fit, set in paintLaunch in js/app.js) and the buttons stay. */
 .hh{--u:6.1px;flex:none}
-.hh-t{display:flex;align-items:flex-end;gap:calc(3*var(--u));height:calc(16.8*var(--u));margin:calc(3*var(--u)) 0 calc(4*var(--u));line-height:.75;font-weight:700;white-space:nowrap;color:var(--l-strong,#fff);text-shadow:0 2px 26px var(--l-clear,rgba(10,2,18,.6))}
+.hh-t{display:flex;align-items:flex-end;gap:calc(3*var(--u));height:calc(16.8*var(--u));margin:calc(3*var(--u)) 0 calc(4*var(--u));line-height:.75;font-weight:700;white-space:nowrap;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)}
 .hh-t.low{transform:translateY(calc(-1.6*var(--u)))}
 .hh-t span{font-size:calc(22.3*var(--u)*var(--fit,1));letter-spacing:-.045em}
-.hh-t small{font-size:calc(6.8*var(--u));font-weight:600;color:var(--l-strong,#dcc6f2)}
+.hh-t small{font-size:calc(6.8*var(--u));font-weight:600;color:#fff}
 .hh-row{display:flex;align-items:flex-start;gap:calc(3*var(--u))}
 .hh-mods{flex:none;width:calc(28*var(--u));height:calc(16*var(--u));margin-top:calc(1*var(--u));border-radius:14px;background:var(--l-glass,rgba(18,11,24,.82));border:1px solid var(--l-veil,rgba(255,255,255,.16));color:var(--l-strong,#fff);font-size:calc(7.6*var(--u));font-weight:600;transition:background .15s,border-color .15s}
 .hh-mods:hover{background:var(--l-box,rgba(48,32,62,.92));border-color:var(--acc-line)}
 /* the name and face at the top right. On Home the top bar lies over the scene */
 .me{display:none;position:relative;align-items:center;gap:14px;margin-left:auto}
 .at-home .me{display:flex} .top-game:not([hidden])+.me{margin-left:0}
-.at-home .top{position:absolute;left:0;right:0;top:0;background:none;border-color:transparent;color:var(--l-ink,#cbbfd6)} .at-home .top b{color:var(--l-strong,#f3ecf9)}
+.at-home .top{position:absolute;left:0;right:0;top:0;background:none;border-color:transparent;color:#fff} .at-home .top b{color:#fff}
 .at-home .offline-bar{margin-top:64px;z-index:3}
 .me-fr{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:10px;color:var(--l-strong,#f3ecf9)}
 .me-fr svg{width:27px;height:27px}
@@ -226,7 +228,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .launch-chg:hover{color:var(--l-strong,#fff);background:var(--l-veil,rgba(255,255,255,.05))}
 .launch-wrap{position:relative;flex:none;width:calc(53*var(--u))}
 .launch+.dl{position:absolute;left:0;width:max(100%,min(420px,92cqw));top:calc(100% + 16px);text-shadow:0 1px 5px var(--l-clear,#000)}
-.light .launch+.dl{text-shadow:0 0 5px #fdeddd,0 0 5px #fdeddd,0 0 9px #fdeddd}
+.light .launch+.dl{--l-ink:initial;--l-soft:initial;--l-faint:initial;--l-strong:initial;--l-veil:initial;--muted:#cfc8d6} .launch+.dl{text-shadow:0 1px 4px rgba(0,0,0,.7)}
 .dl-bar{height:6px;border-radius:4px;background:var(--l-veil,rgba(255,255,255,.14));overflow:hidden}
 .dl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green2),#7fe08c);transition:width .2s}
 .dl-txt{display:flex;justify-content:space-between;margin-top:10px;font-size:14px;color:var(--l-ink,#e6e3e9)}
@@ -798,7 +800,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .at-home .top{padding-right:62px} .at-home .top :is(.top-build,.top-net){display:none} .at-home .me{gap:6px} .me-b{font-size:17px}
   .home-in{display:block;top:64px;padding:20px 16px} .hh{min-height:calc(100cqh - 84px - 74px)} .hh{--u:min(2.9px,.74cqw)}
   .hb{flex-direction:column-reverse;align-items:stretch;gap:16px} .nf,.pc{width:auto} .nf{padding:16px} .nf-in{grid-template-columns:minmax(0,1fr);height:auto} .nf-big{height:210px} .nf-more{grid-template-rows:repeat(3,68px)}
-  .hs-tag{font-size:15px;padding:4px 11px} .nf,.pc{background:var(--l-box,rgba(17,10,23,.96))} .home-in.turn{cursor:auto}
+  .hs{--x:50%;--y:77cqh;--s:1.35} .hs-tag{font-size:15px;padding:4px 11px} .nf,.pc{background:var(--l-box,rgba(17,10,23,.96))} .home-in.turn{cursor:auto}
   .partners{gap:12px} .partner{height:68px;gap:10px;padding:0 10px} .partner .ic{width:38px;height:38px} .partner b{font-size:15.5px} .partner small{font-size:13px}
   .view-pad{padding:28px 18px}
   .vgrid{grid-template-columns:1fr}
