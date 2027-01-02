@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Eaglercraft Nexus</title>
+<!-- The game's own window (Settings > Game > How games open) while the game downloads. js/game.js opens it; it asks the
+     launcher how far the download is, and then goes to the game's own page. -->
+<meta name="theme-color" content="#0b090d">
+<link rel="icon" type="image/png" href="images/favicon.png?v=2">
+<style>
+@font-face{font-family:Outfit;src:url(fonts/outfit-latin.woff2) format("woff2");font-weight:100 900}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b090d;color:#fff;font-family:Outfit,system-ui,sans-serif}
+img{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;opacity:0;transition:opacity .4s} img.on{opacity:1}
+body::after{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(11,8,14,.1) 20%,rgba(11,8,14,.94) 88%)}
+main{position:fixed;z-index:1;left:clamp(20px,4vw,44px);right:clamp(20px,4vw,44px);bottom:clamp(20px,5vh,40px)}
+.row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px}
+h1{margin:0;font-size:clamp(24px,4vw,40px);line-height:1.1;font-weight:700}
+#pct{font-size:24px;font-weight:600;color:#8ee59a;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden} .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f8f45,#7fe08c);transition:width .2s}
+p{margin:12px 0 0;font-size:15px;color:#d3ced8}
+</style>
+</head>
+<body>
+<img id="art" alt="">
+<main><div class="row"><h1 id="name"></h1><span id="pct"></span></div><div class="bar"><i id="bar"></i></div><p id="txt" role="status">Getting ready…</p></main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  let lost = 0;
+  function look() {
+    let s = null;
+    try { s = opener && !opener.closed && opener.NGame.windowState(window); } catch (e) {}
+    if (!s) { if (++lost === 20) { $("pct").textContent = ""; $("txt").textContent = "The launcher was closed or reloaded, so the download stopped. Close this window and press Launch again."; } return; }
+    lost = 0;
+    if (!$("name").textContent) { $("name").textContent = document.title = s.name; $("art").onload = () => $("art").className = "on"; $("art").src = s.img; }
+    $("bar").style.width = s.pct + "%"; $("pct").textContent = s.pct && !s.go ? Math.floor(s.pct) + "%" : ""; $("txt").textContent = s.text;
+    if (s.go) { clearInterval(timer); location.replace(s.go); }
+  }
+  const timer = setInterval(look, 150); look();
+})();
+</script>
+</body>
+</html>

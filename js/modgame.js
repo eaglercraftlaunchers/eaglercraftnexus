@@ -136,7 +136,7 @@
   }
 
   /* ---------- files the game gets ---------- */
-  const tell = msg => { console.warn("[nexus mod]", msg); if (inPage && parent !== window) parent.postMessage({nexusMod: key, problem: msg}, new URL(MINE).origin); };
+  const tell = msg => { console.warn("[nexus mod]", msg); const nexus = parent !== window ? parent : opener; if (inPage && nexus) nexus.postMessage({nexusMod: key, problem: msg}, new URL(MINE).origin); };
   const blobs = new Map(), makeURL = URL.createObjectURL;
   URL.createObjectURL = b => { const u = makeURL.call(URL, b); if (b instanceof Blob) blobs.set(u, b); return u; };
   const dropURL = URL.revokeObjectURL;

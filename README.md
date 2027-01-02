@@ -19,7 +19,11 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 - **Servers**: top Eaglercraft servers, numbered by rank, with one-click Join. Clicking a server opens its own page (`#servers/<address>`): description, tags, compatible versions (read from the owner's own text by Feather Launcher's `scripts/server-versions.mjs`), similar servers, and its live status, message and players, which the page asks the server for (`askServer` in `js/app.js`).
 - **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
 - **Crash dialog**: if a game crashes, Nexus shows the cause and lets you relaunch, copy or open the log, or report it with the Support link.
-- **Settings**: game options, account, light or dark mode, privacy, storage usage and notifications. Clearing the gallery or the saved game files means holding the button down for 2 seconds (`js/hold.js`).
+- **Settings**: how games open (in Nexus, in a window of their own, or in a new tab), game options, account, light or dark mode, privacy, storage usage and notifications. Clearing the gallery or the saved game files means holding the button down for 2 seconds (`js/hold.js`).
+
+## The game's own window
+
+Settings > Game > How games open > **Own window** opens the game with `window.open` (`openWindow` in `js/game.js`): no tabs or toolbar, only a thin address bar, and not even that in the installed app. The window starts on `game-window.html`, which shows the download and then goes to the game. Crashes, screenshots and playtime work as they do inside Nexus while the launcher stays open, and `#play` has the Invite, Reload, Report and Quit buttons. If the browser blocks the window, Nexus offers to try again or play in the page. Chrome on a Mac opens it as a tab while the browser is full screen, so there Nexus asks the player to leave full screen first.
 
 ## Light mode
 
