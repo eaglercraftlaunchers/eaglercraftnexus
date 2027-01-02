@@ -173,6 +173,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
    of its own, with the player in the middle. */
 .home-bg{position:absolute;inset:0;overflow:hidden;background:#17131a}
 .hs{--x:55.06%;--y:80.3cqh;--s:1;--w:calc(max(100cqw,177.78cqh)*var(--s));position:absolute;left:calc(var(--x) - .5506*var(--w));top:calc(var(--y) - .803*.5625*var(--w));width:var(--w);aspect-ratio:16/9;background:url(../images/home-platform.webp) center/100% 100%}
+.hs{transition:scale .5s cubic-bezier(.2,.7,.2,1)} .hs.near{scale:1.12} @media (prefers-reduced-motion:reduce){.hs.near{scale:none}}
 .hs.lobby{--s:1;left:calc(50% - .5*var(--w));top:auto;bottom:0;background:none}
 /* the picture and the lobbies can be any colour behind the words: white in both themes, on a little shade */
 .home-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 15%),linear-gradient(90deg,rgba(0,0,0,.42),transparent 46%),linear-gradient(0deg,rgba(0,0,0,.3),transparent 26%)}
@@ -198,8 +199,8 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .hh-t small{font-size:calc(6.8*var(--u));font-weight:600;color:#fff}
 .hh-row{display:flex;align-items:flex-start;gap:calc(3*var(--u))}
 .hh-mods{flex:none;display:flex;align-items:center;justify-content:center;gap:calc(1.8*var(--u));height:calc(16*var(--u));margin-top:calc(1*var(--u));padding:0 calc(4*var(--u));border-radius:16px;background:rgba(18,18,20,.5);border:1px solid rgba(255,255,255,.17);color:#fff;font-size:calc(5.6*var(--u));font-weight:600;transition:background .15s,border-color .15s}
-.hh-mods[hidden]{display:none}
-.hh-mods:hover{background:rgba(18,18,20,.66);border-color:rgba(255,255,255,.34)}
+.hh-mods:disabled{background:rgba(10,10,12,.62);border-color:rgba(255,255,255,.08);color:rgba(255,255,255,.4);cursor:not-allowed}
+.hh-mods:not(:disabled):hover{background:rgba(18,18,20,.66);border-color:rgba(255,255,255,.34)}
 .hh-mods svg{width:calc(6.6*var(--u));height:calc(6.6*var(--u));stroke-width:1.8}
 .hh-mods b{min-width:calc(6.4*var(--u));padding:0 calc(1.4*var(--u));line-height:calc(6.4*var(--u));border-radius:calc(1.7*var(--u));background:rgba(255,255,255,.17);font-size:calc(3.6*var(--u));font-weight:700;text-align:center}
 .hh-mods b[hidden]{display:none}

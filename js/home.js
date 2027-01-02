@@ -7,7 +7,7 @@
    CSS has the same numbers, and .hs-sh is the shadow).
    Once a lobby has been saved from the server played most (js/lobby-save.js), it's the scene instead, drawn in 3D (js/lobby.js)
    with a camera of its own (LOBBY).
-   Dragging the player turns them, and clicking opens the Locker.
+   Pointing at the player brings it all a bit closer (.near). Dragging them turns them, and clicking opens the Locker.
    ============================================================ */
 (function () {
   const {$} = window.N, F = window.FSkins, C = window.NXCapes;
@@ -148,6 +148,8 @@
     const view = $(".view-home"), hs = $("#hs"), bg = $(".home-bg");
     if (zooming || !viewer || lost || calm.matches || document.hidden || !here() || !hs.classList.contains("ready") || !view.animate) return;
     if (walk) walk.skip();
+    /* when it's still a bit closer because the mouse was on the player, it flies on from there */
+    const near = parseFloat(getComputedStyle(hs).scale) || 1; hs.style.transition = "none"; hs.style.scale = near; hs.classList.remove("near");
     zooming = true; drag = null; box.classList.remove("turn", "turning");
     const was = viewer.pixelRatio, wrap = viewer.playerWrapper.rotation, full = Math.PI * 2, from = wrap.y - Math.round(wrap.y / full) * full;
     viewer.pixelRatio = now === PICTURE ? Math.min(5, devicePixelRatio * 4) : Math.min(3, devicePixelRatio * 2); /* sharp from close by */
@@ -159,7 +161,7 @@
     view.classList.add("zoom");
     const keep = {duration: time, easing: ease, fill: "forwards"}, gone = {duration: time * .28, easing: "ease-out", fill: "forwards"};
     const all = [
-      hs.animate([{transform: hs.style.transform || "none"}, {transform: `translate(${dx}px,${dy}px) scale(${at.scene})`}], keep),
+      hs.animate([{transform: hs.style.transform || "none"}, {transform: `translate(${dx / near}px,${dy / near}px) scale(${at.scene})`}], keep),
       cv.animate([{transform: "none"}, {transform: `scale(${at.player})`}], keep),
       box.animate([{opacity: 1}, {opacity: 0}], gone),
       $("#hsTag").animate([{opacity: 1}, {opacity: 0}], gone)
@@ -175,7 +177,7 @@
     /* a timer, because animations don't end while the tab is hidden */
     setTimeout(() => {
       dark.animate([{opacity: 1}, {opacity: 0}], {duration: 650, easing: "ease-out", fill: "forwards"}); setTimeout(() => dark.remove(), 680);
-      zooming = false; view.classList.remove("zoom"); all.forEach(a => a.cancel());
+      zooming = false; view.classList.remove("zoom"); all.forEach(a => a.cancel()); hs.style.transition = hs.style.scale = "";
       viewer.pixelRatio = was; wrap.y = FRONT; viewer.renderPaused = !here();
       if (NLobby.on) NLobby.move(turned, 0);
     }, time + 30);
@@ -188,10 +190,12 @@
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     return x > .28 && x < .72 && y > .2 && y < .86;
   };
+  const point = (on, mouse) => { box.classList.toggle("turn", on); $("#hs").classList.toggle("near", on && mouse && !zooming); };
   box.addEventListener("pointermove", e => {
     if (drag) { viewer.playerWrapper.rotation.y += (e.clientX - drag.x) * .012; drag.far += Math.abs(e.clientX - drag.x); drag.x = e.clientX; }
-    else box.classList.toggle("turn", onPlayer(e));
+    else point(onPlayer(e), e.pointerType !== "touch");
   });
+  box.addEventListener("pointerleave", () => { if (!drag) point(false); });
   box.addEventListener("pointerdown", e => {
     if (e.button || !onPlayer(e)) return;
     drag = {x: e.clientX, far: 0}; box.classList.add("turning"); box.setPointerCapture(e.pointerId);
@@ -199,7 +203,7 @@
   const end = open => () => { if (!drag) return; const still = drag.far < 5; drag = null; box.classList.remove("turning"); if (open && still) location.hash = "#locker"; };
   box.addEventListener("pointerup", end(true)); box.addEventListener("pointercancel", end(false));
 
-  addEventListener("nexus:view", e => { if (e.detail === "home") start(); else if (viewer && !zooming) viewer.renderPaused = true; });
+  addEventListener("nexus:view", e => { if (e.detail === "home") { start(); return; } point(false); if (viewer && !zooming) viewer.renderPaused = true; });
   addEventListener("nexus:profile", () => { if (viewer) dress(); });
   if (here()) start();
 })();
