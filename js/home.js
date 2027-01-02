@@ -2,7 +2,9 @@
    EAGLERCRAFT NEXUS: the player on Home, in 3D, standing in the scene.
    The scene (images/home.webp, and home-light.webp for light mode) is a flat picture drawn by scripts/home-scene.py. The 3D
    camera here is the one it was drawn with (CAM), so the player stands on its floor. Only the piece PIECE of the picture is
-   drawn, in #hsCanvas (.hs canvas in the CSS has the same numbers, and .hs-sh is the shadow).
+   drawn, in #hsCanvas (.hs #hsCanvas in the CSS has the same numbers, and .hs-sh is the shadow).
+   Once a lobby has been saved from the server played most (js/lobby-save.js), it's the scene instead, drawn in 3D with the same
+   camera (js/lobby.js).
    Dragging the player turns them, and clicking opens the Locker.
    ============================================================ */
 (function () {
@@ -10,20 +12,39 @@
   const BLOCK = 16; /* a player is 32 units tall: two blocks */
   const CAM = {back: 8.2, up: 4.05, pitch: 12.2, fov: 40}, PIC = {w: 1600, h: 900}, PIECE = {x: .36, y: .42, w: .28, h: .52};
   const FRONT = -.32, calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const cv = $("#hsCanvas"), box = $("#homeIn");
+  let cv = $("#hsCanvas"); const box = $("#homeIn");
   const here = () => $(".view-home").classList.contains("on");
-  let viewer = null, failed = false;
+  let viewer = null, tries = 0, lost = false, seen = null, gate = null, bright = null;
 
   async function start() {
+    scene();
     if (viewer) { viewer.renderPaused = false; dress(); return; }
-    if (failed) return;
+    if (tries > 3) return;
     try { await Promise.all([N.load3D(), F.ready]); } catch (e) { return; }
     if (viewer || !here()) return;
-    try { build(); } catch (e) { failed = true; console.warn("[home] no 3D here", e); return; } /* no WebGL: the scene without the player */
+    try { build(); } catch (e) { tries++; viewer = null; fresh(); console.warn("[home] no 3D here", e); return; } /* no WebGL: the scene without the player */
     await dress();
-    $("#hs").classList.add("ready");
+    if (viewer && !lost) $("#hs").classList.add("ready");
+  }
+  /* A browser can take the 3D away at any time (its graphics were reset, or too many pages use them), which leaves a white
+     box. So the player is hidden until it's given back. If that takes too long, they're built again in a new canvas. */
+  function fresh() { const c = cv.cloneNode(); c.removeAttribute("style"); cv.replaceWith(c); cv = c; worn = ""; }
+  function watch(c) {
+    c.addEventListener("webglcontextlost", () => {
+      if (c !== cv) return;
+      lost = true; $("#hs").classList.remove("ready");
+      setTimeout(() => {
+        if (!lost || c !== cv) return;
+        try { viewer.dispose(); } catch (e) {}
+        if (seen) seen.disconnect();
+        viewer = null; lost = false; tries++; fresh();
+        if (here()) start();
+      }, 4000);
+    });
+    c.addEventListener("webglcontextrestored", () => { if (c === cv) { lost = false; $("#hs").classList.add("ready"); } });
   }
   function build() {
+    watch(cv);
     viewer = new skinview3d.SkinViewer({canvas: cv, width: cv.clientWidth || 300, height: cv.clientHeight || 300});
     viewer.background = null; viewer.autoRotate = false; viewer.controls.enabled = false;
     const cam = viewer.camera, y = CAM.up * BLOCK - 16, z = CAM.back * BLOCK, far = 100, a = CAM.pitch * Math.PI / 180;
@@ -34,19 +55,45 @@
       viewer.setSize(cv.clientWidth, cv.clientHeight);
       cam.aspect = PIC.w / PIC.h; cam.setViewOffset(PIC.w, PIC.h, PIECE.x * PIC.w, PIECE.y * PIC.h, PIECE.w * PIC.w, PIECE.h * PIC.h);
     };
-    fit(); new ResizeObserver(fit).observe(cv);
+    fit(); seen = new ResizeObserver(fit); seen.observe(cv);
     /* the gate behind them */
-    const gate = new viewer.cameraLight.constructor(0xc45cff, 1500, 0, 2);
+    gate = new viewer.cameraLight.constructor(0xc45cff, 1500, 0, 2);
     gate.position.set(26, 14, -30); viewer.scene.add(gate);
-    light(); new MutationObserver(light).observe(document.documentElement, {attributes: true, attributeFilter: ["class"]});
+    light();
     viewer.playerWrapper.rotation.y = FRONT;
     if (!calm.matches) viewer.animation = new skinview3d.IdleAnimation();
   }
+  new MutationObserver(() => { if (viewer) light(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["class"]});
   function light() {
+    gate.visible = bright === null;
+    if (bright !== null) { /* in a lobby: plain white, as bright as the lobby is there */
+      viewer.globalLight.color.set(0xffffff); viewer.globalLight.intensity = .5 + 2.3 * bright;
+      viewer.cameraLight.color.set(0xffffff); viewer.cameraLight.intensity = .5 * bright;
+      return;
+    }
     const day = document.documentElement.classList.contains("light");
     viewer.globalLight.color.set(day ? 0xfff6ff : 0xe6d2ff); viewer.globalLight.intensity = day ? 3 : 2.3;
     viewer.cameraLight.color.set(0xf6e6ff); viewer.cameraLight.intensity = day ? .6 : .5;
   }
+  /* ---------- the lobby of the server played most ---------- */
+  async function scene() {
+    try { bright = await NLobby.show(CAM); } catch (e) { bright = null; console.warn("[home] no lobby", e); }
+    if (viewer) light();
+  }
+  try { new BroadcastChannel("nexus-lobby").addEventListener("message", () => { if (here() && !zooming) scene(); }); } catch (e) {}
+  addEventListener("nexus:lobbylost", () => { bright = null; if (viewer) light(); setTimeout(() => { if (here() && !zooming) scene(); }, 3000); });
+  /* the pointer moves the camera a little round the player, so it's clear that it's 3D */
+  let want = 0, turned = 0, moving = false;
+  const settle = () => {
+    turned += (want - turned) * .09; moving = Math.abs(want - turned) > .0004 && here() && !zooming;
+    if (!zooming) NLobby.move(turned, 0);
+    if (moving) requestAnimationFrame(settle);
+  };
+  addEventListener("pointermove", e => {
+    if (!NLobby.on || calm.matches || zooming || e.pointerType === "touch" || !here()) return;
+    want = (e.clientX / innerWidth - .5) * .09; if (!moving) { moving = true; requestAnimationFrame(settle); }
+  });
+
   /* the skin and cape saved in the Locker */
   let worn = "";
   async function dress() {
@@ -66,7 +113,7 @@
   let zooming = false;
   N.zoomIn = () => {
     const view = $(".view-home"), hs = $("#hs"), bg = $(".home-bg");
-    if (zooming || !viewer || calm.matches || document.hidden || !here() || !hs.classList.contains("ready") || !view.animate) return;
+    if (zooming || !viewer || lost || calm.matches || document.hidden || !here() || !hs.classList.contains("ready") || !view.animate) return;
     zooming = true; drag = null; box.classList.remove("turn", "turning");
     const was = viewer.pixelRatio, wrap = viewer.playerWrapper.rotation, full = Math.PI * 2, from = wrap.y - Math.round(wrap.y / full) * full;
     viewer.pixelRatio = Math.min(3, devicePixelRatio * 2); /* sharp from close by */
@@ -83,12 +130,16 @@
       $("#hsTag").animate([{opacity: 1}, {opacity: 0}], gone),
       view.animate([{opacity: 1}, {opacity: 1, offset: .74}, {opacity: 0}], {duration: time, fill: "forwards"})
     ];
-    const t0 = performance.now(), turn = t => { if (!zooming) return; const p = Math.min(1, Math.max(0, (t - t0) / time / .6)); wrap.y = from * (1 - p * p * (3 - 2 * p)); if (p < 1) requestAnimationFrame(turn); };
+    const t0 = performance.now(), turn = t => { if (!zooming) return; const p = Math.min(1, Math.max(0, (t - t0) / time / .6)); wrap.y = from * (1 - p * p * (3 - 2 * p));
+      /* the lobby's camera really flies there, as fast as the player grows */
+      if (NLobby.on) NLobby.move(turned, 1 - 1 / (new DOMMatrix(getComputedStyle(cv).transform).a || 1));
+      if (p < 1 || NLobby.on) requestAnimationFrame(turn); };
     requestAnimationFrame(turn);
     /* a timer, because animations don't end while the tab is hidden */
     setTimeout(() => {
       zooming = false; view.classList.remove("zoom"); all.forEach(a => a.cancel());
       viewer.pixelRatio = was; wrap.y = FRONT; viewer.renderPaused = !here();
+      if (NLobby.on) NLobby.move(turned, 0);
     }, time + 30);
   };
 

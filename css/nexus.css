@@ -171,8 +171,14 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .hs{position:absolute;left:50%;bottom:0;width:max(100cqw,177.78cqh);aspect-ratio:16/9;transform:translateX(-50%);background:url(../images/home.webp) center/100% 100%}
 .light .hs{background-image:url(../images/home-light.webp)}
 .home-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--l-fog1,rgba(8,4,12,.6)),transparent 16%),linear-gradient(90deg,var(--l-fog1,rgba(8,4,12,.6)),transparent 46%),linear-gradient(0deg,var(--l-fog2,rgba(8,4,12,.45)),transparent 30%)}
-.hs canvas{position:absolute;left:36%;top:42%;width:28%;height:52%;opacity:0;transition:opacity .4s}
-.hs.ready canvas,.hs.ready .hs-tag,.hs.ready .hs-sh{opacity:1}
+.hs #hsLobby{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s} .hs.lobby #hsLobby{opacity:1}
+.hs.lobby .hs-sh{background:radial-gradient(closest-side,rgba(0,0,0,.5) 30%,rgba(0,0,0,.2) 70%,transparent)}
+/* a lobby can be any colour behind the words */
+.home-bg:has(.lobby)+.home-in .hh-t{color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)} .home-bg:has(.lobby)+.home-in .hh-t small{color:#fff}
+.at-home:has(.hs.lobby) :is(.top,.top b,.me-fr,.me-b,.appctl button){color:#fff} .at-home:has(.hs.lobby) :is(.me-fr,.me-b,.appctl button):hover{background:rgba(0,0,0,.35)}
+.home-bg:has(.lobby)::after{background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 15%),linear-gradient(90deg,rgba(0,0,0,.42),transparent 46%),linear-gradient(0deg,rgba(0,0,0,.3),transparent 26%)}
+.hs #hsCanvas{position:absolute;left:36%;top:42%;width:28%;height:52%;opacity:0;transition:opacity .4s}
+.hs.ready #hsCanvas,.hs.ready .hs-tag,.hs.ready .hs-sh{opacity:1}
 .hs-sh{position:absolute;left:43.6%;top:79.6%;width:12.8%;height:10%;border-radius:50%;background:radial-gradient(closest-side,rgba(6,0,12,.8) 38%,rgba(6,0,12,.35) 70%,transparent);opacity:0;transition:opacity .4s}
 .hs-tag{position:absolute;left:50%;bottom:48.4%;transform:translateX(-50%);padding:6px 14px;border-radius:8px;background:rgba(16,9,22,.78);color:#f6efff;font-size:18px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .4s}
 /* over the scene: the title and Launch on the left, around the middle of the page, and the news and the card along the bottom. 792px is the

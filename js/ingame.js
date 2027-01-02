@@ -10,8 +10,8 @@
      world is open for as long as that connection is.
    - Someone else's shared world: a WebSocket to a relay that starts with 0, 2 and the code; the game itself then runs
      over WebRTC.
-   Nothing is read after those first messages, and nothing the game sends or gets is changed, with one exception:
-   a player who pressed Join on a friend's world (?nxWorld=) gets that world added to their Multiplayer list.
+   Nothing is read after those first messages (on a server, js/lobby-save.js also reads the lobby's blocks), and nothing the
+   game sends or gets is changed, with one exception: a player who pressed Join on a friend's world (?nxWorld=) gets that world added to their Multiplayer list.
    ============================================================ */
 (function () {
   if (window.__nxInGame) return;
@@ -134,6 +134,7 @@
       /* signing in takes a few messages back and forth. In the game when more than that arrives, so a server that turns the
          player away doesn't count */
       const me = {addr}, since = Date.now(); let n = 0;
+      const lobby = window.NXLobby; if (lobby) lobby.watch(ws, addr);
       const got = () => { if (++n < 9 || Date.now() - since < 2000) return; ws.removeEventListener("message", got); server = me; tell(); };
       ws.addEventListener("message", got);
       over(() => { if (server === me) { server = null; tell(); } });

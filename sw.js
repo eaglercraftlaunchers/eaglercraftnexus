@@ -1,5 +1,6 @@
 /* Eaglercraft Nexus: starts saved games from this device instead of downloading them again (service worker), and adds
-   js/ingame.js to each game's page, which tells Nexus what server or world the player is in, and js/modgame.js when the game starts with a mod (?nxMod=).
+   js/ingame.js to each game's page, which tells Nexus what server or world the player is in, js/lobby-save.js, which saves
+   the server's lobby for Home, and js/modgame.js when the game starts with a mod (?nxMod=).
    js/games.js downloads a game into the "nexus-games-v1" cache; the game then opens as games/<path>, which only exists
    here: <path> is the game's own path on the same address (featherlauncher/clients/1.8.8-wasm/index.html).
    Nothing else is touched: Nexus's own pages always come from the network. */
@@ -25,8 +26,8 @@ async function game(e) {
 
 /* the game's page with js/ingame.js at the start of its <head>. Only the first piece of the page is looked at; if there's
    no <head> in it, the page is left as it is. */
-const script = f => `<script src="${new URL(f, self.registration.scope).pathname}?v=4"></script>`;
-const HEAD = new TextEncoder().encode(script("js/ingame.js")), HEAD_MOD = new TextEncoder().encode(script("js/ingame.js") + script("js/modgame.js"));
+const script = f => `<script src="${new URL(f, self.registration.scope).pathname}?v=5"></script>`;
+const HEAD = new TextEncoder().encode(script("js/ingame.js") + script("js/lobby-save.js")), HEAD_MOD = new TextEncoder().encode(script("js/ingame.js") + script("js/lobby-save.js") + script("js/modgame.js"));
 function watched(res, mod) {
   if (!res.ok || !res.body || !/html/i.test(res.headers.get("content-type") || "")) return res;
   const headers = new Headers(res.headers);
