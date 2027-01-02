@@ -503,7 +503,7 @@
   function allWorlds() {
     const box = openModal(`<div class="up-pop add-pop wl"><button class="modal-x" data-close aria-label="Close">${ICON.x}</button><h2>Your worlds</h2><p class="muted">Play opens the world's version. Then pick the world in Singleplayer.</p><div class="wl-l"></div></div>`);
     const items = (worldList || []).map(worldItem);
-    $(".wl-l", box).innerHTML = items.map((w, i) => `<div class="fr"><span class="av">${w.icon}</span><span class="who"><b>${esc(w.name)}</b><small>${w.sub}</small></span><button type="button" class="btn btn-acc" data-i="${i}">Play</button></div>`).join("");
+    $(".wl-l", box).innerHTML = items.map((w, i) => `<div class="fr"><span class="av">${w.icon}</span><span class="who"><b>${esc(w.name)}</b><small>${w.sub.replace("Played ", "")}</small></span><button type="button" class="btn btn-acc" data-i="${i}">Play</button></div>`).join("");
     $(".wl-l", box).onclick = e => { const b = e.target.closest("[data-i]"); if (b) { closeModal(); items[b.dataset.i].go(); } };
   }
   $("#pcAll").addEventListener("click", e => { if (cardTab === "single") { e.preventDefault(); allWorlds(); } });

@@ -278,7 +278,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 /* a client's art has its logo small in the middle */
 .nf-i img.cl,.pc-ic img.cl,.pc-rs img.cl{transform:scale(1.8)}
 img.px{image-rendering:pixelated} #pcAll[hidden]{display:none}
-.wl-l{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,440px);overflow:auto;margin-top:12px} .wl .av{overflow:hidden;border-radius:9px} .wl .av img{width:100%;height:100%} .wl .av em{display:grid;place-items:center;width:100%;height:100%;font-style:normal;font-weight:700;color:#fff;background:linear-gradient(150deg,#b44cf0,#5b1aa8)}
+.wl-l{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,440px);overflow:auto;margin-top:12px} .up-pop.wl{padding:36px 28px 28px;min-width:0;box-sizing:border-box} .wl .fr{min-width:0} .wl .who{min-width:0} .wl .av{overflow:hidden;border-radius:9px} .wl .av img{width:100%;height:100%} .wl .av em{display:grid;place-items:center;width:100%;height:100%;font-style:normal;font-weight:700;color:#fff;background:linear-gradient(150deg,#b44cf0,#5b1aa8)}
 .pc-ic svg{width:54px;height:54px} .pc-rs svg{width:24px;height:24px}
 .pc-ic em,.pc-rs em{display:grid;place-items:center;width:100%;height:100%;font-style:normal;font-weight:700;color:#fff;background:linear-gradient(150deg,#b44cf0,#5b1aa8)} .pc-ic em{font-size:62px} .pc-rs em{font-size:21px}
 .pc-tx{min-width:0} .pc-tx b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:29px;font-weight:600;line-height:1.15;overflow-wrap:anywhere}
@@ -470,6 +470,9 @@ img.px{image-rendering:pixelated} #pcAll[hidden]{display:none}
 .lk-room canvas{position:absolute;left:26.786%;top:11.9%;width:35.714%!important;height:84.656%!important}
 /* the piece of the picture the shadow is drawn on (SHADE in js/locker.js) */
 .lk-room .lk-shadow{left:33.11%;top:75.397%;width:34.226%!important;height:22.487%!important}
+/* the flat picture shown while the browser has no 3D, where the 3D player stands */
+.lk-room .lk-flat{left:42.33%;top:29.8%;width:15.33%!important;height:54.5%!important;image-rendering:pixelated;filter:brightness(.85) sepia(.15)}
+.lk-view:not(.flat) .lk-flat{display:none} .lk-view.flat #lkCanvas{visibility:hidden}
 .lk-tag,.lk-turn{background:rgba(10,7,13,.78);border-radius:9px;z-index:2;white-space:nowrap}
 .lk-tag{position:absolute;left:49.95%;top:26.3%;transform:translate(-50%,-100%);padding:5px 13px;font-size:17px;font-weight:600;pointer-events:none}
 .lk-turn{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;height:38px;padding:0 18px;font-size:15px;font-weight:600} .lk-turn:hover{background:#2a1a3b}

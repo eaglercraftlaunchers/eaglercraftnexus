@@ -97,11 +97,14 @@
      the player is SPOT.tall pixels high there. From SPOT they stand STEP.right and STEP.back
      Minecraft pixels away (back is toward the fire); .lk-tag in the CSS is placed to match, so move it too. Only the piece x, y, w, h of the picture is drawn, in #lkCanvas (.lk-room canvas in the CSS has the same numbers). */
   const ROOM = {w: 1344, h: 756, fov: 50}, SPOT = {x: 603, y: 655, tall: 440}, STEP = {right: 5, back: 4}, PIECE = {x: 360, y: 90, w: 480, h: 640};
-  function initViewer() {
+  function initViewer(at) {
     if (viewer) { viewer.renderPaused = false; return; }
     if (!window.skinview3d) { N.load3D().then(() => { if (location.hash.startsWith("#locker")) initViewer(); }, () => {}); return; }
     const cv = $("#lkCanvas");
-    viewer = new skinview3d.SkinViewer({canvas: cv, width: cv.clientWidth || 340, height: cv.clientHeight || 460});
+    try { viewer = new skinview3d.SkinViewer({canvas: cv, width: cv.clientWidth || 340, height: cv.clientHeight || 460}); }
+    catch (e) { console.warn("[locker] no 3D", e); setFlat(true); retry3D(); return; }
+    cv.addEventListener("webglcontextlost", () => { if (cv.isConnected) { setFlat(true); retry3D(); } });
+    cv.addEventListener("webglcontextrestored", () => { if (cv.isConnected) setFlat(false); });
     viewer.background = null; viewer.autoRotate = false; viewer.controls.enabled = false;
     const cam = viewer.camera, perUnit = SPOT.tall / 32; /* a player is 32 units tall, feet at -16 */
     const away = ROOM.h / 2 / Math.tan(ROOM.fov * Math.PI / 360) / perUnit, eye = (SPOT.y - ROOM.h / 2) / perUnit - 16;
@@ -121,8 +124,48 @@
     fire.position.set(spotX + 16, -6, -16); viewer.scene.add(fire);
     groundShadow(spotX + STEP.right, -STEP.back, away, eye, perUnit);
     fit(); new ResizeObserver(fit).observe(cv);
-    face(tab === "skin" ? FRONT : BACK, true);
+    setFlat(false);
+    const on = id => $(id).getAttribute("aria-pressed") === "true", spin = on("#lkSpin"); /* a rebuilt viewer keeps what was switched on */
+    face(at !== undefined ? at : tab === "skin" ? FRONT : BACK, true);
+    viewer.autoRotate = spin; $("#lkSpin").setAttribute("aria-pressed", spin);
+    if (walk) viewer.animation = new skinview3d.WalkingAnimation();
+    viewer.playerObject.skin.setOuterLayerVisible(on("#lkLayer"));
     showCurrent();
+  }
+  /* The browser can take the 3D away at any time (its graphics process crashed, or too many pages use 3D), and the canvas turns
+     white. Until it's back, #lkFlat shows the skin as a flat picture. The browser often gives the 3D back by itself. If it
+     doesn't, the viewer is built again on a new canvas: a few times, then when the Locker or the tab is opened again. */
+  let flat = false, tries = 0, retryAt = 0, flatJob = 0;
+  const WAITS = [3000, 10000, 30000];
+  function setFlat(on) { flat = on; $("#lkView").classList.toggle("flat", on); if (on) drawFlat(); else clearTimeout(retryAt); }
+  function retry3D() { clearTimeout(retryAt); if (tries < WAITS.length) retryAt = setTimeout(rebuild, WAITS[tries++]); }
+  function rebuild() {
+    if (!flat || document.hidden || !location.hash.startsWith("#locker")) return; /* tried again when they're back */
+    if (viewer) {
+      cancelAnimationFrame(turning); yaw = viewer.playerWrapper.rotation.y;
+      try { viewer.dispose(); } catch (e) { console.warn("[locker]", e); }
+      viewer = null;
+    }
+    const old = $("#lkCanvas"), cv = old.cloneNode(); cv.removeAttribute("style"); old.replaceWith(cv);
+    initViewer(yaw);
+  }
+  const reopen3D = () => { if (flat) { tries = 0; rebuild(); } };
+  document.addEventListener("visibilitychange", reopen3D);
+  /* the front or the back of the player, straight on, with the cape on the back */
+  async function drawFlat() {
+    const job = ++flatJob, rec = skinNow(), cape = C.find(capeNow()), back = facingBack(), slim = !!(rec && rec.slim);
+    let img; try { img = await imgOf(rec ? rec.png : "images/skins/steve.png"); } catch (e) { return; }
+    if (job !== flatJob) return;
+    const cv = $("#lkFlat"), g = cv.getContext("2d"), U = 8, a = slim ? 3 : 4, outer = $("#lkLayer").getAttribute("aria-pressed") === "true";
+    cv.width = 16 * U; cv.height = 32 * U; g.imageSmoothingEnabled = false;
+    /* each part: where it is from the front, its size, its depth, and where its skin and outer layer start */
+    [[4, 20, 4, 12, 4, 0, 16, 0, 32], [8, 20, 4, 12, 4, 16, 48, 0, 48], [4, 8, 8, 12, 4, 16, 16, 16, 32],
+      [4 - a, 8, a, 12, 4, 40, 16, 40, 32], [12, 8, a, 12, 4, 32, 48, 48, 48], [4, 0, 8, 8, 8, 0, 0, 32, 0]]
+      .forEach(([x, y, w, h, d, u, v, u2, v2]) => {
+        const put = (u, v) => g.drawImage(img, u + (back ? 2 * d + w : d), v + d, w, h, (back ? 16 - x - w : x) * U, y * U, w * U, h * U);
+        put(u, v); if (outer) put(u2, v2);
+      });
+    if (back && cape) { const pic = C.look(cape), k = pic.width / 64; g.drawImage(pic, k, k, 10 * k, 16 * k, 3 * U, 8 * U, 10 * U, 16 * U); }
   }
   /* What makes the player stand on the carpet and not float over it. #lkShadow is a flat canvas under the 3D one, covering the piece
      SHADE of the room picture. Each of its pixels is looked up on the floor (the same camera as the player's), and gets darker the
@@ -166,6 +209,7 @@
   /* turns the player (not the camera: the room stays still) */
   function face(to, now) {
     cancelAnimationFrame(turning); yaw = to;
+    if (flat) { if (viewer) viewer.playerWrapper.rotation.y = to; drawFlat(); return; }
     if (!viewer) return;
     if (viewer.autoRotate) { viewer.autoRotate = false; $("#lkSpin").setAttribute("aria-pressed", false); }
     const r = viewer.playerWrapper.rotation, from = r.y, full = Math.PI * 2;
@@ -178,11 +222,12 @@
   const facingBack = () => Math.cos(viewer ? viewer.playerWrapper.rotation.y : yaw) < 0;
   $("#lkTurn").onclick = () => face(facingBack() ? FRONT : BACK);
   const view = $("#lkView"); let drag = null;
-  view.addEventListener("pointerdown", e => { if (!viewer || e.button || e.target.closest("button")) return; cancelAnimationFrame(turning); drag = e.clientX; view.setPointerCapture(e.pointerId); });
-  view.addEventListener("pointermove", e => { if (drag === null) return; viewer.playerWrapper.rotation.y += (e.clientX - drag) * .012; drag = e.clientX; });
+  view.addEventListener("pointerdown", e => { if (!viewer || flat || e.button || e.target.closest("button")) return; cancelAnimationFrame(turning); drag = e.clientX; view.setPointerCapture(e.pointerId); });
+  view.addEventListener("pointermove", e => { if (drag === null || !viewer) return; viewer.playerWrapper.rotation.y += (e.clientX - drag) * .012; drag = e.clientX; });
   ["pointerup", "pointercancel"].forEach(k => view.addEventListener(k, () => { drag = null; }));
   function showCurrent() {
     $("#lkTag").textContent = nameNow();
+    if (flat) drawFlat();
     if (!viewer) return;
     const rec = skinNow(), cape = C.find(capeNow());
     viewer.loadSkin(rec ? rec.png : "images/skins/steve.png", {model: rec && rec.slim ? "slim" : "default"});
@@ -311,7 +356,7 @@
   /* ---------- viewer buttons ---------- */
   $("#lkWalk").onclick = () => { if (!viewer) return; walk = !walk; viewer.animation = walk ? new skinview3d.WalkingAnimation() : null; feetDim.visible = !walk; $("#lkWalk").setAttribute("aria-pressed", walk); };
   $("#lkSpin").onclick = () => { if (!viewer) return; cancelAnimationFrame(turning); viewer.autoRotate = !viewer.autoRotate; $("#lkSpin").setAttribute("aria-pressed", viewer.autoRotate); };
-  $("#lkLayer").onclick = () => { if (!viewer) return; const on = $("#lkLayer").getAttribute("aria-pressed") !== "true"; viewer.playerObject.skin.setOuterLayerVisible(on); $("#lkLayer").setAttribute("aria-pressed", on); };
+  $("#lkLayer").onclick = () => { if (!viewer) return; const on = $("#lkLayer").getAttribute("aria-pressed") !== "true"; viewer.playerObject.skin.setOuterLayerVisible(on); $("#lkLayer").setAttribute("aria-pressed", on); if (flat) drawFlat(); };
   $("#lkModel").onclick = () => {
     const rec = skinNow(); if (!rec) { toast("Pick a skin first"); return; }
     tryOn({skin: {...rec, slim: !rec.slim}});
@@ -328,7 +373,7 @@
   F.ready.then(() => { const rec = F.saved(); if (rec && !lib().some(x => x.png === rec.png)) { const l = lib(); l.unshift({id: "cur" + rec.at, name: rec.name || "my-skin", png: rec.png, slim: rec.slim, at: rec.at, used: rec.at}); setLib(l); } });
 
   addEventListener("nexus:view", e => {
-    if (e.detail === "locker") { initViewer(); showCurrent(); paint(); }
+    if (e.detail === "locker") { tries = 0; if (flat) reopen3D(); else initViewer(); showCurrent(); paint(); }
     else if (viewer) viewer.renderPaused = true;
   });
   addEventListener("nexus:profile", () => { if (location.hash.startsWith("#locker")) { showCurrent(); paint(); } });
