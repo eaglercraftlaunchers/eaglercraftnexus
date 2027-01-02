@@ -11,7 +11,7 @@
      - singleplayer worlds, added to the same game databases here (js/fworlds.js); a world whose folder is taken
        comes in as a copy named "<world> (Feather)", so nothing in Nexus is deleted
      - each game's settings, server list and relays ("<namespace>.g" / ".s" / ".r")
-     - recently played and favourite versions, which go into Latest Profiles
+     - recently played and favourite versions, which go into Recent on Home
    Downloaded game files aren't imported: Nexus downloads its own copies.
    First visit: a popup asks once (nexus.featherAsked). Settings > Import runs it again any time.
    ============================================================ */
@@ -37,7 +37,7 @@
       <li>${IC.user}<span><b>Username and skin</b>The name and skin you picked in Feather.</span></li>
       <li>${IC.world}<span><b>Singleplayer worlds</b>Copied in. If you already have a world with the same name, Feather's comes in as a copy, so nothing in Nexus is deleted.</span></li>
       <li>${IC.gear}<span><b>Game settings and servers</b>Each version's controls, video and sound settings, plus its saved server list.</span></li>
-      <li>${IC.clock}<span><b>Recently played and favourite versions</b>They show up under Latest Profiles on Home.</span></li>
+      <li>${IC.clock}<span><b>Recently played and favourite versions</b>They show up under Recent on Home (Singleplayer).</span></li>
       <li class="no">${IC.no}<span><b>Not imported</b>Downloaded game files (Nexus downloads its own) and Feather-only settings like its theme.</span></li>
     </ul>
     <p class="muted sm" style="margin:0">You need to be signed in to Nexus and Feather with the same account, so nobody else's stuff ends up in your Nexus. You pick exactly what comes in before anything changes.</p>`;

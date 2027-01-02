@@ -89,16 +89,9 @@
   }
 
   /* ---------- 3D viewer ---------- */
-  /* the 3D viewer (~470 KB) loads the first time the Locker opens, not with the launcher,
-     and stops drawing while another page is showing */
-  let viewer = null, walk = false, svLoad = null, yaw = 0, turning = 0;
+  /* loaded with N.load3D (js/app.js), and stops drawing while another page is showing */
+  let viewer = null, walk = false, yaw = 0, turning = 0;
   const FRONT = -.41, BACK = Math.PI - .41;
-  const loadViewer = () => svLoad || (svLoad = new Promise((ok, no) => {
-    if (window.skinview3d) return ok();
-    const s = document.createElement("script"); s.src = "vendor/skinview3d.bundle.js"; s.async = true;
-    s.onload = ok; s.onerror = () => { svLoad = null; no(new Error("viewer didn't load")); };
-    document.head.appendChild(s);
-  }));
   /* The room (images/locker-room.webp) is a flat picture, 1344x756. The 3D camera is set up like the one the picture was drawn
      with: level, in the middle of the picture, with this field of view. The player's feet are at SPOT.x, SPOT.y in the picture and
      the player is SPOT.tall pixels high there. From SPOT they stand STEP.right and STEP.back
@@ -106,7 +99,7 @@
   const ROOM = {w: 1344, h: 756, fov: 50}, SPOT = {x: 603, y: 655, tall: 440}, STEP = {right: 5, back: 4}, PIECE = {x: 360, y: 90, w: 480, h: 640};
   function initViewer() {
     if (viewer) { viewer.renderPaused = false; return; }
-    if (!window.skinview3d) { loadViewer().then(() => { if (location.hash.startsWith("#locker")) initViewer(); }, () => {}); return; }
+    if (!window.skinview3d) { N.load3D().then(() => { if (location.hash.startsWith("#locker")) initViewer(); }, () => {}); return; }
     const cv = $("#lkCanvas");
     viewer = new skinview3d.SkinViewer({canvas: cv, width: cv.clientWidth || 340, height: cv.clientHeight || 460});
     viewer.background = null; viewer.autoRotate = false; viewer.controls.enabled = false;

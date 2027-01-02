@@ -12,7 +12,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 
 ## What's inside
 
-- **Home**: the Launch button (with a download bar), your latest versions, the busiest servers, and a news feed. The Friends button at the top right opens the friends list on the right.
+- **Home**: the picked version, Launch (with a download bar), Mods, a news feed, your player in 3D, and the Singleplayer / Multiplayer card. Friends, your name and your face are at the top right. See Home below.
 - **Versions**: every version as a card, with a search and a dropdown next to it, Vanilla or Modded (the modded clients, see Clients below). Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch). The stars show a version's average rating; see Ratings below.
 - **Locker**: your player in 3D in the fireplace room (`images/locker-room.webp`), with tabs for capes, skins (upload, a Java player's skin, starters, favorites and history) and your username. Picking something only tries it on; **Save look** keeps it. The capes are Nexus's own pixel art, in `js/capes.js`.
 - **Messages**: text messages between friends, laid out like Discord's direct messages. See Friends and messages below.
@@ -20,6 +20,12 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 - **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
 - **Crash dialog**: if a game crashes, Nexus shows the cause and lets you relaunch, copy or open the log, or report it with the Support link.
 - **Settings**: how games open (in Nexus, in a window of their own, or in a new tab), game options, account, light or dark mode, privacy, storage usage and notifications. Clearing the gallery or the saved game files means holding the button down for 2 seconds (`js/hold.js`).
+
+## Home
+
+- **The scene** is `images/home.webp` (`home-light.webp` in light mode), made for Nexus: `scripts/home-scene.py` builds it from blocks with textures of its own and draws it with Blender. `js/home.js` puts the Locker's player on top in live 3D, using the same camera, so a change to `CAM` in one needs the same in the other. Without WebGL there's only the scene.
+- **The card** (`paintCard` in `js/app.js`): Singleplayer has the version played last. Multiplayer has the server in `FEATURED`, now larpSMP with "Not released yet". When it opens, take `soon` away there and add its `address` (and an `icon`). The small icons are the last three versions or servers (`nexus.servers` in this browser; the busiest servers until one has been joined).
+- **The news** is the list `NEWS` in `js/app.js`. The first one is the big one, and up to three more are beside it.
 
 ## The game's own window
 
@@ -200,5 +206,5 @@ writes `users/<uid>.feather` whenever it's signed in, and accounts made in Feath
 with an update mask, so neither wipes that field. The player then
 ticks what to bring in: username, skin, each singleplayer world (copied in, as "<world> (Feather)" if that spot is taken,
 so nothing is deleted), each game's settings, server list and relays, and recently played and favourite versions (into
-Latest Profiles). Downloaded game files aren't imported. Code: `js/import.js`, plus `js/fworlds.js` (Feather's world
+Recent on Home). Downloaded game files aren't imported. Code: `js/import.js`, plus `js/fworlds.js` (Feather's world
 packing code, copied).
