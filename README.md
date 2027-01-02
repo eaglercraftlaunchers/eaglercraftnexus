@@ -156,6 +156,8 @@ Shortly after a saved game starts, Nexus asks the site whether the file's size c
 If a game is replaced by one of exactly the same size, players keep the old one until they clear saved games.
 This runs wherever Nexus and the games share an address, so everywhere but localhost.
 
+A file that arrives cut short isn't saved (its size is in the site's ETag). If a saved game made of parts still won't unpack, `js/ingame.js` downloads its parts again, once, and restarts it.
+
 ## Hosting
 
 **Cloudflare Pages** (the launcher, eaglercraftnexus.pages.dev), built from `main`: framework preset None, no build command, build output directory `/`. `_redirects` opens the launcher at the bare address.
