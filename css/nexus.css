@@ -182,8 +182,8 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 /* Sizes from Vardhika's drawing, in --u: "Lunar 1.8.8" is 100 wide, Launch 53 x 22 (its bottom 5 is Change version), Mods 28 x 16.
    Changing --u scales all of it. A longer name gets smaller (--fit, set in paintLaunch in js/app.js) and the buttons stay. */
 .hh{--u:6.1px;flex:none}
-.hh-t{display:flex;align-items:flex-end;gap:calc(3*var(--u));height:calc(16.8*var(--u));margin:calc(3*var(--u)) 0 calc(4*var(--u));line-height:.75;font-weight:700;white-space:nowrap;color:var(--l-strong,#fff);text-shadow:0 2px 26px var(--l-clear,rgba(10,2,18,.6));transform:scaleY(1.2);transform-origin:0 100%}
-.hh-t.low{transform:translateY(calc(-1.6*var(--u))) scaleY(1.2)}
+.hh-t{display:flex;align-items:flex-end;gap:calc(3*var(--u));height:calc(16.8*var(--u));margin:calc(3*var(--u)) 0 calc(4*var(--u));line-height:.75;font-weight:700;white-space:nowrap;color:var(--l-strong,#fff);text-shadow:0 2px 26px var(--l-clear,rgba(10,2,18,.6))}
+.hh-t.low{transform:translateY(calc(-1.6*var(--u)))}
 .hh-t span{font-size:calc(22.3*var(--u)*var(--fit,1));letter-spacing:-.045em}
 .hh-t small{font-size:calc(6.8*var(--u));font-weight:600;color:var(--l-ink,#dcc6f2)}
 .hh-row{display:flex;align-items:flex-start;gap:calc(3*var(--u))}
