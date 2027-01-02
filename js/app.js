@@ -463,7 +463,7 @@
      storage, so js/ingame.js also says which world was opened in which version: WORLDS, [{id, build, world, at, seen}] (seen: found
      in the storage too, so when it isn't there any more it was deleted). A game can't be told to open a world by itself: Play
      opens its version. */
-  const WORLDS = "nexus.worlds", DBS = [[/oneeight/, "chromium-1.8.8"], [/onetwelve/, "chromium-1.12.2"], [/1161/, "1.16.1"], [/lunar188/, "lunar-1.8.8"], [/_26_4$/, "26.4.1"]];
+  const WORLDS = "nexus.worlds", PICS = "nexus.worldpics", DBS = [[/oneeight/, "chromium-1.8.8"], [/onetwelve/, "chromium-1.12.2"], [/1161/, "1.16.1"], [/lunar188/, "lunar-1.8.8"], [/_26_4$/, "26.4.1"]];
   try {
     const last = new Map();
     new BroadcastChannel("nexus-game").addEventListener("message", e => {
@@ -472,6 +472,15 @@
       const g = NActivity.byPath(m.path || ""); if (!g) return;
       const world = String(m.world || "").slice(0, 80);
       save(WORLDS, [{id: g.game, build: g.build, world, at: Date.now()}, ...load(WORLDS, []).filter(x => x.id !== g.game || x.world !== world)].slice(0, 30));
+      if (!world) { const all = load(PICS, {}); delete all[g.game + "|"]; save(PICS, all); }
+    });
+    /* and a picture of it, taken in the game: {"version|world": a small jpeg}. 1.12.2 doesn't say
+       which world it is ("1.12.2|"): findWorlds gives that one to the world that was saved after it was opened */
+    new BroadcastChannel("nexus-worldpic").addEventListener("message", e => {
+      const m = e.data || {}, g = NActivity.byPath(m.path || ""); if (!g || !/^data:image\/jpeg;base64,[\w+/=]{1,60000}$/.test(m.pic || "")) return;
+      const k = g.game + "|" + String(m.world || "").slice(0, 80), all = load(PICS, {}); delete all[k];
+      save(PICS, Object.fromEntries([[k, m.pic], ...Object.entries(all)].slice(0, 30)));
+      if (!document.hidden && cardTab === "single") paintCard();
     });
   } catch (e) {}
   const mcOf = v => (/^[\d.]+/.exec(v.ver || v.id) || [""])[0];
@@ -484,20 +493,22 @@
   }
   let worldList = null;
   async function findWorlds() {
-    const marks = load(WORLDS, []).filter(r => findVersion(r.id)), out = [], used = new Set();
+    const marks = load(WORLDS, []).filter(r => findVersion(r.id)), out = [], used = new Set(), pics = load(PICS, {});
     for (const w of await FWorlds.list()) {
       const mark = marks.find(r => !used.has(r) && (r.world === w.folder || r.world === w.name) && (!w.version || mcOf(findVersion(r.id)) === w.version));
       const v = mark ? findVersion(mark.id) : gameOf(w, marks); if (!v) continue;
       if (mark) { used.add(mark); mark.seen = true; }
-      out.push({key: w.id, name: w.name, id: v.id, build: mark ? mark.build : "", at: Math.max(w.played, mark ? mark.at : 0), icon: w.icon ? URL.createObjectURL(w.icon) : ""});
+      const un = marks.find(r => r.id === v.id && !r.world), k = v.id + "|";
+      if (un && pics[k] && w.played >= un.at) { pics[k + w.folder] = pics[k]; delete pics[k]; save(PICS, pics); }
+      out.push({key: w.id, name: w.name, id: v.id, build: mark ? mark.build : "", at: Math.max(w.played, mark ? mark.at : 0), icon: w.icon ? URL.createObjectURL(w.icon) : "", pic: pics[v.id + "|" + w.folder] || pics[v.id + "|" + w.name]});
     }
     const keep = marks.filter(r => r.world && (used.has(r) || !r.seen)); save(WORLDS, keep.concat(marks.filter(r => !r.world)));
-    for (const r of keep) if (!used.has(r)) out.push({key: r.id + "|" + r.world, name: r.world, id: r.id, build: r.build, at: r.at, icon: ""});
+    for (const r of keep) if (!used.has(r)) out.push({key: r.id + "|" + r.world, name: r.world, id: r.id, build: r.build, at: r.at, icon: "", pic: pics[r.id + "|" + r.world]});
     for (const w of worldList || []) if (w.icon) URL.revokeObjectURL(w.icon);
     return worldList = out.sort((a, b) => b.at - a.at);
   }
   const worldItem = w => { const v = findVersion(w.id), build = w.build || S.vset(w.id).build; return {key: w.key, name: w.name, at: w.at,
-    icon: w.icon ? `<img class="px" src="${w.icon}" alt="">` : `<em>${esc((w.name.trim() || "?")[0].toUpperCase())}</em>`,
+    icon: w.icon ? `<img class="px" src="${w.icon}" alt="">` : `<img src="${w.pic ? esc(w.pic) : v.img}" alt="" ${!w.pic && /clients\//.test(v.img) ? 'class="cl"' : ""}>`, /* its own picture, one taken in the game, or the version's */
     sub: [titleOf(v).replace(/^Eaglercraft /, ""), w.at ? "Played " + ago(w.at) : ""].filter(Boolean).map(esc).join(" · "),
     go: () => { const b = buildOf(v, build).label; S.sel = {id: v.id, build: b}; paintLaunch(); NGame.launch(v.id, b); }}; };
   function allWorlds() {

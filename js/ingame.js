@@ -209,4 +209,27 @@
     return w;
   }});
   tell();
+
+  /* ---------- a picture of the world, for Home ----------
+     Taken while the player is looking around in it (the mouse is locked, so no menu is open), now and then. Beside the crosshair,
+     so neither that nor the hotbar or the hand is in it. */
+  let pics; try { pics = new BroadcastChannel("nexus-worldpic"); } catch (e) { return; }
+  const touch = matchMedia("(pointer: coarse)").matches;
+  let calm = 0, took = 0, of = null;
+  setInterval(() => {
+    if (!world || world !== of) { of = world; calm = took = 0; if (world) of.since = Date.now(); return; }
+    calm = !document.hidden && (document.pointerLockElement || touch && Date.now() - world.since > 45000) ? calm + 1 : 0;
+    if (calm > 1 && Date.now() - took > 120000) requestAnimationFrame(() => snap(world));   /* set from here, it runs after the game has drawn the frame */
+  }, 3000);
+  function snap(w) {
+    try {
+      const c = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0]; if (!c || c.height < 100) return;
+      const side = Math.min(c.height * .6, c.width * .48), out = document.createElement("canvas"), N = out.width = out.height = 240, g = out.getContext("2d", {willReadFrequently: true});
+      g.imageSmoothingQuality = "high"; g.drawImage(c, c.width * .49 - side, c.height * .22, side, side, 0, 0, N, N);
+      const d = g.getImageData(0, 0, N, N).data; let lo = 765, hi = 0;
+      for (let i = 0; i < d.length; i += 404) { const v = d[i + 3] < 200 ? 0 : d[i] + d[i + 1] + d[i + 2]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      if (hi - lo < 60) return;   /* nothing drawn there, or only a dark screen */
+      took = Date.now(); pics.postMessage({path: page.path, world: w.name, pic: out.toDataURL("image/jpeg", .82)});
+    } catch (e) { took = Date.now(); }
+  }
 })();

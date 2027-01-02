@@ -29,7 +29,34 @@
     if (viewer || !here()) return;
     try { build(); } catch (e) { tries++; viewer = null; fresh(); console.warn("[home] no 3D here", e); return; } /* no WebGL: the scene without the player */
     await dress();
-    if (viewer && !lost) $("#hs").classList.add("ready");
+    if (viewer && !lost) { $("#hs").classList.add("ready"); enter(); }
+  }
+  /* ---------- opening Nexus: the player walks in from the right, then the picture comes a bit closer ----------
+     Once, the first time they're on Home. Without it (reduced motion) the picture just stays as it is. The three things that are
+     the player move together over the scene: the 3D, the shadow and the name. */
+  const CLOSER = 1.07;
+  let opened = false, walk = null;
+  const middle = () => { $("#hs").style.transformOrigin = `${now.x * 100}% ${now.head * 100}%`; };
+  function enter() {
+    if (opened) return; opened = true;
+    const hs = $("#hs"), bg = $(".home-bg");
+    if (calm.matches || document.hidden || !here() || zooming || !hs.animate) return;
+    const tall = hs.offsetHeight * (now === PICTURE ? .3 : .42), far = bg.clientWidth - hs.offsetLeft - hs.offsetWidth * now.x + tall * .5;
+    const steps = Math.min(7, Math.max(4, Math.round(far / tall / .8))), time = steps * Math.PI / 8 * 1000; /* ends with the feet together */
+    const wrap = viewer.playerWrapper.rotation, from = `${far}px ${now === PICTURE ? far * -.06 : 0}px`; /* along the steps */
+    wrap.y = -1.3; viewer.animation = new skinview3d.WalkingAnimation(); middle();
+    const all = [cv, $(".hs-sh"), $("#hsTag")].map(e => e.animate([{translate: from}, {translate: "0px 0px"}], {duration: time, fill: "backwards"}));
+    let closer = null;
+    const stop = () => { /* there, or Play was pressed before */
+      if (walk !== stop) return; walk = null; clearTimeout(t1);
+      all.forEach(a => a.cancel()); viewer.animation = new skinview3d.IdleAnimation(); hs.style.transform = `scale(${CLOSER})`;
+    };
+    walk = stop; walk.skip = () => { stop(); wrap.y = FRONT; if (closer) closer.cancel(); };
+    const t1 = setTimeout(() => {
+      stop(); closer = hs.animate([{transform: "none"}, {transform: `scale(${CLOSER})`}], {duration: 1100, easing: "cubic-bezier(.45,0,.2,1)"});
+      const t0 = performance.now(), turn = t => { if (drag || zooming) return; const p = Math.min(1, Math.max(0, (t - t0) / 380)); wrap.y = -1.3 + (FRONT + 1.3) * (p * p * (3 - 2 * p)); if (p < 1) requestAnimationFrame(turn); };
+      requestAnimationFrame(turn);
+    }, time);
   }
   /* A browser can take the 3D away at any time (its graphics were reset, or too many pages use them), which leaves a white
      box. So the player is hidden until it's given back. If that takes too long, they're built again in a new canvas. */
@@ -83,11 +110,11 @@
   /* ---------- the lobby of the server played most ---------- */
   async function scene() {
     try { bright = await NLobby.show(LOBBY.cam); } catch (e) { bright = null; console.warn("[home] no lobby", e); }
-    now = bright === null ? PICTURE : LOBBY;
+    now = bright === null ? PICTURE : LOBBY; middle();
     if (viewer) { aim(); light(); }
   }
   try { new BroadcastChannel("nexus-lobby").addEventListener("message", () => { if (here() && !zooming) scene(); }); } catch (e) {}
-  addEventListener("nexus:lobbylost", () => { bright = null; now = PICTURE; if (viewer) { aim(); light(); } setTimeout(() => { if (here() && !zooming) scene(); }, 3000); });
+  addEventListener("nexus:lobbylost", () => { bright = null; now = PICTURE; middle(); if (viewer) { aim(); light(); } setTimeout(() => { if (here() && !zooming) scene(); }, 3000); });
   /* the pointer moves the camera a little round the player, so it's clear that it's 3D */
   let want = 0, turned = 0, moving = false;
   const settle = () => {
@@ -111,15 +138,16 @@
     if (cape && cape.hd) C.load(cape).then(() => { if (worn === now) viewer.loadCape(C.look(cape)); }).catch(() => {});
   }
 
-  /* ---------- pressing Play: the camera flies into the player's face, and the game is behind it ----------
+  /* ---------- pressing Play: the camera flies into the player's face, and the game fades in behind it ----------
      Nexus's own animation. js/game.js calls it when the game's page is added, and the game loads under it the whole time: Home
-     only stays on top (.zoom in the CSS) until it has faded out. The player grows faster than the scene, so it looks like
+     only stays on top (.zoom in the CSS) until it's all black. The player grows faster than the scene, so it looks like
      moving through it. Skipped with reduced motion, and when there's no 3D player to fly to. */
   const TIME = 1150;
   let zooming = false;
   N.zoomIn = () => {
     const view = $(".view-home"), hs = $("#hs"), bg = $(".home-bg");
     if (zooming || !viewer || lost || calm.matches || document.hidden || !here() || !hs.classList.contains("ready") || !view.animate) return;
+    if (walk) walk.skip();
     zooming = true; drag = null; box.classList.remove("turn", "turning");
     const was = viewer.pixelRatio, wrap = viewer.playerWrapper.rotation, full = Math.PI * 2, from = wrap.y - Math.round(wrap.y / full) * full;
     viewer.pixelRatio = now === PICTURE ? Math.min(5, devicePixelRatio * 4) : Math.min(3, devicePixelRatio * 2); /* sharp from close by */
@@ -131,12 +159,14 @@
     view.classList.add("zoom");
     const keep = {duration: time, easing: ease, fill: "forwards"}, gone = {duration: time * .28, easing: "ease-out", fill: "forwards"};
     const all = [
-      hs.animate([{transform: "none"}, {transform: `translate(${dx}px,${dy}px) scale(${at.scene})`}], keep),
+      hs.animate([{transform: hs.style.transform || "none"}, {transform: `translate(${dx}px,${dy}px) scale(${at.scene})`}], keep),
       cv.animate([{transform: "none"}, {transform: `scale(${at.player})`}], keep),
       box.animate([{opacity: 1}, {opacity: 0}], gone),
-      $("#hsTag").animate([{opacity: 1}, {opacity: 0}], gone),
-      view.animate([{opacity: 1}, {opacity: 1, offset: .74}, {opacity: 0}], {duration: time, fill: "forwards"})
+      $("#hsTag").animate([{opacity: 1}, {opacity: 0}], gone)
     ];
+    /* it goes black on the way in, and the game comes out of the black */
+    const dark = document.createElement("div"); dark.className = "zoom-dark"; view.after(dark);
+    dark.animate([{opacity: 0}, {opacity: 0, offset: .4, easing: "ease-in"}, {opacity: 1, offset: .9}, {opacity: 1}], {duration: time, fill: "forwards"});
     const t0 = performance.now(), turn = t => { if (!zooming) return; const p = Math.min(1, Math.max(0, (t - t0) / time / .6)); wrap.y = from + (at.face - from) * (p * p * (3 - 2 * p));
       /* the lobby's camera really flies there, as fast as the player grows */
       if (NLobby.on) NLobby.move(turned, 1 - 1 / (new DOMMatrix(getComputedStyle(cv).transform).a || 1));
@@ -144,6 +174,7 @@
     requestAnimationFrame(turn);
     /* a timer, because animations don't end while the tab is hidden */
     setTimeout(() => {
+      dark.animate([{opacity: 1}, {opacity: 0}], {duration: 650, easing: "ease-out", fill: "forwards"}); setTimeout(() => dark.remove(), 680);
       zooming = false; view.classList.remove("zoom"); all.forEach(a => a.cancel());
       viewer.pixelRatio = was; wrap.y = FRONT; viewer.renderPaused = !here();
       if (NLobby.on) NLobby.move(turned, 0);
@@ -153,7 +184,7 @@
   /* .home-in lies over the scene, so it gets the pointer */
   let drag = null;
   const onPlayer = e => {
-    if (!viewer || e.target.closest("button,a,.nf,.pc,.launch-wrap")) return false;
+    if (!viewer || walk || e.target.closest("button,a,.nf,.pc,.launch-wrap")) return false;
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     return x > .28 && x < .72 && y > .2 && y < .86;
   };

@@ -166,7 +166,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .view-home.on{display:block}
 /* Play was pressed: Home stays over the game while the camera flies into the player (zoomIn in js/home.js). -64px: the top bar is back */
 .view-home.zoom{display:block;top:-64px;z-index:6;pointer-events:none;animation:none}
-.zoom .home-in{overflow:hidden}
+.zoom .home-in{overflow:hidden} .zoom-dark{position:absolute;inset:-64px 0 0;z-index:7;background:#000;opacity:0;pointer-events:none}
 /* The scene. .hs is the whole picture (images/home-platform.webp, 16:9), as big as the page. The steps where the player stands
    are put at --x --y of the page: on a computer that's between the news and the card. --s: how much bigger than the page.
    What's in it is placed in % of the picture (js/home.js, PICTURE, has the same numbers). A server's lobby (.lobby) is a picture
