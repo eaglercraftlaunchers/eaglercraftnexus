@@ -87,13 +87,21 @@
      open right after a click, or the browser blocks it. Browsers keep a thin bar with the address on it; the installed app doesn't. */
   const WIN = "nexus.win";   /* its last size and place */
   const say = (pct, text) => { if (pop) Object.assign(pop.state, {pct, text}); };
+  /* Chrome on a Mac turns every pop-up into a tab while the browser is full screen (not in the installed app), and a page
+     can't change that. So the player is told to leave full screen. fullMac: known before opening. isTab: seen afterwards,
+     when the "window" isn't the height that was asked for and has the launcher's own edges. Phones always get a tab, which is fine there. */
+  const MAC = /Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2;
+  const inApp = () => ["standalone", "window-controls-overlay"].some(m => matchMedia(`(display-mode: ${m})`).matches);
+  const fullMac = () => MAC && !inApp() && !document.fullscreenElement && matchMedia("(display-mode: fullscreen)").matches;
+  const edges = w => [w.screenX, w.outerWidth, w.screenY + w.outerHeight];
+  const isTab = p => MAC && Math.abs(p.w.innerHeight - p.h) > 20 && edges(p.w).every((n, i) => Math.abs(n - edges(window)[i]) < 3);
   function openWindow(v) {
     const sw = screen.availWidth, sh = screen.availHeight, at = load(WIN, null) || {};
     const w = Math.round(Math.min(at.w || sw * .66, sw)), h = Math.round(Math.min(at.h || w * 9 / 16, sh * .9));
     const x = at.x == null ? (screen.availLeft || 0) + (sw - w) / 2 : at.x, y = at.y == null ? (screen.availTop || 0) + (sh - h) / 2 : at.y;
     const win = window.open("game-window.html", "nexus-game-" + Date.now(), `popup=yes,width=${w},height=${h},left=${Math.round(x)},top=${Math.round(y)}`);
     if (!win || win.closed) return null;
-    const p = {w: win, state: {name: v.name, img: new URL(v.img, location.href).href, pct: 0, text: "Getting ready…", go: ""}};
+    const p = {w: win, h, at0: Date.now(), state: {name: v.name, img: new URL(v.img, location.href).href, pct: 0, text: "Getting ready…", go: ""}};
     p.timer = setInterval(tend, 400, p);
     return p;
   }
@@ -106,6 +114,8 @@
     }
     try {
       const w = p.w, d = w.document;   /* throws when the game is on another address */
+      /* only just after it opens: later on, both windows may simply be maximized */
+      if (Date.now() - p.at0 < 3000 && isTab(p)) { p.tab = true; closeWindow(p); if (dl) dl.ctl.abort(); else if (cur && cur.pop === p) quit(); p.again(); return; }
       if (w.outerWidth < screen.availWidth && w.innerWidth > 200 && !d.fullscreenElement) {
         const at = {w: w.innerWidth, h: w.innerHeight, x: w.screenX, y: w.screenY}, s = JSON.stringify(at);
         if (p.at !== s) { p.at = s; save(WIN, at); }
@@ -117,16 +127,17 @@
   /* games ask "Leave site?" before they close. Not when Nexus is the one closing them */
   const calm = w => { try { w.addEventListener("beforeunload", e => e.stopImmediatePropagation(), true); } catch (e) {} };
   function closeWindow(p) { if (!p) return; clearInterval(p.timer); if (pop === p) pop = null; calm(p.w); p.w.close(); }
-  function blocked(v, again) {
+  function blocked(v, again, tab) {
     const box = openModal(`<div class="up-pop" style="width:min(520px,100%);flex-direction:column;gap:14px"><button class="modal-x" data-close>${ICON.x}</button>
-      <h2 style="margin:0;font-size:24px">Your browser blocked the game window</h2>
-      <p class="muted" style="margin:0;line-height:1.5">Press Open window to try again. If it stays blocked, allow pop-ups for this site in the address bar.</p>
+      <h2 style="margin:0;font-size:24px">${tab ? "Leave full screen first" : "Your browser blocked the game window"}</h2>
+      <p class="muted" style="margin:0;line-height:1.5">${tab ? `While your browser is full screen, your Mac opens the game as a tab instead of a window. Press <b>Control + Command + F</b> or the green button at the top left, then press Open window.` : "Press Open window to try again. If it stays blocked, allow pop-ups for this site in the address bar."}</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn btn-acc" id="bkWin">Open window</button><button type="button" class="btn" id="bkHere">Play here instead</button></div></div>`);
     $("#bkWin", box).onclick = () => { closeModal(); again({}); };
     $("#bkHere", box).onclick = () => { closeModal(); again({here: true}); };
   }
 
   /* ---------- launch ---------- */
+  let leaving = false;
   async function launch(id, build, opt) {
     opt = opt || {};
     if (dl) { toast("A version is already downloading"); return; }
@@ -135,7 +146,14 @@
     S.sel = {id: v.id, build: b.label};
     const vs = S.vset(v.id), newTab = vs.newTab == null ? S.settings.newTab : vs.newTab;
     let own = null;
-    if (!newTab && S.settings.win && !opt.here) { own = openWindow(v); if (!own) { blocked(v, o => launch(id, build, Object.assign({}, opt, o))); return; } }
+    if (!newTab && S.settings.win && !opt.here) {
+      /* Nexus's own Full screen button can be undone from here; the browser's or the Mac's full screen can't */
+      if (document.fullscreenElement) { if (leaving) return; leaving = true; await document.exitFullscreen().catch(() => {}); leaving = false; }
+      const again = o => launch(id, build, Object.assign({}, opt, o)), full = fullMac();
+      own = full ? null : openWindow(v);
+      if (!own) { blocked(v, again, full); return; }
+      own.again = () => blocked(v, again, true);
+    }
     if (cur) quit(true);
     pop = own;
     const join = opt.join || vs.join || "";
@@ -155,7 +173,7 @@
     if (location.hash !== "#home") location.hash = "#home";
     let [from] = await Promise.all([download(b, v), syncProfile()]);
     if (own && own.w.closed) from = null;   /* closed just as the download finished */
-    if (!from) { closeWindow(own); toast("Download cancelled"); return; }
+    if (!from) { closeWindow(own); if (!own || !own.tab) toast("Download cancelled"); return; }
     /* only sw.js can put a mod into the game, and it only sees the saved copy's address */
     if (mod && !from.startsWith(NGames.local(b.url))) { closeWindow(own); toast("The game couldn't be saved on this device, and data packs need that. Free up some space and try again."); return; }
     count(v, b);
