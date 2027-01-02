@@ -164,7 +164,7 @@
       const d = reader(r.take(r.varint()));
       if (P < 757) { for (let y = 0; y < 16; y++) if (mask >>> y & 1) { if (P >= 477) d.u16(); const get = container(d, 4096, 8, 4); if (P < 477) { d.take(2048); if (c.sky) d.take(2048); } each(y * 16, get); } return; }
       /* from 1.18 every section is there, from the bottom of the world up: 24 of them in the Overworld, where that's 64 below zero */
-      const all = []; while (d.left() > 3) { d.u16(); if (P >= 775) d.u16(); all.push(container(d, 4096, 8, 4)); container(d, 64, 3, 1); }
+      const all = []; while (d.left() > 3) { d.u16(); if (P >= 775) d.u16(); all.push(container(d, 4096, 8, 4)); if (P < 778) container(d, 64, 3, 1); else container(d, 4096, 8, 1); }
       all.forEach((get, i) => each((all.length > 16 ? i - 4 : i) * 16, get));
     }
     /* numbers packed into 64 bit pieces, with a list of the values used (most: up to this many bits has one) */
