@@ -416,7 +416,8 @@
     $("#launchT").textContent = NGame && NGame.running() ? "Playing" : "Launch";
     $("#hhName").textContent = titleOf(v);
     $("#hhBuild").textContent = b.label;
-    $("#homeMods").hidden = !(v.lua || v.live); /* the versions whose Mods tab can add mods */
+    const mb = $("#homeMods"); mb.disabled = !(v.lua || v.live); /* only on for the versions whose Mods tab can add mods */
+    mb.title = mb.disabled ? "This version can't use mods" : "";
     countMods(v);
     fitName();
   }

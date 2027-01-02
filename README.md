@@ -28,7 +28,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 - **Opening Nexus**: the player walks in from the right, then the picture comes a bit closer (`enter` in `js/home.js`). Once per page load, and not with reduced motion.
 - **Launch** flies into the player and goes black, and the game fades in out of the black (`zoomIn` in `js/home.js`, Nexus's own animation). The game already loads underneath. It starts when the game opens, so after the download if there is one, and not for a game in its own window or tab.
 - **The card** (`paintCard` in `js/app.js`): Singleplayer has the worlds played last (`findWorlds`): from the games' own storage (`js/fworlds.js`), and from what `js/ingame.js` says was opened, for versions whose storage can't be read. Play opens the world's version; a game can't be told to open a world. A world's picture is its own `icon.png`, or one `js/ingame.js` takes while it's played (`nexus.worldpics`), or the version's. Multiplayer has the server played on last, with the number of players the server itself reports (nothing if it doesn't answer), or a button to the Servers page until there is one. The small icons are the last three worlds or servers (`nexus.servers` in this browser; the busiest servers until one has been joined).
-- **Mods** has the number of mods that are on for the picked version (`countMods` in `js/app.js`), and is only there when it can load mods.
+- **Mods** has the number of mods that are on for the picked version (`countMods` in `js/app.js`). It's dimmed and can't be clicked when the version can't load mods.
 - **The news** is the list `NEWS` in `js/app.js`. The first one is the big one, and up to three more are beside it.
 
 ## The game's own window
