@@ -47,7 +47,7 @@
   function showDl(on, v) {
     const box = $("#launchBox");
     box.classList.toggle("dl", on); $("#launchCtl").hidden = !on; $("#dl").hidden = !on;
-    $("#launchT").textContent = on ? "DOWNLOADING" : "LAUNCH";
+    $("#launchT").textContent = on ? "Downloading" : "Launch";
     if (!on) { N.paintLaunch(); return; }
     $("#dlBar").style.width = "0%"; $("#dlFile").textContent = `Fetching ${v.short} game files…`; $("#dlAmt").textContent = "";
     say(0, $("#dlFile").textContent);

@@ -413,7 +413,7 @@
   function paintLaunch() {
     if (window.NGame && NGame.downloading()) return;
     const s = S.sel, v = findVersion(s.id), b = buildOf(v, s.build);
-    $("#launchT").textContent = NGame && NGame.running() ? "PLAYING" : "LAUNCH";
+    $("#launchT").textContent = NGame && NGame.running() ? "Playing" : "Launch";
     $("#hhName").textContent = titleOf(v);
     $("#hhBuild").textContent = b.label;
     $("#homeMods").hidden = !(v.lua || v.live); /* the versions whose Mods tab can add mods */
@@ -779,7 +779,7 @@
           ${cur.builds.length > 1 ? `<button type="button" class="vc-ld" data-flip title="Switch between WASM (faster) and JS (works in more browsers)">${esc(b.label)}</button>` : `<span class="vc-ld" title="${b.label === "JS" ? "JavaScript build" : "WebAssembly build"}">${esc(b.label || "WASM")}</span>`}
           <span class="fill"></span>
           <button type="button" class="vc-gear" data-gear title="Version settings">${ICON.gear}</button>
-          <button type="button" class="vc-go" data-go>LAUNCH</button>
+          <button type="button" class="vc-go" data-go>Launch</button>
         </div>`;
       if (el._inner !== inner) { el._inner = inner; $(".vc-in", el).innerHTML = inner; NGlide($(".vc-dd select", el)); }
       return el;
