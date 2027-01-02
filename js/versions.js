@@ -137,6 +137,10 @@
     {id: "chromium-1.8", label: "Chromium Client", items: [c("chromium-1.8.8", "Chromium 1.8.8", "1.8.8", "chromium", "", "", 0, {builds: [
       {label: "WASM", url: X + "chromium-1.8.8-wasm/index.html", size: 13496114, files: ["chromium-0.bin"]},
       {label: "JS", url: X + "chromium-1.8.8-js/index.html", size: 12909046, files: ["chromium-0.bin"]}]})]},
+    /* Lunar 1.8.8 is xXJ0NXx's port (its main menu says so); 26.2's is the Chromium Client team's */
+    {id: "lunar-1.8", label: "Lunar", items: [c("lunar-1.8.8", "Lunar 1.8.8", "1.8.8", "lunar", "", "", 0, {note: "Made by xXJ0NXx", builds: [
+      {label: "WASM", url: V4 + "lunar-1.8.8-wasm/index.html", size: 30368998, files: ["game-0.bin"]},
+      {label: "JS", url: V4 + "lunar-1.8.8-js/index.html", size: 31339834, files: ["game-0.bin"]}]})]},
     {id: "resent", label: "Resent Client", items: [c("resent", "Resent Client", "1.8.8", "resent", "WASM", FL + "resent-1.8.8-wasm/index.html", 16153391)]},
     {id: "astra", label: "Astra Client", items: [
       c("astra", "Astra Client", "1.8.8", "astra", "WASM", V2 + "astra-1.8.8-wasm/index.html", 50763239),
