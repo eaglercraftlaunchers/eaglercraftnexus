@@ -39,7 +39,7 @@
   };
 
   /* ---------- state ---------- */
-  const DEF_SETTINGS = {theme: "dark", newTab: false, notify: true, sound: true};
+  const DEF_SETTINGS = {theme: "dark", newTab: false, win: false, notify: true, sound: true};
   const S = {
     get name() { try { return localStorage.getItem("eag.name") || ""; } catch (e) { return ""; } },
     set name(v) { try { localStorage.setItem("eag.name", v); } catch (e) {} },
@@ -396,8 +396,7 @@
     $("#launchS").innerHTML = `${esc(v.client || v.name.replace(/ \S+$/, ""))} ${ICON.pick} ${esc(v.ver)}${b.label ? " · " + esc(b.label) : ""}`;
   }
   $("#launchBtn").onclick = () => {
-    if (NGame.downloading()) return;
-    if (NGame.running()) { location.hash = "#play"; return; }
+    if (NGame.downloading() || NGame.running()) { NGame.show(); return; }
     const s = S.sel; NGame.launch(s.id, s.build);
   };
   $("#launchCancel").onclick = () => NGame.cancel();
@@ -840,9 +839,15 @@
       const H = (a, b, c) => `<div class="stor-h"><h2><b>${a}</b>${b}</h2><small>${c || ""}</small></div>`;
       if (t === "game") {
         body.innerHTML = H("Game", "", "") + `<div class="mlist" style="flex:none">` +
-          row(ICON.open, "Open games in a new tab", "Run every version in its own tab instead of inside Nexus. Each version can override this in its own settings.", `<label class="ck">Enabled <input type="checkbox" data-k="newTab" ${st.newTab ? "checked" : ""}></label>`) +
+          row(ICON.open, "How games open", "On this page, in a window with only the game in it, or in a new tab. Each version can pick a new tab in its own settings." + (WCO.matches || matchMedia("(display-mode: standalone)").matches ? "" : " Browsers keep a thin address bar on the game's window. Install Nexus as an app and it's gone."),
+            `<span class="seg" role="group" aria-label="How games open">${[["page", "In Nexus", '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 5v14"/>'], ["win", "Own window", '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 9h17"/>'], ["tab", "New tab", '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>']]
+              .map(([k, name, ico]) => `<button type="button" data-open="${k}" aria-pressed="${(st.newTab ? "tab" : st.win ? "win" : "page") === k}">${SI(ico)}${name}</button>`).join("")}</span>`) +
           row('<svg viewBox="0 0 24 24"><path d="M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6"/></svg>', "Sounds", "Play a short sound when a download finishes.", `<label class="ck">Enabled <input type="checkbox" data-k="sound" ${st.sound ? "checked" : ""}></label>`) +
           row('<svg viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/></svg>', "Home version", `Launch on the Home page starts <b>${esc(findVersion(S.sel.id).name)}</b>.`, `<a class="btn" href="#versions" data-close>Change</a>`) + `</div>`;
+        $$("[data-open]", body).forEach(b => b.onclick = () => {
+          S.settings = Object.assign(S.settings, {newTab: b.dataset.open === "tab", win: b.dataset.open === "win"});
+          $$("[data-open]", body).forEach(x => x.setAttribute("aria-pressed", x === b));
+        });
       } else if (t === "look") {
         const mode = (k, name, ico) => `<button type="button" data-theme="${k}" aria-pressed="${st.theme === k}">${SI(ico)}${name}</button>`;
         body.innerHTML = H("Appearance", "", "") + `<div class="mlist" style="flex:none">` +

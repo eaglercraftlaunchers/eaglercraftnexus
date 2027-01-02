@@ -1,7 +1,7 @@
 /* ============================================================
    EAGLERCRAFT NEXUS: launching and running a game.
    NGame.launch(id, build, {join, world, mod}) (join: a server's address, world: a friend's shared world, see js/ingame.js, mod: {key, name}, see js/mods.js) writes the Locker profile into the game's storage, downloads the game page with
-   the green DOWNLOADING bar on Home, then runs it in the Play view (or a new tab, if that's switched on).
+   the green DOWNLOADING bar on Home, then runs it in the Play view (or in a window of its own, or a new tab: Settings > Game > How games open).
    The download is kept (js/games.js), so a version that's been played starts without downloading again.
    While a game runs, its console is watched (it's on the same address as Nexus) so a crash opens the crash dialog,
    and screenshots it saves (F2) are copied into the Gallery.
@@ -10,7 +10,8 @@
   const {$, esc, load, save, mb, toast, notify, openModal, closeModal, S, buildOf, ICON} = window.N;
   let dl = null;          /* {ctl, v, b} while downloading */
   let lastErr = null;     /* {id, text}: the last game's first error, for "Report a problem" */
-  let cur = null;         /* {v, b, url, frame, started, log: []} while playing */
+  let cur = null;         /* {v, b, url, frame, pop, started, log: []} while playing. pop: the game's own window, if it has one */
+  let pop = null;         /* {w, state, timer}: that window, from the moment it opens */
 
   const CRASH = /eag26 fatal|main thread has exited|Game Crashed|---- Minecraft Crash Report|ReportedException|out of memory|RuntimeError: unreachable|CompileError|LinkError/i;
   const ERR = /\[(?:ERROR|FATAL)\]|\/ERROR\]|\/FATAL\]|Exception|Error:/;
@@ -48,6 +49,7 @@
     $("#launchT").textContent = on ? "DOWNLOADING" : "LAUNCH";
     if (!on) { N.paintLaunch(); return; }
     $("#dlBar").style.width = "0%"; $("#dlFile").textContent = `Fetching ${v.short} game files…`; $("#dlAmt").textContent = "";
+    say(0, $("#dlFile").textContent);
   }
   /* gets the game ready and returns the address to open it from, or null if it was cancelled */
   async function download(b, v) {
@@ -64,7 +66,9 @@
       try {
         await NGames.fetchInto(b.url, total, ctl.signal, got => {
           if (Date.now() - last < 120) return;
-          last = Date.now(); $("#dlBar").style.width = (total ? Math.min(99, got / total * 100) : 50) + "%"; $("#dlAmt").textContent = mb(got) + (total ? " / " + mb(Math.max(total, got)) : "");
+          const pct = total ? Math.min(99, got / total * 100) : 50, amt = mb(got) + (total ? " / " + mb(Math.max(total, got)) : "");
+          last = Date.now(); $("#dlBar").style.width = pct + "%"; $("#dlAmt").textContent = amt;
+          say(pct, `Downloading ${amt}. Only needed the first time.`);
         });
       } catch (e) {
         if (ctl.signal.aborted) return null;
@@ -78,6 +82,50 @@
     } finally { dl = null; showDl(false); }
   }
 
+  /* ---------- the game's own window ---------- */
+  /* It opens on game-window.html, which asks windowState() how the download is going and then goes to the game. It has to
+     open right after a click, or the browser blocks it. Browsers keep a thin bar with the address on it; the installed app doesn't. */
+  const WIN = "nexus.win";   /* its last size and place */
+  const say = (pct, text) => { if (pop) Object.assign(pop.state, {pct, text}); };
+  function openWindow(v) {
+    const sw = screen.availWidth, sh = screen.availHeight, at = load(WIN, null) || {};
+    const w = Math.round(Math.min(at.w || sw * .66, sw)), h = Math.round(Math.min(at.h || w * 9 / 16, sh * .9));
+    const x = at.x == null ? (screen.availLeft || 0) + (sw - w) / 2 : at.x, y = at.y == null ? (screen.availTop || 0) + (sh - h) / 2 : at.y;
+    const win = window.open("game-window.html", "nexus-game-" + Date.now(), `popup=yes,width=${w},height=${h},left=${Math.round(x)},top=${Math.round(y)}`);
+    if (!win || win.closed) return null;
+    const p = {w: win, state: {name: v.name, img: new URL(v.img, location.href).href, pct: 0, text: "Getting ready…", go: ""}};
+    p.timer = setInterval(tend, 400, p);
+    return p;
+  }
+  function tend(p) {
+    if (p.w.closed) {
+      clearInterval(p.timer);
+      if (pop !== p) return;
+      if (cur && cur.pop === p) quit(); else { pop = null; if (dl) dl.ctl.abort(); }
+      return;
+    }
+    try {
+      const w = p.w, d = w.document;   /* throws when the game is on another address */
+      if (w.outerWidth < screen.availWidth && w.innerWidth > 200 && !d.fullscreenElement) {
+        const at = {w: w.innerWidth, h: w.innerHeight, x: w.screenX, y: w.screenY}, s = JSON.stringify(at);
+        if (p.at !== s) { p.at = s; save(WIN, at); }
+      }
+      /* the game's page is there, or there again after a reload */
+      if (cur && cur.pop === p && d.readyState === "complete" && !/\/game-window(\.html)?$/.test(w.location.pathname) && !w.__nxSeen) { w.__nxSeen = true; loaded(cur); }
+    } catch (e) {}
+  }
+  /* games ask "Leave site?" before they close. Not when Nexus is the one closing them */
+  const calm = w => { try { w.addEventListener("beforeunload", e => e.stopImmediatePropagation(), true); } catch (e) {} };
+  function closeWindow(p) { if (!p) return; clearInterval(p.timer); if (pop === p) pop = null; calm(p.w); p.w.close(); }
+  function blocked(v, again) {
+    const box = openModal(`<div class="up-pop" style="width:min(520px,100%);flex-direction:column;gap:14px"><button class="modal-x" data-close>${ICON.x}</button>
+      <h2 style="margin:0;font-size:24px">Your browser blocked the game window</h2>
+      <p class="muted" style="margin:0;line-height:1.5">Press Open window to try again. If it stays blocked, allow pop-ups for this site in the address bar.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn btn-acc" id="bkWin">Open window</button><button type="button" class="btn" id="bkHere">Play here instead</button></div></div>`);
+    $("#bkWin", box).onclick = () => { closeModal(); again({}); };
+    $("#bkHere", box).onclick = () => { closeModal(); again({here: true}); };
+  }
+
   /* ---------- launch ---------- */
   async function launch(id, build, opt) {
     opt = opt || {};
@@ -85,11 +133,14 @@
     const v = findVersion(id); if (!v) return;
     const b = buildOf(v, build || S.vset(id).build || S.sel.build);
     S.sel = {id: v.id, build: b.label};
+    const vs = S.vset(v.id), newTab = vs.newTab == null ? S.settings.newTab : vs.newTab;
+    let own = null;
+    if (!newTab && S.settings.win && !opt.here) { own = openWindow(v); if (!own) { blocked(v, o => launch(id, build, Object.assign({}, opt, o))); return; } }
     if (cur) quit(true);
-    const vs = S.vset(v.id), join = opt.join || vs.join || "";
+    pop = own;
+    const join = opt.join || vs.join || "";
     const world = opt.world || null, mod = opt.mod || null;
     const query = mod ? "?nxMod=" + encodeURIComponent(mod.key) : world ? "?nxWorld=" + encodeURIComponent(JSON.stringify(world)) : join ? "?joinServer=" + encodeURIComponent(join) : "";
-    const newTab = vs.newTab == null ? S.settings.newTab : vs.newTab;
     if (newTab) {
       const w = window.open("about:blank", "_blank");
       const [keep] = await Promise.all([NGames.ready(), syncProfile()]);
@@ -102,10 +153,11 @@
       return;
     }
     if (location.hash !== "#home") location.hash = "#home";
-    const [from] = await Promise.all([download(b, v), syncProfile()]);
-    if (!from) { toast("Download cancelled"); return; }
+    let [from] = await Promise.all([download(b, v), syncProfile()]);
+    if (own && own.w.closed) from = null;   /* closed just as the download finished */
+    if (!from) { closeWindow(own); toast("Download cancelled"); return; }
     /* only sw.js can put a mod into the game, and it only sees the saved copy's address */
-    if (mod && !from.startsWith(NGames.local(b.url))) { toast("The game couldn't be saved on this device, and data packs need that. Free up some space and try again."); return; }
+    if (mod && !from.startsWith(NGames.local(b.url))) { closeWindow(own); toast("The game couldn't be saved on this device, and data packs need that. Free up some space and try again."); return; }
     count(v, b);
     mount(v, b, from + query, mod);
     if (world) worldHelp(v, world);
@@ -134,7 +186,16 @@
   const count = (v, b) => { if (window.NFeedback) NFeedback.countPlay(v, b); };
 
   function mount(v, b, url, mod) {
-    const box = $("#playBox");
+    const box = $("#playBox"), own = pop;
+    $("#pbFull").hidden = !!own;
+    if (own) {
+      box.innerHTML = `<div class="play-load"><img src="images/logo.webp" alt="" style="animation:none"><b>${esc(v.short)}</b><small>The game is open in its own window. Keep Nexus open to save screenshots to your Gallery.</small><button type="button" class="btn btn-acc" id="pbShow">Show the game</button></div>`;
+      $("#pbShow").onclick = show;
+      cur = {v, b, url, mod, pop: own, frame: {contentWindow: own.w}, started: Date.now(), log: [], crashed: false};
+      Object.assign(own.state, {pct: 100, text: "Starting the game…", go: url});
+      playing(v, b, mod, "In its own window");
+      return;
+    }
     box.innerHTML = `<div class="play-load" id="playLoad"><img src="images/logo.webp" alt=""><b>STARTING ${esc(v.short)}</b><small>Click the game once it appears to give it your keyboard.</small></div>`;
     const f = document.createElement("iframe");
     f.allow = "fullscreen; autoplay; gamepad; clipboard-read; clipboard-write; pointer-lock";
@@ -142,18 +203,25 @@
     f.src = url;
     box.appendChild(f);
     cur = {v, b, url, mod, frame: f, started: Date.now(), log: [], crashed: false};
-    remember(v, b);
-    $("#pbName").textContent = v.name; $("#pbSub").textContent = [b.label, mod ? "With " + mod.name : "Runs in Nexus"].filter(Boolean).join(" · ");
-    $("#topGame").textContent = "Playing " + v.name;
-    N.paintMe();
     f.addEventListener("load", () => {
       /* faded out, then removed: left in place it would keep animating over the game */
       const cover = $("#playLoad");
       if (cover) { setTimeout(() => cover.classList.add("gone"), 400); setTimeout(() => cover.remove(), 1000); }
-      if (url.startsWith(NGames.local(b.url))) { NGames.played(b.url); setTimeout(NGames.check, 20000, b.url); }
-      watch(f);
+      loaded(cur);
       try { f.contentWindow.focus(); } catch (e) { f.focus(); }
     });
+    playing(v, b, mod, "Runs in Nexus");
+  }
+  /* the game's page has loaded */
+  function loaded(c) {
+    if (c.url.startsWith(NGames.local(c.b.url))) { NGames.played(c.b.url); setTimeout(NGames.check, 20000, c.b.url); }
+    watch(c.frame);
+  }
+  function playing(v, b, mod, where) {
+    remember(v, b);
+    $("#pbName").textContent = v.name; $("#pbSub").textContent = [b.label, mod ? "With " + mod.name : where].filter(Boolean).join(" · ");
+    $("#topGame").textContent = "Playing " + v.name;
+    N.paintMe();
     $("#playTip").hidden = true;
     location.hash = "#play";
     changed();
@@ -219,23 +287,29 @@
   function quit(silent) {
     if (!cur) return;
     addPlaytime();
+    closeWindow(cur.pop);
     $("#playBox").innerHTML = "";
     cur = null; $("#playTip").hidden = true; changed();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    if (!silent) location.hash = "#home";
+    if (silent) return;
+    /* its window can be closed while the player is on another page here: that page stays */
+    if (location.hash === "#play") location.hash = "#home"; else { $("#topGame").hidden = true; N.paintLaunch(); }
   }
+  /* back to the game that's open */
+  function show() { if (cur && cur.pop) cur.pop.w.focus(); else if (cur) location.hash = "#play"; else if (pop) pop.w.focus(); }
 
   /* play bar */
   $("#pbFull").onclick = () => { const el = $("#playBox"); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).then(() => { try { cur.frame.contentWindow.focus(); } catch (e) {} }).catch(() => toast("Fullscreen isn't available here")); };
-  $("#pbReload").onclick = () => { if (!cur) return; const {v, b, url, mod} = cur; addPlaytime(); mount(v, b, url, mod); if (mod) modHelp(mod); };
+  $("#pbReload").onclick = () => { if (!cur) return; const {v, b, url, mod} = cur; addPlaytime(); if (cur.pop) { calm(cur.pop.w); cur.pop.w.location.reload(); show(); return; } mount(v, b, url, mod); if (mod) modHelp(mod); };
   $("#pbTab").onclick = () => { if (!cur) return; const u = cur.url; quit(); window.open(u, "_blank"); };
   $("#pbReport").onclick = () => NFeedback.open();
   $("#pbQuit").onclick = () => quit();
   /* keys pressed on the play bar go back to the game */
-  addEventListener("keydown", e => { if (cur && location.hash === "#play" && document.activeElement !== cur.frame && !e.target.closest("input,textarea,select,#scrim")) { try { cur.frame.contentWindow.focus(); } catch (err) {} } });
+  addEventListener("keydown", e => { if (cur && !cur.pop && location.hash === "#play" && document.activeElement !== cur.frame && !e.target.closest("input,textarea,select,#scrim")) { try { cur.frame.contentWindow.focus(); } catch (err) {} } });
 
   window.NGame = {
-    launch, quit,
+    launch, quit, show,
+    windowState: w => pop && pop.w === w ? pop.state : null,
     cancel: () => { if (dl) dl.ctl.abort(); },
     running: () => !!cur,
     downloading: () => !!dl,
