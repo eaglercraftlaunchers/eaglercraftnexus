@@ -107,7 +107,7 @@
     let t = null;
     if (p >= 393) {
       const list = await fetch("data/lobby/" + (p === 779 ? 778 : p) + ".json").then(r => { if (!r.ok) throw new Error("no blocks for " + p); return r.json(); });
-      if (!window.NLobbyNames) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "js/lobby-names.js?v=1"; s.onload = ok; s.onerror = no; document.head.append(s); });
+      if (!window.NLobbyNames) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "js/lobby-names.js?v=2"; s.onload = ok; s.onerror = no; document.head.append(s); });
       let at = 0;
       t = {named: NLobbyNames({R, make, turn, DYE, CLAY, WOOD, BARK, LEAF}), list: list.map(b => { const [name, ...props] = b.split("|"), q = props.map(x => { const [k, v] = x.split("="); return [k, v.split(",")]; }), from = at; at += q.reduce((n, x) => n * x[1].length, 1); return [from, name, q]; })};
     }
