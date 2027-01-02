@@ -13,21 +13,23 @@
 }
 /* ---------- light mode (Settings > Appearance; the html element gets the class "light") ----------
    Colours that aren't one of the names above are written var(--l-name,#dark): dark mode never sets --l-name and uses the
-   colour after the comma, light mode sets it here. Write new colours the same way, and they follow both. */
+   colour after the comma, light mode sets it here. Write new colours the same way, and they follow both.
+   Where it would be white it's peach, the colour Vardhika picked: #f9ddc1 behind everything, lighter for cards and menus, darker
+   for fields, lines and what's under the pointer. */
 .light{
   color-scheme:light;
-  --bg:#e9e6ef; --win:#f6f5f9; --rail:#fff; --line:#e3dfe9; --line2:#d6d0df;
-  --panel:#fff; --panel2:#fff; --panel3:#ece8f2; --hover:#f0ecf5;
-  --text:#1b1621; --mid:#463f50; --muted:#686172; --dim:#7a7385;
+  --bg:#efcba6; --win:#f9ddc1; --rail:#f9ddc1; --line:#eac7a3; --line2:#dfb78f;
+  --panel:#fdeddd; --panel2:#fdeddd; --panel3:#f5d3b1; --hover:#f3cfab;
+  --text:#1b1621; --mid:#463f50; --muted:#5f5868; --dim:#6b6475;
   --acc:#8a35d6; --acc2:#8a35d6; --acc-bg:rgba(138,53,214,.12); --acc-line:rgba(138,53,214,.5);
   --on:#1fa94d; --menu:#8459e0;
-  --l-strong:#120d18; --l-ink:#39323f; --l-soft:#5c5566; --l-faint:#736c7e; --l-tab:#938b9e;
-  --l-box:#fff; --l-modal:#f6f5f9; --l-field:#f0edf5; --l-btnh:#e9e4f0; --l-line:#ded8e7; --l-edge:#c3bbcf;
-  --l-veil:rgba(60,35,90,.1); --l-chip:rgba(255,255,255,.95); --l-glass:rgba(255,255,255,.86); --l-tint:#f1e6fb;
-  --l-shade:rgba(50,30,80,.16); --l-scrim:rgba(50,42,62,.45); --l-dim:.28; --l-dim2:.08;
+  --l-strong:#120d18; --l-ink:#39323f; --l-soft:#564f60; --l-faint:#665f71; --l-tab:#7f7684;
+  --l-box:#fdeddd; --l-modal:#f9ddc1; --l-field:#f7dabd; --l-btnh:#f2cda8; --l-line:#e8c39d; --l-edge:#cd9f72;
+  --l-veil:rgba(110,62,20,.16); --l-chip:rgba(253,237,221,.95); --l-glass:rgba(253,237,221,.88); --l-tint:#f1e6fb;
+  --l-shade:rgba(96,54,18,.2); --l-scrim:rgba(60,42,28,.5); --l-dim:.28; --l-dim2:.08;
   --l-green:#187a38; --l-red:#bf2c34; --l-purple:#7a2cc2; --l-gold:#8a5b00; --l-star:#d69200; --l-rose:#a62a3d;
   --l-solid:#8126cf; --l-solid2:#701fb5; --l-tip:#dff3e5; --l-tip2:#b4dcc0;
-  --l-fog1:rgba(246,243,250,.82); --l-fog2:rgba(246,243,250,.4); --l-clear:transparent; --l-pane:rgba(255,255,255,.93);
+  --l-fog1:rgba(249,221,193,.82); --l-fog2:rgba(249,221,193,.4); --l-clear:transparent; --l-pane:rgba(253,237,221,.94);
 }
 /* dark pictures that stay dark in light mode: the names go back to their dark colours (the rule at the top) */
 .light :is(.crash,.play-box,.lk-view){color:var(--text);color-scheme:dark;--l-ink:initial;--l-soft:initial;--l-faint:initial;--l-box:initial;--l-field:initial;--l-btnh:initial;--l-edge:initial;--l-red:initial;--l-strong:initial;--l-shade:initial}
@@ -191,7 +193,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .hh-t{display:flex;align-items:flex-end;gap:calc(3*var(--u));height:calc(16.8*var(--u));margin:calc(3*var(--u)) 0 calc(4*var(--u));line-height:.75;font-weight:700;white-space:nowrap;color:var(--l-strong,#fff);text-shadow:0 2px 26px var(--l-clear,rgba(10,2,18,.6))}
 .hh-t.low{transform:translateY(calc(-1.6*var(--u)))}
 .hh-t span{font-size:calc(22.3*var(--u)*var(--fit,1));letter-spacing:-.045em}
-.hh-t small{font-size:calc(6.8*var(--u));font-weight:600;color:var(--l-ink,#dcc6f2)}
+.hh-t small{font-size:calc(6.8*var(--u));font-weight:600;color:var(--l-strong,#dcc6f2)}
 .hh-row{display:flex;align-items:flex-start;gap:calc(3*var(--u))}
 .hh-mods{flex:none;width:calc(28*var(--u));height:calc(16*var(--u));margin-top:calc(1*var(--u));border-radius:14px;background:var(--l-glass,rgba(18,11,24,.82));border:1px solid var(--l-veil,rgba(255,255,255,.16));color:var(--l-strong,#fff);font-size:calc(7.6*var(--u));font-weight:600;transition:background .15s,border-color .15s}
 .hh-mods:hover{background:var(--l-box,rgba(48,32,62,.92));border-color:var(--acc-line)}
@@ -224,7 +226,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .launch-chg:hover{color:var(--l-strong,#fff);background:var(--l-veil,rgba(255,255,255,.05))}
 .launch-wrap{position:relative;flex:none;width:calc(53*var(--u))}
 .launch+.dl{position:absolute;left:0;width:max(100%,min(420px,92cqw));top:calc(100% + 16px);text-shadow:0 1px 5px var(--l-clear,#000)}
-.light .launch+.dl{text-shadow:0 0 5px #fff,0 0 5px #fff,0 0 9px #fff}
+.light .launch+.dl{text-shadow:0 0 5px #fdeddd,0 0 5px #fdeddd,0 0 9px #fdeddd}
 .dl-bar{height:6px;border-radius:4px;background:var(--l-veil,rgba(255,255,255,.14));overflow:hidden}
 .dl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green2),#7fe08c);transition:width .2s}
 .dl-txt{display:flex;justify-content:space-between;margin-top:10px;font-size:14px;color:var(--l-ink,#e6e3e9)}

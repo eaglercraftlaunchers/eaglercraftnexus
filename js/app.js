@@ -55,7 +55,7 @@
   const paintTheme = () => {
     const light = S.settings.theme === "light";
     document.documentElement.classList.toggle("light", light);
-    $('meta[name="theme-color"]').content = light ? "#f6f5f9" : "#0b090d";
+    $('meta[name="theme-color"]').content = light ? "#f9ddc1" : "#0b090d";
   };
   addEventListener("storage", e => { if (e.key === "nexus.settings") paintTheme(); });
   const buildOf = (v, label) => v.builds.find(b => b.label === label) || v.builds[0];
