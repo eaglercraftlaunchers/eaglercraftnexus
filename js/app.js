@@ -295,12 +295,22 @@
   }
 
   /* ---------- modal ---------- */
-  function openModal(html) {
-    const s = $("#scrim"); s.innerHTML = html; s.hidden = false;
+  /* smooth: it fades and grows in, and closes the same way (a version's settings, and Settings) */
+  function openModal(html, smooth) {
+    const s = $("#scrim"); s.innerHTML = html; s.classList.toggle("smooth", !!smooth); s.hidden = false;
     s.onclick = e => { if (e.target === s || e.target.closest("[data-close]")) closeModal(); };
     return s.firstElementChild;
   }
-  function closeModal() { const s = $("#scrim"); s.hidden = true; s.innerHTML = ""; window.dispatchEvent(new Event("nexus:modalclose")); }
+  function closeModal() {
+    const s = $("#scrim");
+    if (s.classList.contains("smooth") && !s.hidden) {
+      /* closed right away for everything else: an empty #scrim takes its place, and the old one only stays to fade out */
+      const next = s.cloneNode(false); next.hidden = true; next.classList.remove("smooth");
+      s.removeAttribute("id"); s.onclick = null; s.inert = true; s.classList.add("bye"); s.before(next);
+      setTimeout(() => s.remove(), 200);
+    } else { s.hidden = true; s.innerHTML = ""; }
+    window.dispatchEvent(new Event("nexus:modalclose"));
+  }
   addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#scrim").hidden) closeModal(); else if (friendsOpen && !$(".pop:not([hidden]),.notif")) openFriends(false); closePops(); } });
   function closePops() { $$(".pop").forEach(p => { if (!p.closest("#scrim")) { if (p.dataset.temp) p.remove(); else p.hidden = true; } }); const n = $(".notif"); if (n) n.remove(); }
   document.addEventListener("pointerdown", e => { if (!e.target.closest(".pop,.notif,[aria-haspopup],#bellBtn")) closePops(); });
@@ -771,7 +781,7 @@
       <nav class="mnav"><div class="mnav-ver"><small>VERSION</small><select id="msVer" aria-label="Version">${ALL_VERSIONS.map(x => `<option value="${esc(x.id)}" ${x.id === id ? "selected" : ""}>${esc(x.short)}</option>`).join("")}</select></div>
         ${MTABS.map(t => t === "-" ? "<hr>" : `<button type="button" data-t="${t[0]}">${t[2]}${t[1]}</button>`).join("")}
         <span class="fill"></span><button type="button" class="adv" data-t="advanced">${ICON.gear}Advanced</button></nav>
-      <div class="mbody" id="msBody"></div></div>`);
+      <div class="mbody" id="msBody"></div></div>`, true);
     const body = $("#msBody", box);
     const show = t => {
       /* a client has its mods inside it, except Chromium Live Mods (js/javamods.js). Every other version gets Lua mods (js/luamods.js) and data packs (js/mods.js) */
@@ -835,7 +845,7 @@
     const box = openModal(`<div class="modal"><button class="modal-x" data-close>${ICON.x}</button>
       <nav class="mnav"><label class="search msearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="Search settings…" id="asQ"></label>
       ${STABS.map(t => `<button type="button" data-t="${t[0]}">${t[2]}${t[1]}</button>`).join("")}</nav>
-      <div class="mbody" id="asBody" style="overflow:auto"></div></div>`);
+      <div class="mbody" id="asBody" style="overflow:auto"></div></div>`, true);
     const body = $("#asBody", box);
     const row = (ico, t, s, right, extra) => `<div class="mrow" style="align-items:flex-start"><span class="ico">${ico}</span><span class="t"><b>${t}</b><small>${s}</small>${extra || ""}</span>${right || ""}</div>`;
     const show = async t => {
