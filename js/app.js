@@ -474,7 +474,7 @@
       save(WORLDS, [{id: g.game, build: g.build, world, at: Date.now()}, ...load(WORLDS, []).filter(x => x.id !== g.game || x.world !== world)].slice(0, 30));
       if (!world) { const all = load(PICS, {}); delete all[g.game + "|"]; save(PICS, all); }
     });
-    /* and a picture of it, taken in the game: {"version|world": a small jpeg}. 1.12.2 doesn't say
+    /* and a picture of it, taken in the game: {"version|world": a small jpeg}. 1.12.2 and 1.20.6 don't say
        which world it is ("1.12.2|"): findWorlds gives that one to the world that was saved after it was opened */
     new BroadcastChannel("nexus-worldpic").addEventListener("message", e => {
       const m = e.data || {}, g = NActivity.byPath(m.path || ""); if (!g || !/^data:image\/jpeg;base64,[\w+/=]{1,60000}$/.test(m.pic || "")) return;
