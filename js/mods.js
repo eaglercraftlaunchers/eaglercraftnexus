@@ -15,7 +15,7 @@
   const license = id => !id || /unknown/i.test(id) ? "License not given" : /all-rights-reserved|^arr$/i.test(id) ? "All rights reserved" : /^(LicenseRef-)?custom(-license)?$/i.test(id) ? "Custom license" : id.replace(/^LicenseRef-/, "").replace(/-/g, " ");
 
   /* ---------- zip ---------- */
-  async function unzip(buf) {
+  async function unzip(buf, only = /^pack\.mcmeta$|(^|\/)data\//, max = MAX) {
     const d = new Uint8Array(buf), v = new DataView(buf), out = new Map();
     let e = d.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
     if (e < 0) throw nice("This data pack's file isn't a zip Nexus can read.");
@@ -24,8 +24,8 @@
       const how = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), full = v.getUint32(p + 24, true), nl = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true);
       const name = new TextDecoder().decode(d.subarray(p + 46, p + 46 + nl)).replace(/\\/g, "/");
       p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
-      if (name.endsWith("/") || !/^pack\.mcmeta$|(^|\/)data\//.test(name)) continue;
-      if ((total += full) > MAX) throw nice("This data pack is too big to load in the browser.");
+      if (name.endsWith("/") || !only.test(name)) continue;
+      if ((total += full) > max) throw nice("This data pack is too big to load in the browser.");
       const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = d.subarray(from, from + size);
       if (how !== 0 && how !== 8) throw nice("This data pack's file isn't a zip Nexus can read.");
       out.set(name, how ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()) : raw);
@@ -148,7 +148,11 @@
   /* ---------- the tab ---------- */
   const CATS = [["", "All"], ["adventure", "Adventure"], ["worldgen", "World generation"], ["mobs", "Mobs"], ["equipment", "Equipment"], ["game-mechanics", "Game mechanics"], ["magic", "Magic"], ["decoration", "Decoration"], ["food", "Food"], ["storage", "Storage"], ["utility", "Utility"], ["minigame", "Minigames"]];
   const SORTS = [["relevance", "Popular"], ["newest", "New"], ["updated", "Recently updated"]];
-  let busy = null, cat = "", sort = "relevance", filters = false;
+  let busy = null;
+  /* what browse() lists (js/javamods.js has one of its own). word: what they're called. page: their part of modrinth.com.
+     facets: Modrinth's search filters. button: its button's text. act: what the button does. bar, top: more for the top of the tab and of the list */
+  const PACKS = {word: "data pack", page: "datapack", mc: v => v.packs.mc, facets: v => [["project_type:datapack"], ["versions:" + v.packs.mc]], cats: CATS, cat: "", sort: "relevance", filters: false,
+    note: "<b>These are data packs, not mods.</b> They add things like new worlds, structures, mobs and recipes.", button: () => "Play with this data pack", act: (hit, btn, v) => play(hit, v, btn)};
 
   function tab(v, body) {
     const can = window.ALL_VERSIONS.filter(x => x.packs);
@@ -158,54 +162,61 @@
       $$("[data-ver]", body).forEach(b => b.onclick = () => { const s = $("#msVer"); s.value = b.dataset.ver; s.dispatchEvent(new Event("change")); });
       return;
     }
-    const chips = (list, on, k) => list.map(([id, name]) => `<button type="button" data-${k}="${id}" class="${id === on ? "on" : ""}" aria-pressed="${id === on}">${name}</button>`).join("");
-    body.innerHTML = `<div class="mbar"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="Find a data pack…" id="mdQ" aria-label="Find a data pack" spellcheck="false" autocomplete="off"></label><span class="fill"></span>
-        <button type="button" class="sq" id="mdF" title="Filter" aria-label="Filter" aria-expanded="${filters}">${ICON.filter}</button></div>
-      <div class="md-filt" id="mdFilt" ${filters ? "" : "hidden"}><div class="chips chips-s">${chips(SORTS, sort, "sort")}</div><div class="chips chips-s">${chips(CATS, cat, "cat")}</div></div>
-      <p class="mhint" id="mdN" role="status">Loading data packs…</p>
-      <p class="md-note"><b>These are data packs, not mods.</b> They add things like new worlds, structures, mobs and recipes. Forge and Fabric mods can't run in Eaglercraft.</p>
-      <div class="mlist md-list"><div id="mdL"></div><button type="button" class="btn md-more" id="mdMore" hidden>Show more</button>
-      <p class="md-src">From <a href="https://modrinth.com/datapacks" target="_blank" rel="noopener">Modrinth</a>, made by the people named on them.</p></div>`;
+    browse(v, body, PACKS);
+  }
+
+  /* the list from Modrinth. Gives back redraw(), which writes the buttons again */
+  function browse(v, body, k) {
+    const {word} = k, mc = k.mc(v);
+    const chips = (list, on, key) => list.map(([id, name]) => `<button type="button" data-${key}="${id}" class="${id === on ? "on" : ""}" aria-pressed="${id === on}">${name}</button>`).join("");
+    body.innerHTML = `<div class="mbar"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="Find a ${word}…" id="mdQ" aria-label="Find a ${word}" spellcheck="false" autocomplete="off"></label><span class="fill"></span>
+        <button type="button" class="sq" id="mdF" title="Filter" aria-label="Filter" aria-expanded="${k.filters}">${ICON.filter}</button>${k.bar || ""}</div>
+      <div class="md-filt" id="mdFilt" ${k.filters ? "" : "hidden"}><div class="chips chips-s">${chips(SORTS, k.sort, "sort")}</div><div class="chips chips-s">${chips(k.cats, k.cat, "cat")}</div></div>
+      <p class="mhint" id="mdN" role="status">Loading ${word}s…</p>
+      <p class="md-note">${k.note}</p>
+      <div class="mlist md-list"><div id="mdTop">${k.top || ""}</div><div id="mdL"></div><button type="button" class="btn md-more" id="mdMore" hidden>Show more</button>
+      <p class="md-src">From <a href="https://modrinth.com/${k.page}s" target="_blank" rel="noopener">Modrinth</a>, made by the people named on them.</p></div>`;
     const list = $("#mdL", body), count = $("#mdN", body), more = $("#mdMore", body), q = $("#mdQ", body);
     let hits = [], ctl = null, wait;
     async function search(next) {
       if (ctl) ctl.abort();
       const me = ctl = new AbortController();
       more.disabled = true;
-      if (!next) { hits = []; list.innerHTML = ""; more.hidden = true; count.textContent = "Loading data packs…"; }
-      const facets = [["project_type:datapack"], ["versions:" + v.packs.mc]]; if (cat) facets.push(["categories:" + cat]);
+      if (!next) { hits = []; list.innerHTML = ""; more.hidden = true; count.textContent = `Loading ${word}s…`; }
+      const facets = k.facets(v); if (k.cat) facets.push(["categories:" + k.cat]);
       try {
-        const r = await get("search?" + new URLSearchParams({query: q.value.trim(), facets: JSON.stringify(facets), index: sort, limit: PAGE, offset: hits.length}), me.signal);
+        const r = await get("search?" + new URLSearchParams({query: q.value.trim(), facets: JSON.stringify(facets), index: k.sort, limit: PAGE, offset: hits.length}), me.signal);
         if (ctl !== me || !list.isConnected) return;
         const from = hits.length; hits.push(...r.hits);
-        count.textContent = r.total_hits ? `${r.total_hits.toLocaleString("en")} data pack${r.total_hits === 1 ? "" : "s"} for ${v.packs.mc}` : "0 data packs found";
-        if (!r.total_hits) list.innerHTML = `<div class="mempty"><b>No data packs match that</b>Try another word or filter.</div>`;
+        count.textContent = r.total_hits ? `${r.total_hits.toLocaleString("en")} ${word}${r.total_hits === 1 ? "" : "s"} for ${mc}` : `0 ${word}s found`;
+        if (!r.total_hits) list.innerHTML = `<div class="mempty"><b>No ${word}s match that</b>Try another word or filter.</div>`;
         list.insertAdjacentHTML("beforeend", r.hits.map((h, i) => `<div class="mrow md">
           ${/^https:\/\//.test(h.icon_url || "") ? `<img class="ico" src="${esc(h.icon_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="ico">${ICON.plus}</span>`}
-          <span class="t"><b><a href="https://modrinth.com/datapack/${encodeURIComponent(h.slug || h.project_id)}" target="_blank" rel="noopener" title="Open on Modrinth">${esc(h.title)}</a></b><small>${esc(h.description)}</small>
+          <span class="t"><b><a href="https://modrinth.com/${k.page}/${encodeURIComponent(h.slug || h.project_id)}" target="_blank" rel="noopener" title="Open on Modrinth">${esc(h.title)}</a></b><small>${esc(h.description)}</small>
           <small class="md-by">By <b>${esc(h.author)}</b> · ${esc(license(h.license))} · ${short(h.downloads)} downloads</small></span>
-          <button type="button" class="btn md-play" data-i="${from + i}">Play with this data pack</button></div>`).join(""));
+          <button type="button" class="btn md-play" data-i="${from + i}">${k.button(h)}</button></div>`).join(""));
         more.hidden = hits.length >= r.total_hits;
       } catch (e) {
         if (me.signal.aborted || !list.isConnected) return;
         console.warn("[mods]", e);
         count.textContent = "";
-        if (hits.length) toast("Couldn't load more data packs. Try again.");
+        if (hits.length) toast(`Couldn't load more ${word}s. Try again.`);
         else { list.innerHTML = `<div class="mempty"><b>Couldn't reach Modrinth</b>Check your internet, then try again. Some ad blockers and school networks block it.<div class="md-go"><button type="button" class="btn">Try again</button></div></div>`; $("button", list).onclick = () => search(); }
       }
       more.disabled = false;
     }
     q.oninput = () => { clearTimeout(wait); wait = setTimeout(search, 300); };
     more.onclick = () => search(true);
-    $("#mdF", body).onclick = e => { filters = !filters; $("#mdFilt", body).hidden = !filters; e.currentTarget.setAttribute("aria-expanded", filters); };
+    $("#mdF", body).onclick = e => { k.filters = !k.filters; $("#mdFilt", body).hidden = !k.filters; e.currentTarget.setAttribute("aria-expanded", k.filters); };
     $("#mdFilt", body).onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
-      if ("sort" in b.dataset) sort = b.dataset.sort; else cat = b.dataset.cat;
+      if ("sort" in b.dataset) k.sort = b.dataset.sort; else k.cat = b.dataset.cat;
       $$("button", b.parentNode).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
       search();
     };
-    list.onclick = e => { const b = e.target.closest(".md-play"); if (b) play(hits[b.dataset.i], v, b); };
+    list.onclick = e => { const b = e.target.closest(".md-play"); if (b) k.act(hits[b.dataset.i], b, v); };
     search();
+    return () => $$(".md-play", list).forEach(b => { b.textContent = k.button(hits[b.dataset.i]); });
   }
 
   async function play(hit, v, btn) {
@@ -225,5 +236,5 @@
     } finally { busy = null; btn.disabled = false; say(was); }
   }
 
-  window.NMods = {tab, clear: () => window.caches ? caches.delete(CACHE) : null, _test: {modernAll, unzip, choose, join, covers}};
+  window.NMods = {tab, browse, get, unzip, clear: () => window.caches ? caches.delete(CACHE) : null, _test: {modernAll, unzip, choose, join, covers}};
 })();

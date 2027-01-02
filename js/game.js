@@ -24,7 +24,8 @@
   }
 
   /* the Locker name and skin go into every game profile before a game starts (js/skins.js) */
-  async function syncProfile() {
+  async function syncProfile(v) {
+    await NLua.tidy(v);
     if (!window.FSkins) return;
     try { await FSkins.ready; await FSkins.syncAll(); await FSkins.syncNames(); } catch (e) { console.warn("[nexus] profile sync", e); }
   }
@@ -165,7 +166,7 @@
     const query = mod ? "?nxMod=" + encodeURIComponent(mod.key) : world ? "?nxWorld=" + encodeURIComponent(JSON.stringify(world)) : join ? "?joinServer=" + encodeURIComponent(join) : "";
     if (newTab) {
       const w = window.open("about:blank", "_blank");
-      const [keep] = await Promise.all([NGames.ready(), syncProfile()]);
+      const [keep] = await Promise.all([NGames.ready(), syncProfile(v)]);
       const url = (keep ? NGames.local(b.url) : b.url) + query;
       if (keep) NGames.played(b.url);
       remember(v, b); count(v, b);
@@ -175,7 +176,7 @@
       return;
     }
     if (location.hash !== "#home") location.hash = "#home";
-    let [from] = await Promise.all([download(b, v), syncProfile()]);
+    let [from] = await Promise.all([download(b, v), syncProfile(v)]);
     if (own && own.w.closed) from = null;   /* closed just as the download finished */
     if (!from) { closeWindow(own); if (!own || !own.tab) toast("Download cancelled"); return; }
     /* only sw.js can put a mod into the game, and it only sees the saved copy's address */
@@ -322,7 +323,7 @@
 
   /* play bar */
   $("#pbFull").onclick = () => { const el = $("#playBox"); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).then(() => { try { cur.frame.contentWindow.focus(); } catch (e) {} }).catch(() => toast("Fullscreen isn't available here")); };
-  $("#pbReload").onclick = () => { if (!cur) return; const {v, b, url, mod} = cur; addPlaytime(); if (cur.pop) { calm(cur.pop.w); cur.pop.w.location.reload(); show(); return; } mount(v, b, url, mod); if (mod) modHelp(mod); };
+  $("#pbReload").onclick = async () => { if (!cur) return; const c = cur, {v, b, url, mod} = c; addPlaytime(); await NLua.tidy(v); if (cur !== c) return; if (cur.pop) { calm(cur.pop.w); cur.pop.w.location.reload(); show(); return; } mount(v, b, url, mod); if (mod) modHelp(mod); };
   $("#pbTab").onclick = () => { if (!cur) return; const u = cur.url; quit(); window.open(u, "_blank"); };
   $("#pbReport").onclick = () => NFeedback.open();
   $("#pbQuit").onclick = () => quit();

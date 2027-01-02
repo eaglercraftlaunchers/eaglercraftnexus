@@ -917,6 +917,9 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .md-filt{padding-top:14px} .md-filt .chips{padding:0 0 8px;gap:8px} .md-filt[hidden]{display:none}
 .md-more{display:flex;margin:16px auto 0} .md-more[hidden]{display:none}
 .md-note{font-size:13px;color:var(--muted);margin:0 0 14px;line-height:1.5} .md-note b{color:var(--l-strong,#fff)}
+.lm .ck{min-width:64px;justify-content:flex-end} .lm-do{display:flex;gap:10px;flex:none} .mrow .t .lm-trust{display:block;margin-top:6px;color:var(--l-ink,#cfcad4)}
+#mdTop .mrow:last-child{border-bottom:1px solid var(--line)} .lm-live{all:unset;cursor:pointer;color:var(--l-ink,#cfcad4);text-decoration:underline} .lm-live:focus-visible{outline:2px solid var(--acc);border-radius:3px} .jm-pick{flex:none;min-width:150px;justify-content:center;font-size:13px}
+.mlist.drop{outline:2px dashed var(--l-edge,#6b6174);outline-offset:-6px}
 .md-src{font-size:12.5px;color:var(--muted);text-align:center;margin:16px 0 12px;line-height:1.5} .md-src a{color:var(--l-ink,#cfcad4)}
 .md-go{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px}
-@media (max-width:640px){.modal .mbar{margin-right:0} .mbar .search{min-width:0} .modal .mnav{padding-right:60px} .modal .mbody{padding:18px 16px;min-height:0} .mlist:has(.md),.mlist:has(.md-go){padding:0 12px} .md-filt .chips{flex-wrap:nowrap;overflow-x:auto} .md-filt .chips button{flex:none} .md{flex-wrap:wrap} .md .t{flex-basis:calc(100% - 70px)} .md-play{width:100%}}
+@media (max-width:640px){.modal .mbar{margin-right:0} .mbar .search{min-width:0} .modal .mnav{padding-right:60px} .modal .mbody{padding:18px 16px;min-height:0} .mlist:has(.md),.mlist:has(.md-go){padding:0 12px} .md-filt .chips{flex-wrap:nowrap;overflow-x:auto} .md-filt .chips button{flex:none} .md{flex-wrap:wrap} .md .t{flex-basis:calc(100% - 70px)} .md-play,.jm-pick{width:100%} .lm:not(:has([data-del])){flex-wrap:nowrap} .lm:not(:has([data-del])) .t{flex:1;min-width:0} .lm .ck{min-width:0} .lm [data-del]{margin-left:auto} #lmPlay{white-space:nowrap}}

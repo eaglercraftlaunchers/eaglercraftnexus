@@ -758,7 +758,8 @@
   const MTABS = [
     ["loader", "Loader", '<svg viewBox="0 0 24 24"><path d="M14 4l6 6-9 9H5v-6z"/></svg>'],
     "-",
-    ["mods", "Mods", '<svg viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/></svg>'],
+    ["mods", "Mods", '<svg viewBox="0 0 24 24"><path d="M9.5 6.5a2.5 2.5 0 0 1 5 0V8H18a1 1 0 0 1 1 1v3h-1.5a2.3 2.3 0 0 0 0 4.6H19V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h3.5z"/></svg>'],
+    ["packs", "Data Packs", '<svg viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/></svg>'],
     ["shaders", "Shaders", '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>'],
     ["worlds", "Worlds", '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/></svg>'],
     ["resources", "Resources", '<svg viewBox="0 0 24 24"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/></svg>'],
@@ -773,8 +774,9 @@
       <div class="mbody" id="msBody"></div></div>`);
     const body = $("#msBody", box);
     const show = t => {
-      /* a client has real mods inside it; every other version gets data packs (js/mods.js), which aren't mods */
-      $(".mnav [data-t=mods]", box).lastChild.textContent = v.client ? "Mods" : "Data Packs";
+      /* a client has its mods inside it, except Chromium Live Mods (js/javamods.js). Every other version gets Lua mods (js/luamods.js) and data packs (js/mods.js) */
+      $(".mnav [data-t=packs]", box).hidden = !!v.client;
+      if (v.client && t === "packs") t = "mods";
       tab = t; $$(".mnav [data-t]", box).forEach(b => b.classList.toggle("on", b.dataset.t === t));
       const vs = S.vset(v.id), b = buildOf(v, vs.build || S.sel.build);
       const bar = (ph, extra) => `<div class="mbar"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input placeholder="${ph}" id="msQ"></label><span class="fill"></span>${extra || ""}<button class="sq" title="Filter">${ICON.filter}</button></div>`;
@@ -784,8 +786,12 @@
         body.innerHTML = bar("Find a build…") + `<p class="mhint">${v.builds.length} build${v.builds.length > 1 ? "s" : ""} available</p><div class="mlist">` +
           v.builds.map(x => `<label class="mrow" style="cursor:pointer"><span class="ico">${x.label === "JS" ? "JS" : "WA"}</span><span class="t"><b>${esc(v.name)}${x.label ? " · " + esc(x.label) : ""}</b><small>${x.label === "JS" ? "JavaScript: works in more browsers, a bit slower" : "WebAssembly: fastest, needs a recent Chrome, Edge or Firefox"}</small></span><span class="r">${mb(x.size)}</span><span class="radio"><input type="radio" name="msB" value="${esc(x.label)}" ${x === b ? "checked" : ""}></span></label>`).join("") + `</div>`;
         $$("input[name=msB]", body).forEach(r => r.onchange = () => { S.setVset(v.id, {build: r.value}); if (S.sel.id === v.id) S.sel = {id: v.id, build: r.value}; paintLaunch(); toast("Build saved"); });
-      } else if (t === "mods" && !v.client) {
+      } else if (t === "packs") {
         NMods.tab(v, body);
+      } else if (t === "mods" && !v.client) {
+        NLua.tab(v, body);
+      } else if (t === "mods" && v.live) {
+        NJava.tab(v, body);
       } else if (t === "mods" || t === "shaders" || t === "resources") {
         const word = {mods: "mod", shaders: "shader pack", resources: "resource pack"}[t];
         body.innerHTML = bar(`Find a ${word}…`, t === "mods" ? `<button class="sq" title="Up to date" style="color:var(--l-green,#4fbf62)">${'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.35-5.65M20 4v5h-5"/></svg>'}</button>` : "") + `<p class="mhint">${v.client && t !== "resources" ? "Built into the client" : `0 ${word}s loaded`}</p><div class="mlist">` +
