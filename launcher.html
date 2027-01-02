@@ -14,12 +14,12 @@
 <meta name="description" content="Eaglercraft Nexus: play Eaglercraft 1.8.8 to 26.4.1 in your browser, with your own username and skin in every version.">
 <meta name="theme-color" content="#0b090d">
 <!-- light mode, before anything is drawn (paintTheme in js/app.js) -->
-<script>try{if(JSON.parse(localStorage.getItem("nexus.settings")||"{}").theme==="light"){document.documentElement.classList.add("light");document.querySelector('meta[name="theme-color"]').content="#f6f5f9"}}catch(e){}</script>
+<script>try{if(JSON.parse(localStorage.getItem("nexus.settings")||"{}").theme==="light"){document.documentElement.classList.add("light");document.querySelector('meta[name="theme-color"]').content="#f9ddc1"}}catch(e){}</script>
 <link rel="icon" type="image/png" href="images/favicon.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/app-192.png?v=2">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/nexus.css?v=53">
+<link rel="stylesheet" href="css/nexus.css?v=68">
 </head>
 <body>
 <!-- ================= first run: pick a name ================= -->
@@ -72,6 +72,16 @@
       <span class="top-build">Build 1.0.0</span>
       <span class="top-net" id="topNet"><i></i><b>Online</b></span>
       <span class="top-game" id="topGame" hidden></span>
+      <!-- Home only: friends, and the player's name and face -->
+      <div class="me">
+        <button type="button" class="me-fr" id="frOpen" aria-controls="side" aria-expanded="false" aria-label="Friends" title="Friends" hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.5-3.4 2.7-5.2 6-5.2s5.5 1.8 6 5.2M15.5 5.4a3.3 3.3 0 0 1 0 6.2M17.5 14.7c2 .6 3.2 2.2 3.5 4.8"/></svg><i class="fr-on" id="frOn" hidden></i><em class="dot" id="frDot" hidden></em></button>
+        <button class="me-b" id="helloMe" type="button" aria-haspopup="true"><b id="helloName"></b><canvas width="8" height="8" class="head" id="helloHead"></canvas></button>
+        <div class="pop" id="helloPop" hidden>
+          <button type="button" data-act="rename"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Change username</button>
+          <a href="#locker"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/></svg>Change skin</a>
+          <hr><p class="me-stats" id="helloStats"></p>
+        </div>
+      </div>
     </header>
     <div class="offline-bar" id="offBar" hidden>
       <span><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M3 3l18 18"/></svg>Nexus is running in <b>offline mode</b>. Versions you haven't played yet can't download.</span>
@@ -81,48 +91,39 @@
     <div class="views">
       <!-- ---------- HOME ---------- -->
       <section class="view view-home" data-view="home">
-        <div class="home-bg"></div>
-        <div class="home-in">
-          <button type="button" class="home-fr" id="frOpen" aria-controls="side" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.5-3.4 2.7-5.2 6-5.2s5.5 1.8 6 5.2M15.5 5.4a3.3 3.3 0 0 1 0 6.2M17.5 14.7c2 .6 3.2 2.2 3.5 4.8"/></svg>Friends<i class="fr-on" id="frOn" hidden></i><em class="dot" id="frDot" hidden></em></button>
-          <div class="hello">
-            <span>Good to see you,</span>
-            <button class="hello-me" id="helloMe" type="button" aria-haspopup="true"><canvas width="8" height="8" class="head" id="helloHead"></canvas><b id="helloName"></b><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-            <div class="pop" id="helloPop" hidden>
-              <button type="button" data-act="rename"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Change username</button>
-              <a href="#locker"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/></svg>Change skin</a>
+        <!-- the scene, with the player standing in it (js/home.js) -->
+        <div class="home-bg" aria-hidden="true"><div class="hs" id="hs"><canvas id="hsLobby"></canvas><i class="hs-sh"></i><canvas id="hsCanvas"></canvas><b class="hs-tag" id="hsTag"></b></div></div>
+        <div class="home-in" id="homeIn">
+          <div class="hh">
+            <h1 class="hh-t"><span id="hhName"></span> <small id="hhBuild"></small></h1>
+            <div class="hh-row">
+              <div class="launch-wrap">
+                <div class="launch" id="launchBox">
+                  <button class="launch-btn" id="launchBtn" type="button"><span class="launch-t" id="launchT">Launch</span></button>
+                  <div class="launch-ctl" id="launchCtl" hidden><button type="button" id="launchCancel" title="Cancel" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+                  <a class="launch-chg" href="#versions">CHANGE VERSION <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></a>
+                </div>
+                <div class="dl" id="dl" hidden>
+                  <div class="dl-bar"><i id="dlBar"></i></div>
+                  <div class="dl-txt"><span id="dlFile"></span><span id="dlAmt"></span></div>
+                </div>
+              </div>
+              <button type="button" class="hh-mods" id="homeMods" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M9.5 6.5a2.5 2.5 0 0 1 5 0V8H18a1 1 0 0 1 1 1v3h-1.5a2.3 2.3 0 0 0 0 4.6H19V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h3.5z"/></svg>Mods<b id="homeModsN" hidden></b></button>
             </div>
           </div>
-          <p class="hello-stats" id="helloStats"></p>
-
-          <div class="home-row">
-            <div class="launch-wrap">
-              <div class="launch" id="launchBox">
-                <button class="launch-btn" id="launchBtn" type="button">
-                  <span class="launch-t" id="launchT">LAUNCH</span>
-                  <span class="launch-s" id="launchS"></span>
-                </button>
-                <div class="launch-ctl" id="launchCtl" hidden><button type="button" id="launchCancel" title="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-                <a class="launch-chg" href="#versions">CHANGE VERSION <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></a>
+          <div class="hb">
+            <section class="nf" aria-labelledby="nfT"><h2 id="nfT">News Feed</h2><div class="nf-in" id="news"></div></section>
+            <section class="pc" aria-label="Quick play">
+              <div class="pc-tabs" role="tablist" id="pcTabs"><i></i>
+                <button type="button" role="tab" id="pcT-single" data-t="single" aria-controls="pcBody">Singleplayer</button>
+                <button type="button" role="tab" id="pcT-multi" data-t="multi" aria-controls="pcBody">Multiplayer</button></div>
+              <div role="tabpanel" id="pcBody">
+                <div class="pc-it"><span class="pc-ic" id="pcIcon"></span><span class="pc-tx"><b id="pcName"></b><small id="pcSub"></small></span></div>
+                <button type="button" class="pc-go" id="pcGo"></button>
+                <div class="pc-rec"><span id="pcRecT"></span><span class="pc-rs" id="pcRecent"></span><a id="pcAll">All <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
               </div>
-              <div class="dl" id="dl" hidden>
-                <div class="dl-bar"><i id="dlBar"></i></div>
-                <div class="dl-txt"><span id="dlFile"></span><span id="dlAmt"></span></div>
-              </div>
-            </div>
-            <div class="home-col">
-              <h3 class="cap">LATEST PROFILES</h3>
-              <div class="profiles" id="profiles"></div>
-              <div class="dots" id="profDots"></div>
-            </div>
-            <div class="home-col">
-              <h3 class="cap">SERVERS <span id="partCount"></span></h3>
-              <div class="partners" id="partners"></div>
-              <div class="dots" id="partDots"></div>
-            </div>
+            </section>
           </div>
-
-          <h3 class="cap news-cap">NEWS FEED &amp; DISCOVERY</h3>
-          <div class="news" id="news"></div>
         </div>
       </section>
 
@@ -272,21 +273,23 @@
 <script src="js/rate.js?v=2"></script>
 <script src="js/chatfilter.js?v=1"></script>
 <script src="js/friends.js?v=6"></script>
-<script src="js/activity.js?v=2"></script>
+<script src="js/activity.js?v=3"></script>
 <script src="js/hold.js?v=1"></script>
 <script src="js/glide.js?v=1"></script>
-<script src="js/app.js?v=55"></script>
+<script src="js/app.js?v=64"></script>
 <script src="js/mods.js?v=4"></script>
 <script src="js/eaglerinth.js?v=1"></script>
-<script src="js/luamods.js?v=1"></script>
-<script src="js/javamods.js?v=1"></script>
+<script src="js/luamods.js?v=2"></script>
+<script src="js/javamods.js?v=2"></script>
 <script src="js/install.js?v=1"></script>
 <script src="js/relay.js?v=5"></script>
-<script src="js/fworlds.js?v=21"></script>
-<script src="js/import.js?v=17"></script>
+<script src="js/fworlds.js?v=22"></script>
+<script src="js/import.js?v=18"></script>
 <script src="js/games.js?v=6"></script>
-<script src="js/game.js?v=27"></script>
+<script src="js/game.js?v=29"></script>
 <script src="js/capes.js?v=3" defer></script>
-<script src="js/locker.js?v=25" defer></script>
+<script src="js/locker.js?v=26" defer></script>
+<script src="js/lobby.js?v=4" defer></script>
+<script src="js/home.js?v=8" defer></script>
 </body>
 </html>

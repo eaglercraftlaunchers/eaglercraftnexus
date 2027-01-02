@@ -10,12 +10,26 @@
      world is open for as long as that connection is.
    - Someone else's shared world: a WebSocket to a relay that starts with 0, 2 and the code; the game itself then runs
      over WebRTC.
-   Nothing is read after those first messages, and nothing the game sends or gets is changed, with one exception:
-   a player who pressed Join on a friend's world (?nxWorld=) gets that world added to their Multiplayer list.
+   Nothing is read after those first messages (on a server, js/lobby-save.js also reads the lobby's blocks), and nothing the
+   game sends or gets is changed, with one exception: a player who pressed Join on a friend's world (?nxWorld=) gets that world added to their Multiplayer list.
    ============================================================ */
 (function () {
   if (window.__nxInGame) return;
   window.__nxInGame = true;
+  /* the game's own address. A game stored in parts opens as a blob: page, which is told here where it came from */
+  const page = window.__nxPage || {path: location.pathname, search: location.search};
+
+  /* ---------- games stored in parts ---------- */
+  /* Their page puts the parts together and opens the result as a blob: page, which sw.js can't add anything to. So this
+     script, and js/lobby-save.js, are put in front of it here. */
+  const make = URL.createObjectURL;
+  URL.createObjectURL = function (b) {
+    if (b instanceof Blob && /^text\/html/i.test(b.type) && document.getElementById("st") && document.getElementById("bar")) {
+      const own = [...document.querySelectorAll("script[src]")].map(x => x.src).filter(u => /\/js\/(ingame|lobby-save)\.js/.test(u));
+      b = new Blob(["<!DOCTYPE html><script>window.__nxPage=" + JSON.stringify(page).replace(/</g, "\\u003c") + "</script>", ...own.map(u => `<script src="${u}"></script>`), b], {type: b.type});
+    }
+    return make.call(URL, b);
+  };
 
   /* ---------- a saved game that won't open ---------- */
   /* Big games are stored in parts, and their page puts the parts together (featherlauncher/scripts/split-big-client*.py).
@@ -75,7 +89,7 @@
   }
 
   let bc; try { bc = new BroadcastChannel("nexus-game"); } catch (e) { return; }
-  const key = Math.random().toString(36).slice(2), params = new URLSearchParams(location.search);
+  const key = Math.random().toString(36).slice(2), params = new URLSearchParams(page.search);
   const bytes = d => d instanceof ArrayBuffer ? new Uint8Array(d) : ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : null;
   const text = u => { try { return new TextDecoder().decode(u); } catch (e) { return ""; } };
   const str8 = (u, i) => u.length > i ? text(u.subarray(i + 1, i + 1 + u[i])) : "";   /* one byte of length, then the text */
@@ -92,7 +106,7 @@
   function tell(force) {
     const w = where(), s = JSON.stringify(w);
     if (s === last && !force) return;
-    last = s; bc.postMessage(Object.assign({key, path: location.pathname}, w));
+    last = s; bc.postMessage(Object.assign({key, path: page.path}, w));
   }
   bc.onmessage = e => { if (e.data && e.data.ask) tell(true); };
   addEventListener("pagehide", () => bc.postMessage({key, at: "gone"}));
@@ -134,6 +148,7 @@
       /* signing in takes a few messages back and forth. In the game when more than that arrives, so a server that turns the
          player away doesn't count */
       const me = {addr}, since = Date.now(); let n = 0;
+      const lobby = window.NXLobby; if (lobby) lobby.watch(ws, addr);
       const got = () => { if (++n < 9 || Date.now() - since < 2000) return; ws.removeEventListener("message", got); server = me; tell(); };
       ws.addEventListener("message", got);
       over(() => { if (server === me) { server = null; tell(); } });
@@ -183,7 +198,7 @@
         if (d && d.ch === "~!IPC") {
           const u = bytes(d.dat);
           if (u && u[0] === 0) { const n = text(u.subarray(3, 3 + (u[1] << 8 | u[2])));
-            world = {name: n === "eaglercraft" ? "" : n, w}; tell();   /* what 1.12.2 calls every world */
+            world = {name: n === "eaglercraft" || n === "." ? "" : n, w}; tell();   /* what 1.12.2 and 1.20.6 call every world */
           }
           else if (u && u[0] === 1 && u.length < 4 && world) { world = null; tell(); }
         }
@@ -194,4 +209,27 @@
     return w;
   }});
   tell();
+
+  /* ---------- a picture of the world, for Home ----------
+     Taken while the player is looking around in it (the mouse is locked, so no menu is open), now and then. Beside the crosshair,
+     so neither that nor the hotbar or the hand is in it. */
+  let pics; try { pics = new BroadcastChannel("nexus-worldpic"); } catch (e) { return; }
+  const touch = matchMedia("(pointer: coarse)").matches;
+  let calm = 0, took = 0, of = null;
+  setInterval(() => {
+    if (!world || world !== of) { of = world; calm = took = 0; if (world) of.since = Date.now(); return; }
+    calm = !document.hidden && (document.pointerLockElement || touch && Date.now() - world.since > 45000) ? calm + 1 : 0;
+    if (calm > 1 && Date.now() - took > 120000) requestAnimationFrame(() => snap(world));   /* set from here, it runs after the game has drawn the frame */
+  }, 3000);
+  function snap(w) {
+    try {
+      const c = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0]; if (!c || c.height < 100) return;
+      const side = Math.min(c.height * .6, c.width * .48), out = document.createElement("canvas"), N = out.width = out.height = 240, g = out.getContext("2d", {willReadFrequently: true});
+      g.imageSmoothingQuality = "high"; g.drawImage(c, c.width * .49 - side, c.height * .22, side, side, 0, 0, N, N);
+      const d = g.getImageData(0, 0, N, N).data; let lo = 765, hi = 0;
+      for (let i = 0; i < d.length; i += 404) { const v = d[i + 3] < 200 ? 0 : d[i] + d[i + 1] + d[i + 2]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      if (hi - lo < 60) return;   /* nothing drawn there, or only a dark screen */
+      took = Date.now(); pics.postMessage({path: page.path, world: w.name, pic: out.toDataURL("image/jpeg", .82)});
+    } catch (e) { took = Date.now(); }
+  }
 })();

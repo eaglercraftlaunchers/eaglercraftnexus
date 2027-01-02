@@ -31,6 +31,7 @@
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
   }
+  const count = v => files(v, false, async io => (await io.under(ON)).filter(k => /\.jar$/i.test(k) && !k.startsWith(OFF)).length);
   const install = (v, file, data) => files(v, true, async io => { await folders(io, ON); await io.put(ON + file, data); await io.del(OFF + file); });
   const turn = (v, file, on) => files(v, true, async io => {
     const from = (on ? OFF : ON) + file, d = await io.get(from); if (!d) return;
@@ -104,5 +105,5 @@
     installed(v).then(x => { have = x; if (here()) paint(); }).catch(e => { console.warn("[mods]", e); });
   }
 
-  window.NJava = {tab, _test: {installed, install, turn, remove, about}};
+  window.NJava = {tab, count, _test: {installed, install, turn, remove, about}};
 })();

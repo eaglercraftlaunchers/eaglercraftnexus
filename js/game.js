@@ -47,7 +47,7 @@
   function showDl(on, v) {
     const box = $("#launchBox");
     box.classList.toggle("dl", on); $("#launchCtl").hidden = !on; $("#dl").hidden = !on;
-    $("#launchT").textContent = on ? "DOWNLOADING" : "LAUNCH";
+    $("#launchT").textContent = on ? "Downloading" : "Launch";
     if (!on) { N.paintLaunch(); return; }
     $("#dlBar").style.width = "0%"; $("#dlFile").textContent = `Fetching ${v.short} game files…`; $("#dlAmt").textContent = "";
     say(0, $("#dlFile").textContent);
@@ -225,6 +225,7 @@
     f.setAttribute("allowfullscreen", "");
     f.src = url;
     box.appendChild(f);
+    if (N.zoomIn) N.zoomIn(); /* js/home.js: into the player, over the game while it loads */
     cur = {v, b, url, mod, frame: f, started: Date.now(), log: [], crashed: false};
     f.addEventListener("load", () => {
       /* faded out, then removed: left in place it would keep animating over the game */

@@ -12,7 +12,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 
 ## What's inside
 
-- **Home**: the Launch button (with a download bar), your latest versions, the busiest servers, and a news feed. The Friends button at the top right opens the friends list on the right.
+- **Home**: the picked version, Launch (with a download bar), Mods, a news feed, your player in 3D, and the Singleplayer / Multiplayer card. Friends, your name and your face are at the top right. See Home below.
 - **Versions**: every version as a card, with a search and a dropdown next to it, Vanilla or Modded (the modded clients, see Clients below). Versions with WASM and JS builds can switch between them. The gear opens per-version settings (build, open in new tab, join a server on launch). The stars show a version's average rating; see Ratings below.
 - **Locker**: your player in 3D in the fireplace room (`images/locker-room.webp`), with tabs for capes, skins (upload, a Java player's skin, starters, favorites and history) and your username. Picking something only tries it on; **Save look** keeps it. The capes are Nexus's own pixel art, in `js/capes.js`.
 - **Messages**: text messages between friends, laid out like Discord's direct messages. See Friends and messages below.
@@ -20,6 +20,16 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 - **Gallery**: screenshots taken with F2 inside Nexus are saved here automatically; you can also drop pictures in. Filters by version and date.
 - **Crash dialog**: if a game crashes, Nexus shows the cause and lets you relaunch, copy or open the log, or report it with the Support link.
 - **Settings**: how games open (in Nexus, in a window of their own, or in a new tab), game options, account, light or dark mode, privacy, storage usage and notifications. Clearing the gallery or the saved game files means holding the button down for 2 seconds (`js/hold.js`).
+
+## Home
+
+- **The scene** is `images/home-platform.webp` in both themes, a picture of a server that Vardhika picked and chose to keep. `js/home.js` puts the Locker's player on the steps in front of its round platform in live 3D, with the picture's own camera worked out from its blocks (`PICTURE`). `.hs` in `css/nexus.css` places the player between the news and the card. Another picture needs new numbers in both. Without WebGL there's only the picture. The crystal hall that was here before is `images/home.webp` and `home-light.webp`, from `scripts/home-scene.py`.
+- **The lobby** of the server the player has spent the most time on replaces that scene, in live 3D. `js/lobby-save.js` runs in the game's page: when the player joins a server it saves the blocks around the place they arrive at (64 each way, gzip, in the `nexus-lobbies-v1` cache, the 6 most played) and counts the minutes per server (`nexus.servertime`). `js/lobby.js` draws it on Home with WebGL, in natural colors and at the server's own time of day. Its block textures and shapes are Nexus's own, made in code; an unknown block is drawn as stone. Only what stands in the world is drawn: no players, NPCs, holograms, heads or banner patterns. It works in every version that can join servers, from 1.8 to 26.4.1. Each has its packet numbers in `PLAY` in `js/lobby-save.js` and, from 1.13 on, its block names in `data/lobby/<protocol>.json` (`scripts/lobby-blocks.js`, and `scripts/lobby-blocks-new.py` from 26.2 on); `js/lobby-names.js` turns a name into textures and a shape. A new version needs both. 1.17.1 and 26.1.2 can't join servers. Nothing leaves the device. No lobby saved yet: the picture.
+- **Opening Nexus**: the player walks in from the right, then the picture comes a bit closer (`enter` in `js/home.js`). Once per page load, and not with reduced motion.
+- **Launch** flies into the player and goes black, and the game fades in out of the black (`zoomIn` in `js/home.js`, Nexus's own animation). The game already loads underneath. It starts when the game opens, so after the download if there is one, and not for a game in its own window or tab.
+- **The card** (`paintCard` in `js/app.js`): Singleplayer has the worlds played last (`findWorlds`): from the games' own storage (`js/fworlds.js`), and from what `js/ingame.js` says was opened, for versions whose storage can't be read. Play opens the world's version; a game can't be told to open a world. A world's picture is its own `icon.png`, or one `js/ingame.js` takes while it's played (`nexus.worldpics`), or the version's. Multiplayer has the server played on last, with the number of players the server itself reports (nothing if it doesn't answer), or a button to the Servers page until there is one. The small icons are the last three worlds or servers (`nexus.servers` in this browser; the busiest servers until one has been joined).
+- **Mods** has the number of mods that are on for the picked version (`countMods` in `js/app.js`), and is only there when it can load mods.
+- **The news** is the list `NEWS` in `js/app.js`. The first one is the big one, and up to three more are beside it.
 
 ## The game's own window
 
@@ -131,7 +141,7 @@ Each new account is labelled with the launcher it was made in (Firestore `signup
 
 ### What friends are playing
 
-`sw.js` adds `js/ingame.js` to every game page it opens. It watches the connections the game makes (the header comment lists them) and tells the launcher which server or world the player is in. `js/activity.js` shares that with friends and draws the friends' side: the line under their name, **Join**, **Invite** (in the bar under the game and in a friend's menu) and the invite popup.
+`sw.js` adds `js/ingame.js` (and `js/lobby-save.js`, see Home) to every game page it opens. After changing either, raise the `?v=` in `sw.js`. It watches the connections the game makes (the header comment lists them) and tells the launcher which server or world the player is in. `js/activity.js` shares that with friends and draws the friends' side: the line under their name, **Join**, **Invite** (in the bar under the game and in a friend's menu) and the invite popup.
 
 - It's kept in `nexusactivity/<uid>`, readable only by the friends listed in it, rewritten every 4 minutes while online, and removed when the player leaves. Friends see someone as offline after 9 minutes without news. Invites are times in `nexusinbox/<uid>.invites`, checked about once a minute.
 - Settings > Privacy > **What friends see** hides the game, or everything. Addresses that only work on the player's own network are never shared.
@@ -200,5 +210,5 @@ writes `users/<uid>.feather` whenever it's signed in, and accounts made in Feath
 with an update mask, so neither wipes that field. The player then
 ticks what to bring in: username, skin, each singleplayer world (copied in, as "<world> (Feather)" if that spot is taken,
 so nothing is deleted), each game's settings, server list and relays, and recently played and favourite versions (into
-Latest Profiles). Downloaded game files aren't imported. Code: `js/import.js`, plus `js/fworlds.js` (Feather's world
+Recent on Home). Downloaded game files aren't imported. Code: `js/import.js`, plus `js/fworlds.js` (Feather's world
 packing code, copied).

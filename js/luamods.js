@@ -56,6 +56,7 @@
       };
       let out; try { out = await fn(io); } catch (e) { try { t.abort(); } catch (x) {} throw e; }
       await done;
+      if (write) dispatchEvent(new Event("nexus:mods")); /* the number on Home's Mods button */
       return out;
     } finally { db.close(); }
   }
@@ -128,6 +129,13 @@
     for (const [m, z] of all) { let d = {}; try { d = (await read(m.id + ".zip", z)).meta; } catch (e) { console.warn("[mods]", m.id, e); } add(Object.assign({}, d, {id: m.id}), m.enabled !== false); }
     return out;
   }
+  /* how many are on, without opening them */
+  const count = v => files(v, false, async io => {
+    let n = 0;
+    if (v.lua.folders) { for (const k of await io.under(DIR)) if (/^zeus\/mods\/[^/]+\/__zeus\.json$/.test(k) && obj(await io.get(k)).enabled !== false) n++; return n; }
+    const has = new Set(await io.under(DIR)); for (const m of (await listOf(io)).mods) if (m && m.id && m.enabled !== false && has.has(DIR + m.id + ".zip")) n++;
+    return n;
+  });
   const fixMain = (m, id) => { m.main = String(m.main || "main.lua"); if (!m.main.startsWith(id + "/")) m.main = id + "/" + m.main; return m; };
   /* adds it, or puts this copy in place of the one that's there, and turns it on. Its settings in the game stay */
   function install(v, mod) {
@@ -329,5 +337,5 @@
     }
   }
 
-  window.NLua = {tab, tidy, files, folders, nice, and, PLUG, elsewhere, running, dropOn, _test: {read, install, installed, turn, remove, ours, theirs, OURS}};
+  window.NLua = {tab, count, tidy, files, folders, nice, and, PLUG, elsewhere, running, dropOn, _test: {read, install, installed, turn, remove, ours, theirs, OURS}};
 })();

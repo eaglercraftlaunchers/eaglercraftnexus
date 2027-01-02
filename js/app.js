@@ -55,7 +55,7 @@
   const paintTheme = () => {
     const light = S.settings.theme === "light";
     document.documentElement.classList.toggle("light", light);
-    $('meta[name="theme-color"]').content = light ? "#f6f5f9" : "#0b090d";
+    $('meta[name="theme-color"]').content = light ? "#f9ddc1" : "#0b090d";
   };
   addEventListener("storage", e => { if (e.key === "nexus.settings") paintTheme(); });
   const buildOf = (v, label) => v.builds.find(b => b.label === label) || v.builds[0];
@@ -96,7 +96,7 @@
     $("#helloName").textContent = S.name || "Player";
     drawHead($("#helloHead"), mySkin());
     drawHead($("#pbHead"), mySkin());
-    $("#pbMe").textContent = S.name || "Player";
+    $("#pbMe").textContent = $("#hsTag").textContent = S.name || "Player";
   }
   /* a friend's face (js/friends.js); if there isn't one, Steve's instead */
   window.N_headFail = img => { const c = document.createElement("canvas"); c.className = img.className; img.replaceWith(c); drawHead(c, "images/skins/steve.png"); };
@@ -352,6 +352,7 @@
     $("#win").classList.toggle("fr-open", pane === "home");
     $$(".side-pane").forEach(p => p.classList.toggle("on", p.dataset.side === pane));
     $("#frOpen").hidden = v !== "home" || friendsOpen;
+    $("#win").classList.toggle("at-home", v === "home");
   }
   function openFriends(on) {
     friendsOpen = on; showSide("home");
@@ -397,39 +398,184 @@
     const hrs = st.total / 3600000;
     $("#helloStats").innerHTML = (lv ? `Last played: <b>${esc(lv.name)}</b> · ${ago(st.last.at)}` : "Last played: <b>nothing yet</b>") +
       `<br>Total playtime: <b>${hrs >= 1 ? Math.floor(hrs).toLocaleString() + "h" : Math.round(st.total / 60000) + "m"}</b>`;
-    paintLaunch(); paintProfiles(); paintNews(); paintPartners(); paintFriends();
+    paintLaunch(); paintCard(); paintNews(); paintFriends();
   }
+  /* "Lunar 1.8.8": the client's name has the Minecraft version in it, or gets it here ("26.2 · Shaders" is only 26.2) */
+  const titleOf = v => { const n = v.name.replace(/^EaglercraftX /, "Eaglercraft "), mc = (/\d+(\.\d+)+/.exec(v.ver) || [""])[0]; return !mc || n.includes(mc) ? n : n + " " + mc; };
+  /* a name longer than about "Lunar 1.8.8" gets smaller (.hh-t in the CSS): 53 is Launch's width there */
+  function fitName() {
+    const n = $("#hhName"), w = $(".launch-wrap").offsetWidth;
+    n.style.removeProperty("--fit");
+    if (w && n.offsetWidth) n.style.setProperty("--fit", Math.min(1, w / 53 * 100 / n.offsetWidth));
+    n.parentNode.classList.toggle("low", /[gjpqy]/.test(n.textContent)); /* those letters would touch Launch */
+  }
+  document.fonts.ready.then(fitName); addEventListener("resize", () => requestAnimationFrame(fitName));
   function paintLaunch() {
     if (window.NGame && NGame.downloading()) return;
     const s = S.sel, v = findVersion(s.id), b = buildOf(v, s.build);
-    $("#launchT").textContent = NGame && NGame.running() ? "PLAYING" : "LAUNCH";
-    $("#launchS").innerHTML = `${esc(v.client || v.name.replace(/ \S+$/, ""))} ${ICON.pick} ${esc(v.ver)}${b.label ? " · " + esc(b.label) : ""}`;
+    $("#launchT").textContent = NGame && NGame.running() ? "Playing" : "Launch";
+    $("#hhName").textContent = titleOf(v);
+    $("#hhBuild").textContent = b.label;
+    $("#homeMods").hidden = !(v.lua || v.live); /* the versions whose Mods tab can add mods */
+    countMods(v);
+    fitName();
   }
+  /* how many of its mods are on. They can be changed in the game too, so it's counted again whenever Home is opened */
+  async function countMods(v) {
+    const b = $("#homeMods"), n = $("#homeModsN"); let c = 0;
+    if (b.dataset.id !== v.id) { b.dataset.id = v.id; n.hidden = true; }
+    try { c = v.lua ? await NLua.count(v) : v.live ? await NJava.count(v) : 0; } catch (e) { console.warn("[mods]", e); }
+    if (b.dataset.id !== v.id) return;
+    n.textContent = c; n.hidden = !c; b.setAttribute("aria-label", c ? `Mods, ${c} on` : "Mods");
+  }
+  const recount = () => { if ($(".view-home").classList.contains("on")) countMods(findVersion(S.sel.id)); };
+  addEventListener("nexus:mods", recount); addEventListener("focus", recount); addEventListener("hashchange", () => setTimeout(recount, 50));
   $("#launchBtn").onclick = () => {
     if (NGame.downloading() || NGame.running()) { NGame.show(); return; }
     const s = S.sel; NGame.launch(s.id, s.build);
   };
   $("#launchCancel").onclick = () => NGame.cancel();
+  $("#homeMods").onclick = () => versionSettings(S.sel.id, "mods");
   $("#helloMe").onclick = () => { const p = $("#helloPop"); p.hidden = !p.hidden; };
   $("#helloPop").onclick = e => { if (e.target.closest("[data-act=rename]")) { $("#helloPop").hidden = true; renameDialog(); } else $("#helloPop").hidden = true; };
 
-  /* latest profiles: the versions played last, two at a time */
-  let profPage = 0;
-  function paintProfiles() {
-    let rec = load("nexus.recent", []).filter(r => findVersion(r.id));
-    const fresh = !rec.length; /* nothing played yet: suggest the two most played versions */
-    if (fresh) rec = [{id: "1.8.8", build: "WASM"}, {id: "26.4"}].filter(r => findVersion(r.id));
-    const pages = Math.max(1, Math.ceil(rec.length / 2)); profPage = Math.min(profPage, pages - 1);
-    const items = rec.slice(profPage * 2, profPage * 2 + 2);
-    $("#profiles").innerHTML = items.length ? items.map(r => { const v = findVersion(r.id); return `<button class="prof" data-id="${esc(r.id)}" data-b="${esc(r.build)}" title="Launch ${esc(v.name)}"><img src="${esc(v.img)}" alt=""><span><b>${esc(v.name.replace(/^Eaglercraft[X]? /, "Eaglercraft "))}</b><small>${esc(buildOf(v, r.build).label || v.ver)}${r.at ? " · " + esc(agoShort(r.at)) : ""}</small></span></button>`; }).join("")
-      : `<div class="prof empty">Versions you play show up here</div><div class="prof empty" style="opacity:.5">&nbsp;</div>`;
-    $("#profDots").innerHTML = pages > 1 ? Array.from({length: pages}, (_, i) => `<button class="${i === profPage ? "on" : ""}" data-i="${i}" aria-label="Page ${i + 1}"></button>`).join("") : "";
+  /* ---------- the Singleplayer / Multiplayer card ----------
+     Singleplayer has the world played last, Multiplayer the server played on last, or a button to the Servers page until
+     there is one. The small icons at the bottom put another one in the card, and clicking that one again goes back. */
+  const CARD = "nexus.card", SERVED = "nexus.servers";
+  let cardTab = load(CARD, "multi") === "single" ? "single" : "multi", cardPick = "", cardRun = 0;
+  /* the servers joined last: {addr, name, at} */
+  function joined(addr, name) {
+    const same = a => serverKey({address: a}) === serverKey({address: addr}), old = load(SERVED, []), was = old.find(x => same(x.addr));
+    save(SERVED, [{addr, name: name || (was && was.name) || "", at: Date.now()}, ...old.filter(x => !same(x.addr))].slice(0, 8));
   }
-  $("#profiles").onclick = e => { const b = e.target.closest(".prof[data-id]"); if (b) { S.sel = {id: b.dataset.id, build: b.dataset.b}; paintLaunch(); NGame.launch(b.dataset.id, b.dataset.b); } };
-  $("#profDots").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { profPage = +b.dataset.i; paintProfiles(); } };
+  /* and the ones joined inside a game (js/ingame.js says so) */
+  try {
+    let lastAddr = "";
+    new BroadcastChannel("nexus-game").addEventListener("message", e => {
+      const m = e.data || {}, addr = m.at === "server" && /^wss?:\/\//i.test(m.addr || "") ? m.addr : "";
+      if (addr && addr !== lastAddr) joined(addr);
+      if (m.at) lastAddr = addr;
+    });
+  } catch (e) {}
+  /* ---------- the worlds on this device ----------
+     js/fworlds.js reads them from the games' own storage. Some versions keep theirs where it can't look, and several share one
+     storage, so js/ingame.js also says which world was opened in which version: WORLDS, [{id, build, world, at, seen}] (seen: found
+     in the storage too, so when it isn't there any more it was deleted). A game can't be told to open a world by itself: Play
+     opens its version. */
+  const WORLDS = "nexus.worlds", PICS = "nexus.worldpics", DBS = [[/oneeight/, "chromium-1.8.8"], [/onetwelve/, "chromium-1.12.2"], [/1161/, "1.16.1"], [/lunar188/, "lunar-1.8.8"], [/_26_4$/, "26.4.1"]];
+  try {
+    const last = new Map();
+    new BroadcastChannel("nexus-game").addEventListener("message", e => {
+      const m = e.data || {}; if (!m.key || m.at === last.get(m.key)) return;
+      last.set(m.key, m.at); if (m.at !== "world") return;
+      const g = NActivity.byPath(m.path || ""); if (!g) return;
+      const world = String(m.world || "").slice(0, 80);
+      save(WORLDS, [{id: g.game, build: g.build, world, at: Date.now()}, ...load(WORLDS, []).filter(x => x.id !== g.game || x.world !== world)].slice(0, 30));
+      if (!world) { const all = load(PICS, {}); delete all[g.game + "|"]; save(PICS, all); }
+    });
+    /* and a picture of it, taken in the game: {"version|world": a small jpeg}. 1.12.2 and 1.20.6 don't say
+       which world it is ("1.12.2|"): findWorlds gives that one to the world that was saved after it was opened */
+    new BroadcastChannel("nexus-worldpic").addEventListener("message", e => {
+      const m = e.data || {}, g = NActivity.byPath(m.path || ""); if (!g || !/^data:image\/jpeg;base64,[\w+/=]{1,60000}$/.test(m.pic || "")) return;
+      const k = g.game + "|" + String(m.world || "").slice(0, 80), all = load(PICS, {}); delete all[k];
+      save(PICS, Object.fromEntries([[k, m.pic], ...Object.entries(all)].slice(0, 30)));
+      if (!document.hidden && cardTab === "single") paintCard();
+    });
+  } catch (e) {}
+  const mcOf = v => (/^[\d.]+/.exec(v.ver || v.id) || [""])[0];
+  function gameOf(w, marks) {
+    const own = DBS.find(d => d[0].test(w.db)); if (own) return findVersion(own[1]);
+    const inDb = (/Filesystem_(\d+)_(\d+)(?:_(\d+))?/.exec(w.db) || []).slice(1).filter(Boolean).join("."), mc = findVersion(w.version) ? w.version : inDb;
+    /* the client that was played with that Minecraft version, when it isn't a plain one */
+    const was = marks.concat(load("nexus.recent", [])).map(r => findVersion(r.id)).find(v => v && mcOf(v) === mc);
+    return was || findVersion(mc);
+  }
+  let worldList = null;
+  async function findWorlds() {
+    const marks = load(WORLDS, []).filter(r => findVersion(r.id)), out = [], used = new Set(), pics = load(PICS, {});
+    for (const w of await FWorlds.list()) {
+      const mark = marks.find(r => !used.has(r) && (r.world === w.folder || r.world === w.name) && (!w.version || mcOf(findVersion(r.id)) === w.version));
+      const v = mark ? findVersion(mark.id) : gameOf(w, marks); if (!v) continue;
+      if (mark) { used.add(mark); mark.seen = true; }
+      const un = marks.find(r => r.id === v.id && !r.world), k = v.id + "|";
+      if (un && pics[k] && w.played >= un.at) { pics[k + w.folder] = pics[k]; delete pics[k]; save(PICS, pics); }
+      out.push({key: w.id, name: w.name, id: v.id, build: mark ? mark.build : "", at: Math.max(w.played, mark ? mark.at : 0), icon: w.icon ? URL.createObjectURL(w.icon) : "", pic: pics[v.id + "|" + w.folder] || pics[v.id + "|" + w.name]});
+    }
+    const keep = marks.filter(r => r.world && (used.has(r) || !r.seen)); save(WORLDS, keep.concat(marks.filter(r => !r.world)));
+    for (const r of keep) if (!used.has(r)) out.push({key: r.id + "|" + r.world, name: r.world, id: r.id, build: r.build, at: r.at, icon: "", pic: pics[r.id + "|" + r.world]});
+    for (const w of worldList || []) if (w.icon) URL.revokeObjectURL(w.icon);
+    return worldList = out.sort((a, b) => b.at - a.at);
+  }
+  const worldItem = w => { const v = findVersion(w.id), build = w.build || S.vset(w.id).build; return {key: w.key, name: w.name, at: w.at,
+    icon: w.icon ? `<img class="px" src="${w.icon}" alt="">` : `<img src="${w.pic ? esc(w.pic) : v.img}" alt="" ${!w.pic && /clients\//.test(v.img) ? 'class="cl"' : ""}>`, /* its own picture, one taken in the game, or the version's */
+    sub: [titleOf(v).replace(/^Eaglercraft /, ""), w.at ? "Played " + ago(w.at) : ""].filter(Boolean).map(esc).join(" · "),
+    go: () => { const b = buildOf(v, build).label; S.sel = {id: v.id, build: b}; paintLaunch(); NGame.launch(v.id, b); }}; };
+  function allWorlds() {
+    const box = openModal(`<div class="up-pop add-pop wl"><button class="modal-x" data-close aria-label="Close">${ICON.x}</button><h2>Your worlds</h2><p class="muted">Play opens the world's version. Then pick the world in Singleplayer.</p><div class="wl-l"></div></div>`);
+    const items = (worldList || []).map(worldItem);
+    $(".wl-l", box).innerHTML = items.map((w, i) => `<div class="fr"><span class="av">${w.icon}</span><span class="who"><b>${esc(w.name)}</b><small>${w.sub.replace("Played ", "")}</small></span><button type="button" class="btn btn-acc" data-i="${i}">Play</button></div>`).join("");
+    $(".wl-l", box).onclick = e => { const b = e.target.closest("[data-i]"); if (b) { closeModal(); items[b.dataset.i].go(); } };
+  }
+  $("#pcAll").addEventListener("click", e => { if (cardTab === "single") { e.preventDefault(); allWorlds(); } });
+  const hostOf = a => { try { return new URL(a).hostname; } catch (e) { return a; } };
+  /* how many are playing there, from the server itself (the list's numbers can be hours old). null: no answer. Kept for a minute */
+  const counts = new Map();
+  function playing(addr) {
+    const was = counts.get(addr); if (was && Date.now() - was.at < 60000) return was.n;
+    const n = askServer(addr).then(r => r ? r.online : null); counts.set(addr, {at: Date.now(), n}); return n;
+  }
+  async function paintCard() {
+    const run = ++cardRun, tab = cardTab, multi = tab === "multi";
+    $("#pcTabs").classList.toggle("r", multi);
+    $$("#pcTabs [data-t]").forEach(b => { const on = b.dataset.t === tab; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    $("#pcBody").setAttribute("aria-labelledby", "pcT-" + tab);
+    $("#pcAll").href = multi ? "#servers" : "#home"; $("#pcAll").setAttribute("aria-label", multi ? "All servers" : "All worlds"); $("#pcAll").hidden = false;
+    /* each: {key, name, icon (html), sub (html), go: what the button does, btn: its text (Play), ask: the server to ask how many are playing} */
+    let items, first, title = "Recent";
+    if (multi) {
+      const face = s => s.icon ? serverIcon(s) : `<em>${esc((s.name || "?")[0].toUpperCase())}</em>`;
+      const item = (addr, name, s) => ({key: addr, name: (s && s.name) || name || hostOf(addr), icon: face(s || {name: name || hostOf(addr)}),
+        sub: "", ask: addr, go: () => joinServer(addr, (s && s.name) || name || hostOf(addr))});
+      const show = all => {
+        const of = a => all.find(s => serverKey(s) === serverKey({address: a}));
+        items = load(SERVED, []).slice(0, 3).map(x => item(x.addr, x.name, of(x.addr)));
+        if (!items.length) { title = "Popular"; items = all.slice(0, 3).map(s => item(s.address, s.name, s)); }
+        first = title === "Recent" ? items[0] : {name: "No server yet", icon: ICON.rack, sub: "The last one you play on shows up here", btn: "Find a server", go: () => { location.hash = "#servers"; }};
+      };
+      show(servers || []); fill();
+      if (servers) return;
+      const all = await getServers(); if (run !== cardRun) return;
+      show(all);
+    } else {
+      const show = () => {
+        items = (worldList || []).slice(0, 3).map(worldItem); $("#pcAll").hidden = !items.length;
+        first = items[0] || {name: worldList ? "No world yet" : "Your worlds", icon: '<svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>', sub: worldList ? "The worlds you play show up here" : "", btn: "Play",
+          go: () => NGame.launch(S.sel.id, S.sel.build)};
+      };
+      show(); fill();
+      try { await findWorlds(); } catch (e) { console.warn("[worlds]", e); worldList = worldList || []; }
+      if (run !== cardRun) return;
+      show();
+    }
+    fill();
+    function fill() {
+      const it = items.find(x => x.key === cardPick) || first;
+      $("#pcIcon").innerHTML = it.icon; $("#pcName").textContent = it.name; $("#pcSub").innerHTML = it.sub;
+      const go = $("#pcGo"); go.textContent = it.btn || "Play"; go.onclick = it.go;
+      if (it.ask) playing(it.ask).then(n => { if (run === cardRun && n !== null) $("#pcSub").innerHTML = `<i></i>${n.toLocaleString()} playing now`; });
+      $("#pcRecT").textContent = items.length ? title : "";
+      $("#pcRecent").innerHTML = items.map(x => `<button type="button" data-k="${esc(x.key)}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-pressed="${x === it || x.key === it.key}">${x.icon}</button>`).join("");
+      [$("#pcIcon"), $("#pcRecent")].forEach(iconFallback);
+    }
+  }
+  const cardTo = t => { cardTab = t; cardPick = ""; save(CARD, t); paintCard(); };
+  $("#pcTabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) cardTo(b.dataset.t); };
+  $("#pcTabs").onkeydown = e => { if (/^Arrow(Left|Right)$/.test(e.key)) { cardTo(cardTab === "multi" ? "single" : "multi"); $("#pcT-" + cardTab).focus(); } };
+  $("#pcRecent").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; const k = b.dataset.k; cardPick = cardPick === k ? "" : k; paintCard(); const n = $$("#pcRecent [data-k]").find(x => x.dataset.k === k); if (n) n.focus({preventScroll: true}); };
 
-  /* partners: the busiest Eaglercraft servers right now (same list Feather Launcher keeps up to date) */
-  let servers = null, partPage = 0;
+  /* the busiest Eaglercraft servers right now (same list Feather Launcher keeps up to date) */
+  let servers = null;
   async function getServers() {
     if (servers) return servers;
     for (const u of [NEXUS_GAME_HOST + "featherlauncher/data/servers.json", "data/servers.json"]) {
@@ -440,21 +586,6 @@
   const serverIcon = s => s.icon ? `<img src="${esc(s.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ICON.rack;
   /* an icon that doesn't load becomes the plain server icon */
   const iconFallback = box => $$("img", box).forEach(i => i.onerror = () => { i.outerHTML = ICON.rack; });
-  async function paintPartners() {
-    const all = await getServers(), list = all.slice(0, 16);
-    const pages = Math.max(1, Math.ceil(list.length / 4)); partPage = Math.min(partPage, pages - 1);
-    $("#partCount").textContent = all.length ? `(${all.length} ONLINE)` : "";
-    $("#partners").innerHTML = list.slice(partPage * 4, partPage * 4 + 4).map(s =>
-      `<button type="button" class="partner" data-addr="${esc(s.address)}" data-name="${esc(s.name)}" title="Join ${esc(s.name)}"><span class="ic">${serverIcon(s)}</span><span class="tx"><b>${esc(s.name)}</b><small><i></i>${Number(s.players || 0).toLocaleString()} online</small></span></button>`).join("") ||
-      `<p class="partner-none">Couldn't load the servers. Check your internet.</p>`;
-    $("#partDots").innerHTML = pages > 1 ? Array.from({length: pages}, (_, i) => `<button class="${i === partPage ? "on" : ""}" data-i="${i}" aria-label="Page ${i + 1}"></button>`).join("") : "";
-    iconFallback($("#partners"));
-    const foot = $("#nwServers");
-    if (foot && all.length) { foot.innerHTML = all.slice(0, 3).map(s => `<span class="ic">${serverIcon(s)}</span>`).join("") + `<small><i></i>${all.reduce((n, s) => n + (+s.players || 0), 0).toLocaleString()} playing</small>`; iconFallback(foot); }
-  }
-  $("#partners").onclick = e => { const b = e.target.closest("[data-addr]"); if (b) joinServer(b.dataset.addr, b.dataset.name); };
-  $("#partDots").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { partPage = +b.dataset.i; paintPartners(); } };
-
   /* joining a server: pick the version, then launch with it */
   function joinServer(addr, name) {
     const s = S.sel;
@@ -467,36 +598,25 @@
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px"><button class="btn" id="jnCopy">${ICON.copy}Copy address</button><button class="btn btn-green" id="jnGo">Join</button></div></div>`);
     NGlide($("#jnVer", box), {tag: true});
     $("#jnCopy", box).onclick = () => { navigator.clipboard?.writeText(addr).catch(() => {}); toast("Address copied"); };
-    $("#jnGo", box).onclick = () => { const [id, b] = $("#jnVer", box).value.split("|"); closeModal(); NGame.launch(id, b, {join: addr}); };
+    $("#jnGo", box).onclick = () => { const [id, b] = $("#jnVer", box).value.split("|"); closeModal(); joined(addr, name); NGame.launch(id, b, {join: addr}); };
   }
 
-  /* news feed: original Nexus artwork, drawn with CSS/SVG */
+  /* news feed: the first one is the big one, the others are beside it. Put new ones at the top. go: the page it opens
+     (none: the changelog). img: a picture, or icon: an svg's path. */
+  const NEWS = [
+    {t: "Eaglercraft 26.4.1", s: "The newest version is ready to play.", tag: "New version", go: "#versions", img: "images/versions/26-4.webp"},
+    {t: "Lunar 1.8.8", s: "New in Modded", go: "#versions/modded/1.8", img: "images/clients/lunar.webp"},
+    {t: "Mods tab", s: "Lua and Java mods", go: "mods", icon: '<path d="M9.5 6.5a2.5 2.5 0 0 1 5 0V8H18a1 1 0 0 1 1 1v3h-1.5a2.3 2.3 0 0 0 0 4.6H19V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h3.5z"/>'},
+    {t: "Changelog", s: "Nexus 1.0.0", icon: '<path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5"/>'}
+  ];
   function paintNews() {
     if ($("#news").childElementCount) return;
-    $("#news").innerHTML = `
-      <a class="card nw-log" href="#" data-news="changelog">
-        <img class="nw-logo" src="images/logo.webp" alt="">
-        <div class="nw-tx"><b class="nw-h">CHANGELOG</b><small>v1.0.0</small>
-          <ul><li>1.8.8 to 26.4.1 update</li><li>Locker skins support</li><li>Crash detection &amp; gallery</li></ul>
-          <span class="nw-btn">READ MORE</span></div>
-        <span class="open">${ICON.open}</span></a>
-      <a class="card nw-ver" href="#versions" data-news="v264">
-        <span class="tag green">NEW VERSION!</span>
-        <span class="nw-a">Newest Eaglercraft version:</span>
-        <b class="nw-n">26.4.1</b>
-        <span class="nw-r">Ready in <img src="images/logo-sm.webp" alt=""> Nexus</span>
-        <span class="nw-new">NEW!</span>
-        <span class="open">${ICON.open}</span></a>
-      <a class="card nw-sv" href="#servers" data-news="servers">
-        <span class="tag orange">TOP SERVERS</span>
-        <b class="nw-h">JOIN A SERVER</b><span class="nw-s">Browse &amp; discover community worlds</span>
-        <span class="nw-foot"><span id="nwServers"></span><b>BROWSE</b></span></a>
-      <a class="card nw-md" href="#versions/modded" data-news="clients">
-        <span class="tag red">NEW</span>
-        <b class="nw-h">MODDED CLIENTS</b>
-        <span class="nw-tiles">${["<path d='M12 3l8 4.5v9L12 21l-8-4.5v-9z'/><path d='M12 12l8-4.5M12 12v9M12 12 4 7.5'/>", "<path d='M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z'/>", "<path d='M5 19 19 5M14 5h5v5M5 14l5 5'/>"].map(p => `<i><svg viewBox="0 0 24 24">${p}</svg></i>`).join("")}</span>
-        <span class="nw-s">Resent, Astra, Tuff and more</span></a>`;
-    $("#news [data-news=changelog]").onclick = e => { e.preventDefault(); openModal(`<div class="up-pop" style="width:min(560px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
+    const pic = n => n.img ? `<span class="nf-i"><img${/clients/.test(n.img) ? ' class="cl"' : ""} src="${esc(n.img)}" alt=""></span>` : `<span class="nf-i"><svg viewBox="0 0 24 24">${n.icon}</svg></span>`;
+    const open = (n, cls, html) => n.go && n.go !== "mods" ? `<a class="${cls}" href="${esc(n.go)}">${html}</a>` : `<button type="button" class="${cls}" data-news="${n.go || "changelog"}">${html}</button>`;
+    $("#news").innerHTML = open(NEWS[0], "nf-big", `<img src="${esc(NEWS[0].img)}" alt="">` + `<span class="nf-tx"><em>${esc(NEWS[0].tag)}</em><b>${esc(NEWS[0].t)}</b><small>${esc(NEWS[0].s)}</small></span>`) +
+      `<div class="nf-more">${NEWS.slice(1, 4).map(n => open(n, "nf-it", pic(n) + `<span><b>${esc(n.t)}</b><small>${esc(n.s)}</small></span>`)).join("")}</div>`;
+    const mods = $("#news [data-news=mods]"); if (mods) mods.onclick = () => versionSettings("26.4.1", "mods"); /* the newest version that can load them */
+    $("#news [data-news=changelog]").onclick = () => { openModal(`<div class="up-pop" style="width:min(560px,100%);flex-direction:column;gap:10px"><button class="modal-x" data-close>${ICON.x}</button>
       <h2 style="margin:0;font-size:26px">Nexus 1.0.0</h2>
       <ul style="margin:0;padding-left:18px;line-height:1.7;color:var(--l-ink,#cfcad4)">
       <li>Play Eaglercraft 26.4.1, 26.4, 26.3, 26.2, 26.1.2, 1.21.11, 1.20.6, 1.19.4, 1.18.2, 1.17.1, 1.16.5, 1.16.1, 1.15.2, 1.14.4, 1.13.2, 1.12.2, 1.11.2, 1.10.2, 1.9.4 and 1.8.8.</li>
@@ -734,7 +854,7 @@
           ${cur.builds.length > 1 ? `<button type="button" class="vc-ld" data-flip title="Switch between WASM (faster) and JS (works in more browsers)">${esc(b.label)}</button>` : `<span class="vc-ld" title="${b.label === "JS" ? "JavaScript build" : "WebAssembly build"}">${esc(b.label || "WASM")}</span>`}
           <span class="fill"></span>
           <button type="button" class="vc-gear" data-gear title="Version settings">${ICON.gear}</button>
-          <button type="button" class="vc-go" data-go>LAUNCH</button>
+          <button type="button" class="vc-go" data-go>Launch</button>
         </div>`;
       if (el._inner !== inner) { el._inner = inner; $(".vc-in", el).innerHTML = inner; NGlide($(".vc-dd select", el)); }
       return el;
@@ -908,7 +1028,7 @@
         if ($("#asOut", body)) $("#asOut", body).onclick = async () => { if (confirm("Sign out? Your username and skin stay saved in your account, and this browser goes back to a blank profile.")) { await a.signOut(); } };
       } else if (t === "privacy") {
         body.innerHTML = H("Privacy", "", "") + `<div class="mlist" style="flex:none">` +
-          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your bio and pronouns, your friends list and your chats are saved there as well. Friends you both added can see when you're online and what you're playing: the version, the server's address, or your world's name, and the join code while it's open to LAN. You can turn that off below. Only friends you've added can see your profile, and only the two of you can see your messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site, and opening a server's page asks that server for its status. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") +
+          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your bio and pronouns, your friends list and your chats are saved there as well. Friends you both added can see when you're online and what you're playing: the version, the server's address, or your world's name, and the join code while it's open to LAN. You can turn that off below. Only friends you've added can see your profile, and only the two of you can see your messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site, and opening a server's page asks that server for its status, and so does Home for the server you played on last. The picture of that server's lobby on Home is made on this device and stays here. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") +
           row('<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/></svg>', "What friends see", "Only people who are friends with you both ways. While your world is open to LAN, they can join it, unless you set it to Hidden in the game. Players who join a world can find out its owner's IP address.", "",
             `<span class="opts"><select id="asSee" aria-label="What friends see">${[["game", "What I'm playing and where"], ["online", "Only that I'm online"], ["off", "Nothing, I look offline"]].map(([k, t]) => `<option value="${k}" ${NActivity.mode() === k ? "selected" : ""}>${t}</option>`).join("")}</select></span>`) + `</div>`;
         NGlide($("#asSee", body));
@@ -1183,7 +1303,14 @@
   };
 
   /* ---------- shared ---------- */
-  window.N = {$, $$, esc, load, save, mb, ago, ICON, S, toast, notify, openModal, closeModal, paintMe, paintLaunch, paintHome, route, drawHead, mySkin, setName, nameError, buildOf, verLabel, paintBell, closePops, authModal, askNick, getServers};
+  /* the 3D viewer (~470 KB) for Home and the Locker: not with the launcher, so that's ready first */
+  let svLoad = null;
+  const load3D = () => svLoad || (svLoad = new Promise((ok, no) => {
+    const s = document.createElement("script"); s.src = "vendor/skinview3d.bundle.js"; s.async = true;
+    s.onload = ok; s.onerror = () => { svLoad = null; no(new Error("viewer didn't load")); };
+    document.head.appendChild(s);
+  }));
+  window.N = {load3D, $, $$, esc, load, save, mb, ago, ICON, S, toast, notify, openModal, closeModal, paintMe, paintLaunch, paintHome, route, drawHead, mySkin, setName, nameError, buildOf, verLabel, paintBell, closePops, authModal, askNick, getServers};
 
   /* scale the whole launcher like a fixed-size desktop window (designed at 2000x1133) */
   function fit() {
