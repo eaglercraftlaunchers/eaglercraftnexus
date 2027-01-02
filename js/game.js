@@ -91,10 +91,14 @@
      can't change that. So the player is told to leave full screen. fullMac: known before opening. isTab: seen afterwards,
      when the "window" isn't the height that was asked for and has the launcher's own edges. Phones always get a tab, which is fine there. */
   const MAC = /Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2;
-  const inApp = () => ["standalone", "window-controls-overlay"].some(m => matchMedia(`(display-mode: ${m})`).matches);
+  /* full screen, the app and a tab look the same ("fullscreen"), so this remembers which one it was before that */
+  const mode = m => matchMedia(`(display-mode: ${m})`), appModes = ["standalone", "window-controls-overlay"].map(mode);
+  const noteApp = () => { try { if (appModes.some(m => m.matches)) sessionStorage.setItem("nexus.app", "1"); else if (mode("browser").matches) sessionStorage.removeItem("nexus.app"); } catch (e) {} };
+  noteApp(); [...appModes, mode("browser")].forEach(m => m.addEventListener("change", noteApp));
+  const inApp = () => { try { return sessionStorage.getItem("nexus.app") === "1"; } catch (e) { return false; } };
   const fullMac = () => MAC && !inApp() && !document.fullscreenElement && matchMedia("(display-mode: fullscreen)").matches;
   const edges = w => [w.screenX, w.outerWidth, w.screenY + w.outerHeight];
-  const isTab = p => MAC && Math.abs(p.w.innerHeight - p.h) > 20 && edges(p.w).every((n, i) => Math.abs(n - edges(window)[i]) < 3);
+  const isTab = p => MAC && !inApp() && Math.abs(p.w.innerHeight - p.h) > 20 && edges(p.w).every((n, i) => Math.abs(n - edges(window)[i]) < 3);
   function openWindow(v) {
     const sw = screen.availWidth, sh = screen.availHeight, at = load(WIN, null) || {};
     const w = Math.round(Math.min(at.w || sw * .66, sw)), h = Math.round(Math.min(at.h || w * 9 / 16, sh * .9));

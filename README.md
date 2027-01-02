@@ -23,7 +23,7 @@ Browsers keep the two addresses' saved data apart, so the welcome page can't tel
 
 ## The game's own window
 
-Settings > Game > How games open > **Own window** opens the game with `window.open` (`openWindow` in `js/game.js`): no tabs or toolbar, only a thin address bar, and not even that in the installed app. The window starts on `game-window.html`, which shows the download and then goes to the game. Crashes, screenshots and playtime work as they do inside Nexus while the launcher stays open, and `#play` has the Invite, Reload, Report and Quit buttons. If the browser blocks the window, Nexus offers to try again or play in the page. Chrome on a Mac opens it as a tab while the browser is full screen, so there Nexus asks the player to leave full screen first.
+Settings > Game > How games open > **Own window** opens the game with `window.open` (`openWindow` in `js/game.js`): no tabs or toolbar, only a thin address bar, and not even that in the installed app. The window starts on `game-window.html`, which shows the download and then goes to the game. Crashes, screenshots and playtime work as they do inside Nexus while the launcher stays open, and `#play` has the Invite, Reload, Report and Quit buttons. If the browser blocks the window, Nexus offers to try again or play in the page. Chrome on a Mac opens it as a tab while the browser is full screen, so there Nexus asks the player to leave full screen first. The installed app doesn't do that, so there the window just opens.
 
 ## Light mode
 
