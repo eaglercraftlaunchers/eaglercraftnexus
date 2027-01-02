@@ -63,7 +63,7 @@ Picking Modded on the Versions page shows a card for each Minecraft version that
 |---|---|---|
 | Resent, Astra (1 and 2), Shadow | 1.8.8 | name + skin |
 | Tuff (and Tuff Beta), Pixel, Modern | 1.12.2 | name + skin |
-| EB | 1.8.8 | name + skin |
+| EB, Lunar 1.8.8 (made by xXJ0NXx, in featherlauncher-versions4) | 1.8.8 | name + skin |
 | EB, Solix | 1.14.4 | name only: 1.14.4 clients never save a custom skin |
 | Opus, Lunar, OneClient, Dawn | 26.2 | name + skin |
 | Dylan (needs WebGPU) | 26.3 | name + skin |

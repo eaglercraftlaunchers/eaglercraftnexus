@@ -31,6 +31,7 @@
     [/chromium-1161-worlds$/, "Chromium 1.16.1"],
     [/PlatformFilesystem_1_8_8_worlds_26_4$/, "26.4.1"],
     [/PlatformFilesystem_1_8_8_worlds$/, "1.8.8, 26.x and their clients"],
+    [/PlatformFilesystem_1_8_8_lunar188_worlds$/, "Lunar 1.8.8"],
     [/PlatformFilesystem_1_10_2_worlds$/, "1.10.2"],
     [/PlatformFilesystem_1_11_2_worlds$/, "1.11.2"],
     [/PlatformFilesystem_1_12_2_worlds$/, "1.12.2 and its clients"],

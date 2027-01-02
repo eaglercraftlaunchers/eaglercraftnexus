@@ -140,6 +140,7 @@
     {ns: "_eaglercraftOpus", gz: false, user: true, label: "Opus Client"},
     {ns: "_eaglercraftX_oneclient", gz: false, user: true, label: "OneClient"},
     {ns: "_eaglercraftX_lunar", gz: false, user: true, label: "Lunar"},
+    {ns: "_eaglercraftX_lunar188", gz: true, name: true, label: "Lunar 1.8.8"},
     {ns: "_eaglercraftX_dawn", gz: false, user: true, label: "Dawn"},
     /* Chromium's 1.x versions have their own profiles. 26.2 uses the shared one, and 26.3 keeps files instead (syncChromium263) */
     {ns: "_chromium_oneeight", gz: true, name: true, label: "Chromium 1.8.8"},
