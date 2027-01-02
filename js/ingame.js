@@ -16,6 +16,64 @@
 (function () {
   if (window.__nxInGame) return;
   window.__nxInGame = true;
+
+  /* ---------- a saved game that won't open ---------- */
+  /* Big games are stored in parts, and their page puts the parts together (featherlauncher/scripts/split-big-client*.py).
+     When a part saved on this device is damaged, that page says "Couldn't download the game files", and would on every
+     launch, because the same copy is used again. So the parts are downloaded again, once, and the game restarts. */
+  addEventListener("DOMContentLoaded", () => {
+    const st = document.getElementById("st"), bar = document.getElementById("bar");
+    if (!st || !bar || !window.caches || !/^\/games\//.test(location.pathname)) return;
+    new MutationObserver((_, o) => {
+      if (!st.classList.contains("err")) return;
+      o.disconnect();
+      if (!/: \d{3}\)/.test(st.textContent)) repair(st, bar);   /* the site answered with an error: the saved copy isn't the problem */
+    }).observe(st, {attributes: true, attributeFilter: ["class"]});
+  });
+  async function repair(st, bar) {
+    const path = location.pathname.slice("/games".length), mark = "nexus.repaired:" + path;
+    const fail = s => { st.className = "err"; st.textContent = s; };
+    const space = "Your device may be low on storage space. Free up some space, restart your browser and try again.";
+    let c, files;
+    try {
+      c = await caches.open("nexus-games-v1");
+      const dir = location.origin + path.replace(/[^/]*$/, "");
+      files = (await c.keys()).map(r => r.url).filter(u => u.startsWith(dir) && u !== location.origin + path);
+    } catch (e) { return; }
+    if (!files.length) return;   /* nothing saved: the page's own message is right */
+    try {
+      if (Date.now() - (+sessionStorage.getItem(mark) || 0) < 600000) return fail("The game files were downloaded again, but your browser still couldn't unpack them. " + space);
+    } catch (e) { return; }      /* can't remember that it tried, so it could go round forever */
+    st.className = ""; bar.style.width = "0";
+    let n = 0;
+    try {
+      for (const [i, u] of files.entries()) {
+        const r = await fetch(u, {cache: "reload"});
+        if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
+        const m = /^(?:W\/)?"[0-9a-f]+-([0-9a-f]+)"$/i.exec(r.headers.get("X-Game-ETag") || r.headers.get("ETag") || ""), want = m ? parseInt(m[1], 16) : 0;
+        let got = 0;
+        const body = r.body.pipeThrough(new TransformStream({
+          transform(chunk, out) {
+            got += chunk.byteLength; n += chunk.byteLength;
+            st.textContent = `The saved copy of this game was damaged. Downloading it again… ${Math.round(n / 1048576)} MB`;
+            bar.style.width = (i + (want ? Math.min(1, got / want) : .5)) / files.length * 100 + "%";
+            out.enqueue(chunk);
+          },
+          flush() { if (want && got !== want) throw new Error("the download ended early"); }
+        }));
+        const h = new Headers();
+        for (const k of ["Content-Type", "ETag", "X-Game-ETag", "Last-Modified"]) if (r.headers.get(k)) h.set(k, r.headers.get(k));
+        await c.put(u, new Response(body, {headers: h}));
+      }
+      sessionStorage.setItem(mark, Date.now());
+    } catch (e) {
+      console.warn("[nexus] repair", e);
+      return fail(e && e.name === "QuotaExceededError" ? "The game couldn't be saved on this device. " + space
+        : "The saved copy of this game is damaged and couldn't be downloaded again (" + (e && e.message) + "). Check your connection and press Reload.");
+    }
+    location.reload();
+  }
+
   let bc; try { bc = new BroadcastChannel("nexus-game"); } catch (e) { return; }
   const key = Math.random().toString(36).slice(2), params = new URLSearchParams(location.search);
   const bytes = d => d instanceof ArrayBuffer ? new Uint8Array(d) : ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : null;
