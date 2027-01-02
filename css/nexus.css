@@ -223,7 +223,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .launch.off .launch-btn{background:linear-gradient(180deg,#c9c9cc,#8d8b90);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 .launch-ctl{position:absolute;right:10px;top:9px;display:flex;gap:6px}
 .launch-ctl button{color:#effff1;opacity:.85} .launch-ctl svg{width:20px;height:20px}
-.launch-chg{display:flex;align-items:center;justify-content:flex-end;gap:calc(1*var(--u));height:max(calc(5*var(--u)),26px);padding-right:calc(2*var(--u));font-size:max(calc(2.8*var(--u)),12.5px);font-weight:500;letter-spacing:.04em;color:var(--l-ink,#dcd8e0);border-radius:0 0 13px 13px}
+.launch-chg{display:flex;align-items:center;justify-content:center;gap:calc(1*var(--u));height:max(calc(5*var(--u)),26px);font-size:max(calc(2.8*var(--u)),12.5px);font-weight:500;letter-spacing:.04em;color:var(--l-ink,#dcd8e0);border-radius:0 0 13px 13px}
 .launch-chg svg{width:17px;height:17px}
 .launch-chg:hover{color:var(--l-strong,#fff);background:var(--l-veil,rgba(255,255,255,.05))}
 .launch-wrap{position:relative;flex:none;width:calc(53*var(--u))}
