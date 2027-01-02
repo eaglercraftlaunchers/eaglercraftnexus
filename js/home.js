@@ -2,7 +2,8 @@
    EAGLERCRAFT NEXUS: the player on Home, in 3D, standing in the scene.
    The scene (images/home-platform.webp) is the picture Vardhika picked. Its camera was worked out from the blocks on the round
    platform, and the 3D camera here is the same one (PICTURE.cam), so the player stands on the steps in front of it, where
-   Vardhika put them, and is as big as its blocks make a player. Only the piece of the picture around them is drawn, in #hsCanvas (.hs #hsCanvas in the
+   Vardhika put them. They're drawn 1.5 times as big as its blocks: those steps are half blocks, so at their real size a player
+   looks tiny. Only the piece of the picture around them is drawn, in #hsCanvas (.hs #hsCanvas in the
    CSS has the same numbers, and .hs-sh is the shadow).
    Once a lobby has been saved from the server played most (js/lobby-save.js), it's the scene instead, drawn in 3D (js/lobby.js)
    with a camera of its own (LOBBY).
@@ -13,7 +14,7 @@
   const BLOCK = 16; /* a player is 32 units tall: two blocks */
   /* cam: blocks behind the player, above their feet and to their side, and degrees. piece: what #hsCanvas shows, x: where the player
      is, head: how far down their face is, all in parts of the picture. face: turned to the camera. scene, player: how much Play grows them */
-  const PICTURE = {cam: {back: 18.6, up: 8.72, side: 1.01, pitch: 15.58, fov: 30.97}, piece: {x: .47, y: .56, w: .16, h: .29}, x: .5506, head: .67, face: -.054, scene: 3.2, player: 5.6};
+  const PICTURE = {cam: {back: 12.4, up: 5.813, side: .673, pitch: 15.58, fov: 30.97}, piece: {x: .44, y: .48, w: .22, h: .38}, x: .5506, head: .585, face: -.054, scene: 3, player: 3.9};
   const LOBBY = {cam: {back: 8.2, up: 4.05, side: 0, pitch: 12.2, fov: 40}, piece: {x: .36, y: .42, w: .28, h: .52}, x: .5, head: .583, face: 0, scene: 2.3, player: 3.2};
   const PIC = {w: 1600, h: 900}, FRONT = -.32, calm = matchMedia("(prefers-reduced-motion: reduce)");
   let cv = $("#hsCanvas"); const box = $("#homeIn");
@@ -121,7 +122,7 @@
     if (zooming || !viewer || lost || calm.matches || document.hidden || !here() || !hs.classList.contains("ready") || !view.animate) return;
     zooming = true; drag = null; box.classList.remove("turn", "turning");
     const was = viewer.pixelRatio, wrap = viewer.playerWrapper.rotation, full = Math.PI * 2, from = wrap.y - Math.round(wrap.y / full) * full;
-    viewer.pixelRatio = now === PICTURE ? Math.min(6, devicePixelRatio * 5) : Math.min(3, devicePixelRatio * 2); /* sharp from close by */
+    viewer.pixelRatio = now === PICTURE ? Math.min(5, devicePixelRatio * 4) : Math.min(3, devicePixelRatio * 2); /* sharp from close by */
     viewer.renderPaused = false;
     /* the face goes to the middle of the page */
     const at = now, p = at.piece, dx = bg.clientWidth / 2 - hs.offsetLeft - hs.offsetWidth * at.x, dy = bg.clientHeight / 2 - hs.offsetTop - hs.offsetHeight * at.head;

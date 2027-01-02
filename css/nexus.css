@@ -178,12 +178,12 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .home-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 15%),linear-gradient(90deg,rgba(0,0,0,.42),transparent 46%),linear-gradient(0deg,rgba(0,0,0,.3),transparent 26%)}
 .at-home :is(.me-fr,.me-b),.at-home.no-side .appctl button{color:#fff} .at-home :is(.me-fr,.me-b):hover,.at-home.no-side .appctl button:hover{background:rgba(0,0,0,.35)}
 .hs #hsLobby{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s} .hs.lobby #hsLobby{opacity:1}
-.hs #hsCanvas{position:absolute;left:47%;top:56%;width:16%;height:29%;opacity:0;transition:opacity .4s}
+.hs #hsCanvas{position:absolute;left:44%;top:48%;width:22%;height:38%;opacity:0;transition:opacity .4s}
 .hs.lobby #hsCanvas{left:36%;top:42%;width:28%;height:52%}
 .hs.ready #hsCanvas,.hs.ready .hs-tag,.hs.ready .hs-sh{opacity:1}
-.hs-sh{position:absolute;left:52.1%;top:78%;width:5.9%;height:4.4%;border-radius:50%;background:radial-gradient(closest-side,rgba(6,3,10,.72) 30%,rgba(6,3,10,.34) 66%,transparent);opacity:0;transition:opacity .4s}
+.hs-sh{position:absolute;left:50.7%;top:77%;width:8.8%;height:6.4%;border-radius:50%;background:radial-gradient(closest-side,rgba(6,3,10,.72) 30%,rgba(6,3,10,.34) 66%,transparent);opacity:0;transition:opacity .4s}
 .hs.lobby .hs-sh{left:43.6%;top:79.6%;width:12.8%;height:10%;background:radial-gradient(closest-side,rgba(0,0,0,.5) 30%,rgba(0,0,0,.2) 70%,transparent)}
-.hs-tag{position:absolute;left:55.06%;bottom:38.6%;transform:translateX(-50%);padding:4px 11px;border-radius:8px;background:rgba(16,9,22,.78);color:#f6efff;font-size:15px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .4s}
+.hs-tag{position:absolute;left:55.06%;bottom:47.2%;transform:translateX(-50%);padding:4px 11px;border-radius:8px;background:rgba(16,9,22,.78);color:#f6efff;font-size:15px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .4s}
 .hs.lobby .hs-tag{left:50%;bottom:48.4%;padding:6px 14px;font-size:18px}
 /* over the scene: the title and Launch on the left, around the middle of the page, and the news and the card along the bottom. 792px is the
    room under the title's top for the buttons, the download bar, the news and the gaps, so short windows move the title up */
@@ -800,7 +800,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
   .at-home .top{padding-right:62px} .at-home .top :is(.top-build,.top-net){display:none} .at-home .me{gap:6px} .me-b{font-size:17px}
   .home-in{display:block;top:64px;padding:20px 16px} .hh{min-height:calc(100cqh - 84px - 74px)} .hh{--u:min(2.9px,.74cqw)}
   .hb{flex-direction:column-reverse;align-items:stretch;gap:16px} .nf,.pc{width:auto} .nf{padding:16px} .nf-in{grid-template-columns:minmax(0,1fr);height:auto} .nf-big{height:210px} .nf-more{grid-template-rows:repeat(3,68px)}
-  .hs{--x:50%;--y:77cqh;--s:1.35} .hs.lobby .hs-tag{font-size:15px;padding:4px 11px} .nf,.pc{background:var(--l-box,rgba(17,10,23,.96))} .home-in.turn{cursor:auto}
+  .hs{--x:50%;--y:77cqh;--s:1.2} .hs.lobby .hs-tag{font-size:15px;padding:4px 11px} .nf,.pc{background:var(--l-box,rgba(17,10,23,.96))} .home-in.turn{cursor:auto}
   .partners{gap:12px} .partner{height:68px;gap:10px;padding:0 10px} .partner .ic{width:38px;height:38px} .partner b{font-size:15.5px} .partner small{font-size:13px}
   .view-pad{padding:28px 18px}
   .vgrid{grid-template-columns:1fr}

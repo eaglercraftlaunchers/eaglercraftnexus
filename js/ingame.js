@@ -16,6 +16,20 @@
 (function () {
   if (window.__nxInGame) return;
   window.__nxInGame = true;
+  /* the game's own address. A game stored in parts opens as a blob: page, which is told here where it came from */
+  const page = window.__nxPage || {path: location.pathname, search: location.search};
+
+  /* ---------- games stored in parts ---------- */
+  /* Their page puts the parts together and opens the result as a blob: page, which sw.js can't add anything to. So this
+     script, and js/lobby-save.js, are put in front of it here. */
+  const make = URL.createObjectURL;
+  URL.createObjectURL = function (b) {
+    if (b instanceof Blob && /^text\/html/i.test(b.type) && document.getElementById("st") && document.getElementById("bar")) {
+      const own = [...document.querySelectorAll("script[src]")].map(x => x.src).filter(u => /\/js\/(ingame|lobby-save)\.js/.test(u));
+      b = new Blob(["<!DOCTYPE html><script>window.__nxPage=" + JSON.stringify(page).replace(/</g, "\\u003c") + "</script>", ...own.map(u => `<script src="${u}"></script>`), b], {type: b.type});
+    }
+    return make.call(URL, b);
+  };
 
   /* ---------- a saved game that won't open ---------- */
   /* Big games are stored in parts, and their page puts the parts together (featherlauncher/scripts/split-big-client*.py).
@@ -75,7 +89,7 @@
   }
 
   let bc; try { bc = new BroadcastChannel("nexus-game"); } catch (e) { return; }
-  const key = Math.random().toString(36).slice(2), params = new URLSearchParams(location.search);
+  const key = Math.random().toString(36).slice(2), params = new URLSearchParams(page.search);
   const bytes = d => d instanceof ArrayBuffer ? new Uint8Array(d) : ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : null;
   const text = u => { try { return new TextDecoder().decode(u); } catch (e) { return ""; } };
   const str8 = (u, i) => u.length > i ? text(u.subarray(i + 1, i + 1 + u[i])) : "";   /* one byte of length, then the text */
@@ -92,7 +106,7 @@
   function tell(force) {
     const w = where(), s = JSON.stringify(w);
     if (s === last && !force) return;
-    last = s; bc.postMessage(Object.assign({key, path: location.pathname}, w));
+    last = s; bc.postMessage(Object.assign({key, path: page.path}, w));
   }
   bc.onmessage = e => { if (e.data && e.data.ask) tell(true); };
   addEventListener("pagehide", () => bc.postMessage({key, at: "gone"}));

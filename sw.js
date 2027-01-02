@@ -26,7 +26,7 @@ async function game(e) {
 
 /* the game's page with js/ingame.js at the start of its <head>. Only the first piece of the page is looked at; if there's
    no <head> in it, the page is left as it is. */
-const script = f => `<script src="${new URL(f, self.registration.scope).pathname}?v=6"></script>`;
+const script = f => `<script src="${new URL(f, self.registration.scope).pathname}?v=7"></script>`;
 const HEAD = new TextEncoder().encode(script("js/ingame.js") + script("js/lobby-save.js")), HEAD_MOD = new TextEncoder().encode(script("js/ingame.js") + script("js/lobby-save.js") + script("js/modgame.js"));
 function watched(res, mod) {
   if (!res.ok || !res.body || !/html/i.test(res.headers.get("content-type") || "")) return res;
