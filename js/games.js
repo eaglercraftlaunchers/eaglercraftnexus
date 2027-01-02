@@ -49,18 +49,36 @@
     }
   }
 
+  /* downloads one file into the cache. A file that ends early isn't kept (an older copy of it stays): it would break the
+     game on every launch. js/ingame.js has the same check. */
+  async function keep(c, u, opt, count) {
+    const r = await fetch(u, opt);
+    if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
+    const want = sizeOf(r.headers); let n = 0, short = null;
+    const check = new TransformStream({
+      transform(chunk, ctl) { n += chunk.byteLength; count(chunk.byteLength); ctl.enqueue(chunk); },
+      flush() { if (want && n !== want) throw short = Object.assign(new Error(`${u} ended at ${n} of ${want} bytes`), {short: true}); }
+    });
+    const h = new Headers();
+    for (const k of ["Content-Type", "ETag", "X-Game-ETag", "Last-Modified"]) if (r.headers.get(k)) h.set(k, r.headers.get(k));
+    try { await c.put(u, new Response(r.body.pipeThrough(check), {headers: h})); }
+    catch (e) { throw short || e; }   /* put() gives an error of its own instead of the one above */
+  }
+
   /* downloads and saves a game. progress(bytes so far). Throws AbortError if cancelled; false if it couldn't be saved. */
   async function fetchInto(url, size, signal, progress) {
     await trim(url, size || 0).catch(() => {});
     const c = await caches.open(CACHE);
     let got = 0;
     for (const u of filesOf(url)) { /* the page itself goes last */
-      const r = await fetch(u, {signal});
-      if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
-      const count = new TransformStream({transform(chunk, ctl) { got += chunk.byteLength; progress(got); ctl.enqueue(chunk); }});
-      const h = new Headers();
-      for (const k of ["Content-Type", "ETag", "X-Game-ETag", "Last-Modified"]) if (r.headers.get(k)) h.set(k, r.headers.get(k));
-      await c.put(u, new Response(r.body.pipeThrough(count), {headers: h}));
+      const before = got;
+      try { await keep(c, u, {signal}, n => { got += n; progress(got); }); }
+      catch (e) {
+        if (signal.aborted || !e.short) throw e;
+        /* cut short: once more, and not from the browser's own cache */
+        got = before;
+        await keep(c, u, {signal, cache: "reload"}, n => { got += n; progress(got); });
+      }
     }
     note(url, {at: Date.now(), stale: false});
   }
@@ -69,6 +87,8 @@
      updated. So only a different size counts as a new version of the game. */
   /* X-Game-ETag: functions/[[path]].js, on Cloudflare */
   const mark = h => { const tag = h.get("X-Game-ETag") || h.get("ETag") || ""; const m = /^(?:W\/)?"[0-9a-f]+-([0-9a-f]+)"$/i.exec(tag); return m ? m[1] : tag; };
+  /* the file's size in bytes, from the same tag; 0 when it doesn't say */
+  const sizeOf = h => { const m = /^(?:W\/)?"[0-9a-f]+-([0-9a-f]+)"$/i.exec(h.get("X-Game-ETag") || h.get("ETag") || ""); return m ? parseInt(m[1], 16) : 0; };
   /* asks the site whether the game changed since it was saved; if so the next launch downloads it again */
   async function check(url) {
     try {
