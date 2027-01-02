@@ -453,6 +453,9 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .lk-room canvas{position:absolute;left:26.786%;top:11.9%;width:35.714%!important;height:84.656%!important}
 /* the piece of the picture the shadow is drawn on (SHADE in js/locker.js) */
 .lk-room .lk-shadow{left:33.11%;top:75.397%;width:34.226%!important;height:22.487%!important}
+/* the flat picture shown while the browser has no 3D, where the 3D player stands */
+.lk-room .lk-flat{left:42.33%;top:29.8%;width:15.33%!important;height:54.5%!important;image-rendering:pixelated;filter:brightness(.85) sepia(.15)}
+.lk-view:not(.flat) .lk-flat{display:none} .lk-view.flat #lkCanvas{visibility:hidden}
 .lk-tag,.lk-turn{background:rgba(10,7,13,.78);border-radius:9px;z-index:2;white-space:nowrap}
 .lk-tag{position:absolute;left:49.95%;top:26.3%;transform:translate(-50%,-100%);padding:5px 13px;font-size:17px;font-weight:600;pointer-events:none}
 .lk-turn{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;height:38px;padding:0 18px;font-size:15px;font-weight:600} .lk-turn:hover{background:#2a1a3b}
