@@ -176,7 +176,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .hs.lobby{--s:1;left:calc(50% - .5*var(--w));top:auto;bottom:0;background:none}
 /* the picture and the lobbies can be any colour behind the words: white in both themes, on a little shade */
 .home-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 15%),linear-gradient(90deg,rgba(0,0,0,.42),transparent 46%),linear-gradient(0deg,rgba(0,0,0,.3),transparent 26%)}
-.at-home :is(.me-fr,.me-b),.at-home.no-side .appctl button{color:#fff} .at-home :is(.me-fr,.me-b):hover,.at-home.no-side .appctl button:hover{background:rgba(0,0,0,.35)}
+.at-home :is(.me-fr,.me-b,.me .mu button),.at-home.no-side .appctl button{color:#fff} .at-home :is(.me-fr,.me-b,.me .mu button):hover,.at-home.no-side .appctl button:hover{background:rgba(0,0,0,.35)}
 .hs #hsLobby{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s} .hs.lobby #hsLobby{opacity:1}
 .hs #hsCanvas{position:absolute;left:44%;top:48%;width:22%;height:38%;opacity:0;transition:opacity .4s}
 .hs.lobby #hsCanvas{left:36%;top:42%;width:28%;height:52%}
@@ -212,6 +212,12 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .me-fr svg{width:27px;height:27px}
 .me-fr .fr-on{position:absolute;left:4px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--on)}
 .me-fr .dot{right:2px;top:3px;bottom:auto}
+/* the music's speaker and volume (js/music.js). On Home the slider comes out when the speaker is pointed at; phones only have the speaker there */
+.mu{display:flex;align-items:center;gap:8px;flex:none} .mu button{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;color:var(--l-strong,#f3ecf9)}
+.mrow small a{text-decoration:underline} .mu button:hover{background:var(--l-glass,rgba(40,26,52,.75))} .mu svg{width:27px;height:27px} .mu .m,.mu .off .w{display:none} .mu .off .m{display:inline}
+.mu input{width:110px;accent-color:var(--acc);cursor:pointer} .mu :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.me .mu{flex-direction:row-reverse} .me .mu input{width:0;opacity:0;margin:0;transition:width .2s,opacity .2s} .me .mu:is(:hover,:focus-within) input{width:110px;opacity:1}
+@media (hover:none){.me .mu input{display:none}} @media (prefers-reduced-motion:reduce){.me .mu input{transition:none}}
 .me-b{display:flex;align-items:center;gap:13px;height:46px;padding:0 5px 0 12px;border-radius:10px;font-size:20px}
 .me-b canvas{width:36px;height:36px;border-radius:6px}
 .me-fr:hover,.me-b:hover{background:var(--l-glass,rgba(40,26,52,.75))}
