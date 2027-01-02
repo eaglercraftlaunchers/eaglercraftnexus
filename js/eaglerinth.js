@@ -8,6 +8,8 @@
   const SITE = "https://www.eaglerinth.xyz", API = "https://gdsexxjdgbkskwxvzcda.supabase.co/rest/v1/mods", KEY = "sb_publishable_cIDup8-hLt-7bSfhcttq3g_dHI_tdJQ";
   /* people also post JavaScript, links and plain text there, which these games can't run */
   const LUA = '(import_code.like.ZEUS1:*,import_code.like.--*,import_code.like."local *")';
+  /* cheats get players banned from servers, so they're left out, going by what their title and description say. G4338 gives free items */
+  const CHEAT = /\bx[\s-]*ray\b|\bhacks?\b|\bhacked\b|\bkill ?aura\b|\baim ?bot\b|\bbannable\b|\bG4338\b/i;
   async function ask(q) {
     const r = await fetch(API + "?" + new URLSearchParams(Object.assign({status: "eq.published", apikey: KEY}, q)));
     if (!r.ok) throw new Error("HTTP " + r.status);
@@ -16,7 +18,7 @@
   let all = null;
   /* [{eid, name, text, by, installs, icon, page}], most added first. Asked for once per visit */
   const list = () => all || (all = ask({select: "id,slug,title,description,icon,installs,author:profiles!mods_author_id_fkey(username)", or: LUA, order: "installs.desc", limit: 500})
-    .then(a => a.map(m => ({eid: String(m.id), name: String(m.title || "Mod"), text: String(m.description || ""), by: String(m.author && m.author.username || ""), installs: +m.installs || 0,
+    .then(a => a.filter(m => !CHEAT.test(m.title + " " + m.description)).map(m => ({eid: String(m.id), name: String(m.title || "Mod"), text: String(m.description || ""), by: String(m.author && m.author.username || ""), installs: +m.installs || 0,
       icon: `${SITE}/icons/${encodeURIComponent(m.icon || "block_of_amethyst.png")}`, page: `${SITE}/mod/${encodeURIComponent(m.slug)}`})))
     .catch(e => { all = null; throw e; }));
   /* its file, as a name and bytes */
