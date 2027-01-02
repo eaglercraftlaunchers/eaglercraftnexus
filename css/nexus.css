@@ -276,7 +276,6 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
 .pc-tx small i{width:9px;height:9px;flex:none;border-radius:50%;background:var(--on)}
 .pc-go{width:100%;height:72px;border-radius:13px;background:linear-gradient(180deg,#9a3df5,#8424e6);color:#fff;font-size:26px;font-weight:600;transition:filter .15s}
 .pc-go:hover{filter:brightness(1.08)}
-.pc-go:disabled{background:var(--l-btnh,rgba(255,255,255,.09));color:var(--l-faint,#a598b2);font-size:22px;cursor:default;filter:none}
 .pc-rec{display:flex;align-items:center;gap:13px;margin-top:16px;padding:0 2px;font-size:16px;color:var(--l-soft,#bdb0c9)}
 .pc-rs{display:flex;gap:9px}
 .pc-rs button{width:44px;height:44px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:var(--l-field,rgba(255,255,255,.07));border:2px solid transparent;background-clip:padding-box} .pc-rs button:hover{border-color:var(--l-edge,rgba(255,255,255,.35))} .pc-rs button[aria-pressed=true]{border-color:var(--acc)}

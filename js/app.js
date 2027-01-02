@@ -429,11 +429,8 @@
   $("#helloPop").onclick = e => { if (e.target.closest("[data-act=rename]")) { $("#helloPop").hidden = true; renameDialog(); } else $("#helloPop").hidden = true; };
 
   /* ---------- the Singleplayer / Multiplayer card ----------
-     Singleplayer has the version played last, Multiplayer the server in FEATURED. The small icons at the bottom put another one
-     in the card, and clicking that one again goes back. */
-  /* soon: it isn't out, so it can't be joined and shows no players. When it opens, take soon away and add address ("wss://...").
-     icon: a picture's address; without one, its first letter is shown. */
-  const FEATURED = {name: "larpSMP", soon: "Not released yet"};
+     Singleplayer has the version played last, Multiplayer the server played on last, or a button to the Servers page until
+     there is one. The small icons at the bottom put another one in the card, and clicking that one again goes back. */
   const CARD = "nexus.card", SERVED = "nexus.servers";
   let cardTab = load(CARD, "multi") === "single" ? "single" : "multi", cardPick = "", cardRun = 0;
   /* the servers joined last: {addr, name, at} */
@@ -451,24 +448,29 @@
     });
   } catch (e) {}
   const hostOf = a => { try { return new URL(a).hostname; } catch (e) { return a; } };
+  /* how many are playing there, from the server itself (the list's numbers can be hours old). null: no answer. Kept for a minute */
+  const counts = new Map();
+  function playing(addr) {
+    const was = counts.get(addr); if (was && Date.now() - was.at < 60000) return was.n;
+    const n = askServer(addr).then(r => r ? r.online : null); counts.set(addr, {at: Date.now(), n}); return n;
+  }
   async function paintCard() {
     const run = ++cardRun, tab = cardTab, multi = tab === "multi";
     $("#pcTabs").classList.toggle("r", multi);
     $$("#pcTabs [data-t]").forEach(b => { const on = b.dataset.t === tab; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
     $("#pcBody").setAttribute("aria-labelledby", "pcT-" + tab);
     $("#pcAll").href = multi ? "#servers" : "#versions"; $("#pcAll").setAttribute("aria-label", multi ? "All servers" : "All versions");
-    /* each: {key, name, icon (html), sub (html), go: what Play does, soon} */
+    /* each: {key, name, icon (html), sub (html), go: what the button does, btn: its text (Play), ask: the server to ask how many are playing} */
     let items, first, title = "Recent";
     if (multi) {
       const face = s => s.icon ? serverIcon(s) : `<em>${esc((s.name || "?")[0].toUpperCase())}</em>`;
       const item = (addr, name, s) => ({key: addr, name: (s && s.name) || name || hostOf(addr), icon: face(s || {name: name || hostOf(addr)}),
-        sub: s ? `<i></i>${Number(s.players || 0).toLocaleString()} playing now` : "", go: () => joinServer(addr, (s && s.name) || name || hostOf(addr))});
+        sub: "", ask: addr, go: () => joinServer(addr, (s && s.name) || name || hostOf(addr))});
       const show = all => {
         const of = a => all.find(s => serverKey(s) === serverKey({address: a}));
         items = load(SERVED, []).slice(0, 3).map(x => item(x.addr, x.name, of(x.addr)));
         if (!items.length) { title = "Popular"; items = all.slice(0, 3).map(s => item(s.address, s.name, s)); }
-        const f = FEATURED.address && of(FEATURED.address);
-        first = FEATURED.soon ? {name: FEATURED.name, icon: face(FEATURED), sub: "Coming soon", soon: FEATURED.soon} : Object.assign(item(FEATURED.address, FEATURED.name, f), {icon: face(FEATURED)});
+        first = title === "Recent" ? items[0] : {name: "No server yet", icon: ICON.rack, sub: "The last one you play on shows up here", btn: "Find a server", go: () => { location.hash = "#servers"; }};
       };
       show(servers || []); fill();
       if (servers) return;
@@ -485,7 +487,8 @@
     function fill() {
       const it = items.find(x => x.key === cardPick) || first;
       $("#pcIcon").innerHTML = it.icon; $("#pcName").textContent = it.name; $("#pcSub").innerHTML = it.sub;
-      const go = $("#pcGo"); go.textContent = it.soon || "Play"; go.disabled = !!it.soon; go.onclick = it.soon ? null : it.go;
+      const go = $("#pcGo"); go.textContent = it.btn || "Play"; go.onclick = it.go;
+      if (it.ask) playing(it.ask).then(n => { if (run === cardRun && n !== null) $("#pcSub").innerHTML = `<i></i>${n.toLocaleString()} playing now`; });
       $("#pcRecT").textContent = items.length ? title : "Versions you play show up here";
       $("#pcRecent").innerHTML = items.map(x => `<button type="button" data-k="${esc(x.key)}" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-pressed="${x === it || x.key === it.key}">${x.icon}</button>`).join("");
       [$("#pcIcon"), $("#pcRecent")].forEach(iconFallback);
@@ -950,7 +953,7 @@
         if ($("#asOut", body)) $("#asOut", body).onclick = async () => { if (confirm("Sign out? Your username and skin stay saved in your account, and this browser goes back to a blank profile.")) { await a.signOut(); } };
       } else if (t === "privacy") {
         body.innerHTML = H("Privacy", "", "") + `<div class="mlist" style="flex:none">` +
-          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your bio and pronouns, your friends list and your chats are saved there as well. Friends you both added can see when you're online and what you're playing: the version, the server's address, or your world's name, and the join code while it's open to LAN. You can turn that off below. Only friends you've added can see your profile, and only the two of you can see your messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site, and opening a server's page asks that server for its status. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") +
+          row('<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/></svg>', "Where your data lives", "Without an account, everything stays in this browser. With one, your username and skin are also saved to your account (Firebase, shared with Feather Launcher). Your email is saved there too; only you and the launcher's owner can see it, never other players. Your username, your skin's face, your bio and pronouns, your friends list and your chats are saved there as well. Friends you both added can see when you're online and what you're playing: the version, the server's address, or your world's name, and the join code while it's open to LAN. You can turn that off below. Only friends you've added can see your profile, and only the two of you can see your messages, and if someone reports a chat, the launcher's owner can read it. Screenshots, nicknames and other settings stay in this browser. The server list is loaded from Feather Launcher's site, and opening a server's page asks that server for its status, and so does Home for the server you played on last. The picture of that server's lobby on Home is made on this device and stays here. Google Analytics counts visits and which Nexus pages are opened; your username, skin and friends are never sent to it. Nexus also counts how many times each version is launched, without saving who launched it. A problem report sends what you write, your browser and device, and the game's error message to the launcher's owner, without your name or account.", "") +
           row('<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/></svg>', "What friends see", "Only people who are friends with you both ways. While your world is open to LAN, they can join it, unless you set it to Hidden in the game. Players who join a world can find out its owner's IP address.", "",
             `<span class="opts"><select id="asSee" aria-label="What friends see">${[["game", "What I'm playing and where"], ["online", "Only that I'm online"], ["off", "Nothing, I look offline"]].map(([k, t]) => `<option value="${k}" ${NActivity.mode() === k ? "selected" : ""}>${t}</option>`).join("")}</select></span>`) + `</div>`;
         NGlide($("#asSee", body));
