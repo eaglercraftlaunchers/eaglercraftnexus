@@ -173,6 +173,7 @@ canvas.head{image-rendering:pixelated;border-radius:4px}
    of its own, with the player in the middle. */
 .home-bg{position:absolute;inset:0;overflow:hidden;background:#17131a}
 .hs{--x:55.06%;--y:80.3cqh;--s:1;--w:calc(max(100cqw,177.78cqh)*var(--s));position:absolute;left:calc(var(--x) - .5506*var(--w));top:calc(var(--y) - .803*.5625*var(--w));width:var(--w);aspect-ratio:16/9;background:url(../images/home-platform.webp) center/100% 100%}
+.hs{transition:scale .5s cubic-bezier(.2,.7,.2,1)} .hs.near{scale:1.12} @media (prefers-reduced-motion:reduce){.hs.near{scale:none}}
 .hs.lobby{--s:1;left:calc(50% - .5*var(--w));top:auto;bottom:0;background:none}
 /* the picture and the lobbies can be any colour behind the words: white in both themes, on a little shade */
 .home-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 15%),linear-gradient(90deg,rgba(0,0,0,.42),transparent 46%),linear-gradient(0deg,rgba(0,0,0,.3),transparent 26%)}
