@@ -2,7 +2,7 @@
    EAGLERCRAFT NEXUS: Lua mods, in the Mods tab of a version's settings (versionSettings in js/app.js).
    26.2 to 26.4.1 have a mod loader of their own (the Mods button on their title screen). It keeps mods in the same browser
    storage as the worlds, so this tab reads and writes that directly: what's on here is on in the game, and the other way round.
-   Nexus's own mods are the files in lua/. Players can add a .zip or .lua of their own, which never leaves their browser.
+   Nexus's own mods are the files in lua/. The rest are from Eaglerinth (js/eaglerinth.js), and players can add a .zip or .lua of their own, which never leaves their browser.
    `lua` in js/versions.js says where a version keeps them. db: its storage. folders: how (see below).
      without: zeus/mods/<id>.zip for each, and zeus/mods.json, {format: 1, mods: [{id, enabled}]}, in the order they load
      with:    zeus/mods/<id>/ with the mod's files, and its details and settings in __zeus.json. 26.4.1 only finds a saved
@@ -187,6 +187,17 @@
       await io.del(DIR + id + ".zip"); await io.del("zeus/data/" + id + ".json");
     });
   }
+  /* Eaglerinth's mods that were added here: {"<db>/<id>": {eid, by}}. The games don't keep where a mod came from */
+  const FROM = "nexus-eaglerinth";
+  const from = () => { try { return JSON.parse(localStorage.getItem(FROM)) || {}; } catch (e) { return {}; } };
+  const mark = (v, id, m) => { const o = from(), k = v.lua.db + "/" + id; if (m) o[k] = {eid: m.eid, by: m.by}; else delete o[k]; try { localStorage.setItem(FROM, JSON.stringify(o)); } catch (e) {} };
+  /* some have no details of their own, or no id, which the games need: so what Nexus read goes in the zip */
+  async function theirs(m) {
+    const mod = await read(...await NEaglerinth.get(m));
+    mod.meta.description = mod.meta.description || m.text;
+    const all = [["metadata.json", bytes(JSON.stringify(mod.meta))], ...[...mod.files].filter(([n]) => !/^(metadata|manifest)\.json$|\/$/.test(n))];
+    return Object.assign(mod, {files: new Map(all), zip: zip(all), from: m});
+  }
   async function ours(m) {
     const r = await fetch(`lua/${m.file}.lua?v=${m.version}`); if (!r.ok) throw new Error("HTTP " + r.status);
     return read(m.file + ".lua", new Uint8Array(await r.arrayBuffer()));
@@ -231,20 +242,29 @@
     const said = s => toast(running(v, "lua") ? s + ". Quit the game and start it again to see it" : s);
 
     const row = (m, ico, on, mine) => `<div class="mrow md lm" data-id="${esc(m.id)}"><span class="ico">${ico}</span>
-      <span class="t"><b>${esc(m.name)}</b><small>${esc(m.text || "No description")}</small>${mine ? `<small class="md-by">${m.by ? `By <b>${esc(m.by)}</b> · ` : ""}Added by you</small>` : ""}</span>
+      <span class="t"><b>${esc(m.name)}</b><small>${esc(m.text || "No description")}</small><small class="md-by">${mine ? `${m.by ? `By <b>${esc(m.by)}</b> · ` : ""}${m.eid ? "From Eaglerinth" : "Added by you"}` : "Made by the <b>Nexus team</b>"}</small></span>
       ${mine ? `<button type="button" class="sq" data-del title="Remove" aria-label="Remove ${esc(m.name)}">${ICON.trash}</button>` : ""}
       <label class="ck">${on ? "On" : "Off"} <input type="checkbox" aria-label="${esc(m.name)}" ${on ? "checked" : ""}></label></div>`;
+    const theirRow = (m, i, got) => `<div class="mrow md"><img class="ico" src="${esc(m.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+      <span class="t"><b><a href="${esc(m.page)}" target="_blank" rel="noopener" title="Open on Eaglerinth">${esc(m.name)}</a></b><small>${esc(m.text || "No description")}</small><small class="md-by">By <b>${esc(m.by || "unknown")}</b> · ${m.installs.toLocaleString("en")} installs</small></span>
+      <button type="button" class="btn md-play" data-er="${i}">${got ? "Added" : "Add mod"}</button></div>`;
+    const where = id => have.has(id) ? from()[v.lua.db + "/" + id] : null;
+    let er = null, erBad = false;
+    function loadEr() { erBad = false; NEaglerinth.list().then(a => { er = a; }, e => { console.warn("[mods]", e); erBad = true; }).then(() => { if (here()) paint(); }); }
     function paint() {
-      const word = q.value.trim().toLowerCase(), hit = m => !word || (m.name + " " + m.text).toLowerCase().includes(word);
-      const yours = [...have.values()].filter(m => !OURS.some(o => o.id === m.id)), on = [...have.values()].filter(m => m.on).length;
+      const word = q.value.trim().toLowerCase(), hit = m => !word || (m.name + " " + m.text + " " + (m.by || "")).toLowerCase().includes(word);
+      const yours = [...have.values()].filter(m => !OURS.some(o => o.id === m.id)).map(m => Object.assign(m, where(m.id))), got = new Set(yours.map(m => m.eid)), on = [...have.values()].filter(m => m.on).length;
       $("#lmN", body).textContent = on ? `${on} mod${on === 1 ? "" : "s"} on` : "No mods on";
       const a = asking && asking.meta;
-      const rows = OURS.filter(hit).map(m => row(m, m.ico, !!(have.get(m.id) || {}).on)).join("") + yours.filter(hit).map(m => row(m, PLUG, m.on, true)).join("");
+      const mods = yours.filter(hit).map(m => row(m, PLUG, m.on, true)).join("") + OURS.filter(hit).map(m => row(m, m.ico, !!(have.get(m.id) || {}).on)).join("");
+      const more = er ? er.map((m, i) => hit(m) ? theirRow(m, i, got.has(m.eid)) : "").join("") : "";
+      const rows = mods + more + (erBad ? `<div class="mempty"><b>Couldn't reach Eaglerinth</b>Its mods can't be shown right now. Check your internet, then try again.<div class="md-go"><button type="button" class="btn" data-again>Try again</button></div></div>` : !er ? '<p class="md-src">Loading mods from Eaglerinth…</p>' : "");
       list.innerHTML = (a ? `<div class="mrow md lm-ask"><span class="ico">${PLUG}</span><span class="t"><b>Add ${esc(a.name)}?</b><small>${esc(a.description)}</small>
           <small class="lm-trust">Only add mods from people you trust. Mods run code inside the game.${a.permissions.length ? ` This one asks to ${esc(and(a.permissions.map(p => ASKS[p] || "use: " + p)))}.` : ""}${have.has(a.id) ? " It replaces the one you have with the same id." : ""}</small></span>
           <span class="lm-do"><button type="button" class="btn" data-no>Cancel</button><button type="button" class="btn btn-acc" data-yes>Add mod</button></span></div>`
         : `<div class="mrow md"><span class="ico">${ICON.plus}</span><span class="t"><b>Add your own</b><small>Drop a Lua mod here, or choose one: a .zip or .lua file. For Fabric mods, use <button type="button" class="lm-live" data-live>${esc(live.name)}</button>.</small></span><button type="button" class="btn md-play" data-pick>Choose a file</button></div>`)
-        + (rows || `<div class="mempty"><b>No mods match that</b>Try another word.</div>`);
+        + (rows || `<div class="mempty"><b>No mods match that</b>Try another word.</div>`)
+        + (more ? `<p class="md-src">The rest are from <a href="${NEaglerinth.SITE}" target="_blank" rel="noopener">Eaglerinth</a>, made by the people named on them. Nexus hasn't checked them, and some may not work in ${esc(v.short)}.</p>` : "");
     }
     /* one change at a time, then the list as the game now has it */
     async function change(fn, msg) {
@@ -265,6 +285,19 @@
         asking = mod; q.value = ""; paint(); list.scrollTop = 0; $("[data-yes]", list).focus();
       } catch (e) { fail(e); }
     }
+    const add = mod => change(async () => { await install(v, mod); mark(v, mod.meta.id, mod.from); }, mod.meta.name + " is added and on");
+    async function takeEr(m, b) {
+      if (busy) return;
+      if ([...have.keys()].some(id => (where(id) || {}).eid === m.eid)) { toast(m.name + " is already added"); return; }
+      busy = true; b.textContent = "Adding…";
+      let mod; try { mod = await theirs(m); } catch (e) { fail(e.nice ? e : nice(`Couldn't get ${m.name} from Eaglerinth. Try again.`)); }
+      busy = false;
+      if (!here()) return;
+      if (mod && !mod.meta.permissions.length && !have.has(mod.meta.id)) { await add(mod); return; }
+      if (mod) asking = mod;
+      paint();
+      if (mod) { list.scrollTop = 0; $("[data-yes]", list).focus(); }
+    }
     q.oninput = paint;
     list.onchange = async e => {
       const r = e.target.closest(".lm"); if (!r) return;
@@ -277,9 +310,11 @@
       const b = e.target.closest("button"); if (!b) return;
       if ("live" in b.dataset) goTo(live.id);
       else if ("pick" in b.dataset) { const i = document.createElement("input"); i.type = "file"; i.accept = ".zip,.lua"; i.onchange = () => take(i.files[0]); i.click(); }
+      else if ("er" in b.dataset) takeEr(er[b.dataset.er], b);
+      else if ("again" in b.dataset) { erBad = false; paint(); loadEr(); }
       else if ("no" in b.dataset) { asking = null; paint(); }
-      else if ("yes" in b.dataset) { const mod = asking; if (busy) return; asking = null; if (!await change(() => install(v, mod), mod.meta.name + " is added and on") && here()) { asking = mod; paint(); } }
-      else if ("del" in b.dataset) { const m = have.get(b.closest(".lm").dataset.id); if (confirm(`Remove ${m.name}? Its settings go too.`)) change(() => remove(v, m.id), m.name + " is removed"); }
+      else if ("yes" in b.dataset) { const mod = asking; if (busy) return; asking = null; if (!await add(mod) && here()) { asking = mod; paint(); } }
+      else if ("del" in b.dataset) { const m = have.get(b.closest(".lm").dataset.id); if (confirm(`Remove ${m.name}? Its settings go too.`)) change(async () => { await remove(v, m.id); mark(v, m.id); }, m.name + " is removed"); }
     };
     dropOn(list, take);
     try {
@@ -287,12 +322,12 @@
       /* a newer copy of a mod that's on */
       const old = OURS.filter(m => (have.get(m.id) || {}).on && have.get(m.id).version !== m.version);
       for (const m of old) await install(v, await ours(m)).catch(e => console.warn("[mods]", e));
-      if (here()) paint();
+      if (here()) { paint(); loadEr(); }
     } catch (e) {
       console.warn("[mods]", e);
       if (here()) { $("#lmN", body).textContent = ""; list.innerHTML = `<div class="mempty"><b>Couldn't open this version's mods</b>Private windows often block this, so try a normal one.</div>`; }
     }
   }
 
-  window.NLua = {tab, tidy, files, folders, nice, and, PLUG, elsewhere, running, dropOn, _test: {read, install, installed, turn, remove, ours, OURS}};
+  window.NLua = {tab, tidy, files, folders, nice, and, PLUG, elsewhere, running, dropOn, _test: {read, install, installed, turn, remove, ours, theirs, OURS}};
 })();
