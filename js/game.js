@@ -154,7 +154,7 @@
     if (!newTab && S.settings.win && !opt.here) {
       /* Nexus's own Full screen button can be undone from here; the browser's or the Mac's full screen can't */
       if (document.fullscreenElement) { if (leaving) return; leaving = true; await document.exitFullscreen().catch(() => {}); leaving = false; }
-      const again = o => launch(id, build, Object.assign({}, opt, o)), full = fullMac();
+      const again = o => begin(id, build, Object.assign({}, opt, o)), full = fullMac();
       own = full ? null : openWindow(v);
       if (!own) { blocked(v, again, full); return; }
       own.again = () => blocked(v, again, true);
@@ -302,7 +302,7 @@
         <button class="btn" id="crCopy">${ICON.copy}Copy Crash Log</button><button class="btn" id="crOpen"><svg viewBox="0 0 24 24"><path d="M3 18V6a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM8 13.5h7M12.5 11l2.5 2.5-2.5 2.5"/></svg>Open Crash Log</button>
       </div>
       <p class="foot">If this issue persists, please reach out to <button type="button" id="crReport">Support</button>.</p></div>`);
-    $("#crRe", box).onclick = () => { closeModal(); launch(c.v.id, c.b.label, {mod: c.mod}); };
+    $("#crRe", box).onclick = () => { closeModal(); begin(c.v.id, c.b.label, {mod: c.mod}); };
     $("#crCopy", box).onclick = () => { navigator.clipboard?.writeText(log()); toast("Crash log copied"); };
     $("#crOpen", box).onclick = () => { const u = URL.createObjectURL(new Blob([log()], {type: "text/plain"})); window.open(u, "_blank"); };
     $("#crReport", box).onclick = () => NFeedback.open({id: c.v.id, kind: "Crashes or freezes"});
@@ -331,8 +331,14 @@
   /* keys pressed on the play bar go back to the game */
   addEventListener("keydown", e => { if (cur && !cur.pop && location.hash === "#play" && document.activeElement !== cur.frame && !e.target.closest("input,textarea,select,#scrim")) { try { cur.frame.contentWindow.focus(); } catch (err) {} } });
 
+  /* from the click until the game is open, or didn't open. The music on Home (js/music.js) is quiet meanwhile */
+  let starting = 0;
+  const tellLaunch = n => { starting += n; dispatchEvent(new Event("nexus:launching")); };
+  const begin = async (...a) => { tellLaunch(1); try { return await launch(...a); } finally { tellLaunch(-1); } };
+
   window.NGame = {
-    launch, quit, show,
+    launch: begin, quit, show,
+    launching: () => starting > 0,
     windowState: w => pop && pop.w === w ? pop.state : null,
     cancel: () => { if (dl) dl.ctl.abort(); },
     running: () => !!cur,
